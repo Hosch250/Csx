@@ -198,16 +198,17 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 ### 3.4 Children and text
 
 - The whitespace and text rules are JSX's: lines are trimmed, blank lines dropped, and `{" "}` gives an explicit space.
-- `{expr}` children lower to a cast, `(Node)(expr)`, so they must convert to `Node`. `Node` has implicit conversions from:
-  - `string`;
+- `{expr}` children lower to a call, `Html.Child(expr)`, whose parameter is a `Node?`, so they must convert to `Node`. `Node` is a C# 15 union (5.1) of:
+  - `string` and `char`;
   - the built-in number types, formatted with the current culture, as `ToString()` does in C#; a project can switch to the invariant culture;
-  - `Element`, `IEnumerable<Node>` and `Children`;
-  - `null`.
+  - `Element`, `IEnumerable<Node>`, `IEnumerable<Element>` (what `Select` returns for a lambda with markup) and `Children`.
+
+  `null` is allowed too, and renders nothing. `Child` copies lists, so a lazy query runs while the component renders.
 
   Other values, such as a `DateTime` or a `Guid`, need an explicit `.ToString(…)`, which also makes their format visible.
 - **`bool` doesn't convert to `Node`.** React renders `true` and `false` as nothing so that `{cond && <X/>}` works. CSX has no `&&` form, so a `bool` child can only be a mistake, and it's a compile error: `<p>Admin: {user.IsAdmin}</p>` fails, where React would quietly show "Admin: ". Write `{user.IsAdmin.ToString()}` to show the value.
 - **Anything else is a compile error**, not React's runtime "Objects are not valid as a React child".
-- Because the child is a cast to `Node`, a ternary can mix kinds: `{isLoading ? "Loading…" : <Table rows={rows}/>}`. C# gives the conditional the target type `Node`.
+- Because the child is an argument of type `Node?`, a ternary can mix kinds: `{isLoading ? "Loading…" : <Table rows={rows}/>}`. C# gives the conditional the target type `Node?`.
 - Conditionals use the ternary: `{isOpen ? <Panel/> : null}`. C# has no truthy `&&`, so `{isOpen && <Panel/>}` doesn't compile, and CSX doesn't add one.
 - Lists: `{orders.Select(o => <Row key={o.Id} order={o}/>)}`. Analyzer **CSX1201** warns when an element in a list has no `key`.
 
@@ -341,11 +342,14 @@ var theme = ThemeContext.Use();
 
 ### 5.1 Core types (`Csx.Core`, which doesn't depend on a target)
 
-- `Node`: anything renderable. It has the implicit conversions listed in 3.4.
+- `Node`: anything renderable. It's a C# 15 `union` of the types listed in 3.4, so building a CSX project requires the .NET 11 SDK.
+  - **Why a union.** C# allows no user-defined conversion from an interface (CS0552), so an ordinary type couldn't accept `IEnumerable<Node>`. Union conversions come from the compiler and can.
+  - A union is a struct, so `Node` is sealed. `Element` is one of its cases, not a subtype.
+  - As a struct it isn't nullable by itself. The lowering gives a component's generated methods the return type `Node?`, so `return null;` works in a component declared as `Node`. A delegate that returns a bare `null` needs `Func<T, Node?>`.
 - `Element`: an immutable record of `(ElementType type, object? key, object props, Ref? ref)`. `ElementType` is either an intrinsic tag (`string`) or a component type.
-- `IComponent<TProps>`: has `static abstract Node Render(TProps props)` (C# 11). Rendering a component is a static generic call, so there is no reflection and trimming works.
+- `IComponent<TProps>`: has `static abstract Node? Render(TProps props)` (C# 11). Rendering a component is a static generic call, so there is no reflection and trimming works.
 - `IDispatcher`: the hook implementation the renderer installs while it renders, like React's `ReactCurrentDispatcher`. `Csx.State.UseState` forwards to `Dispatcher.Current`.
-- `IRenderer`: `Root CreateRoot(HostContainer)` and `root.Render(Node)`.
+- `IRenderer`: `Root CreateRoot(HostContainer)` and `root.Render(Node?)`.
 
 Components hold no state in instances. All state lives in the renderer's fibers and is reached through the dispatcher in the order the hooks are called. That is the React model.
 
@@ -365,7 +369,20 @@ Csx.Dom.CreateRoot("#app").Render(App.Create());
 
 ### 5.3 Events
 
-- Handler types: `Action`, `Action<TEvent>` and `Func<TEvent, Task>`. `MouseEvent`, `KeyboardEvent`, `ChangeEvent<TTarget>`, `FormEvent` and the rest follow React's synthetic events.
+- A handler can be `() => …`, `e => …`, an `async` version of either, or a method with one of those signatures. The property's type is a union:
+
+  ```csharp
+  public union Handler<E>(Action?, Action<E>?, Func<Task>?, Func<E, Task>?);
+
+  public Handler<MouseEvent>? onClick { get; init; }
+  ```
+
+  - **How a lambda gets in.** C# doesn't convert a lambda or a method group to a union (CS1660). So on an intrinsic element, the lowering wraps every `on[A-Z]…` attribute: `onClick={x}` becomes `onClick = Html.onClick.Of(x)`. `Html.onClick` is a `HandlerOverloads<MouseEvent>`, whose `Of` has one overload per shape, plus one that takes a `Handler<MouseEvent>?` for forwarding. Overload resolution picks the shape and types `e`. A new event is one `Html` field and one property.
+  - **Async handlers** bind to a `Task` overload, never to `async void`, so their exceptions are reported.
+  - A literal `onClick={null}` is passed through unwrapped, because it would be ambiguous between the overloads.
+  - **Component props aren't wrapped**, because the lowering can't tell which of them are handlers. Declare them with a delegate type, such as `Action onSave`. A caller that passes a lambda to a `Handler<MouseEvent>` prop writes `onPress={Html.onClick.Of(e => …)}`. How to wrap handlers that `[Rest]` collects (2.3) is an open question.
+  - The union isn't named `EventHandler<E>`, because that clashes with `System.EventHandler<T>`.
+- `MouseEvent`, `KeyboardEvent`, `ChangeEvent<TTarget>`, `FormEvent` and the rest follow React's synthetic events. Their values are copied from the browser's event, so they stay valid after an `await`.
 - Controlled inputs work as in React: `<input value={text} onChange={e => setText(e.Target.Value)}/>`.
 - Updates are batched per event automatically, as in React 18.
 
@@ -544,25 +561,25 @@ public sealed partial class Counter : global::Csx.IComponent<Counter.Props>
 {
     public sealed record Props() : global::Csx.PropsBase;
 
-    public static global::Csx.Node Render(Props props) => Body();
+    public static global::Csx.Node? Render(Props props) => Body();
 
-    private static global::Csx.Node Body()
+    private static global::Csx.Node? Body()
     {
 #line (4,3)-(4,39) 3 "Counter.csxm"
         var (count, setCount) = UseState(0);
 #line hidden
         return global::Csx.Html.div(null,
             global::Csx.Html.h3(null, "Counter"),
-            global::Csx.Html.p(null, "Current count: ", (global::Csx.Node)(
+            global::Csx.Html.p(null, "Current count: ", global::Csx.Html.Child(
 #line (9,26)-(9,31) 26 "Counter.csxm"
                 count
 #line hidden
             )),
-            global::Csx.Html.button(new() { onClick =
+            global::Csx.Html.button(new() { onClick = global::Csx.Html.onClick.Of(
 #line (10,24)-(10,49) 24 "Counter.csxm"
                 () => setCount(count + 1)
 #line hidden
-            }, "Click me"));
+            ) }, "Click me"));
     }
 }
 ```
@@ -604,7 +621,8 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
 | attribute collected by `[Rest]` | a property in the rest parameter's object initializer | completes and checks it against the rest type, alongside the declared props |
 | attribute value `{expr}` | that argument's expression, an exact span | type checking (CS1503 "cannot convert int to string") right on the value |
 | intrinsic attribute | a property in an object initializer | completes and checks DOM attributes |
-| child `{expr}` | `(Node)(expr)` | a type you can't render fails the conversion; a ternary gets `Node` as its target type |
+| event attribute on an intrinsic element | `onClick = Html.onClick.Of(expr)` (5.3) | overload resolution picks the handler's shape and types `e`, with completion inside the lambda |
+| child `{expr}` | `Html.Child(expr)`, a call and not a cast, because a cast from `object` to `Node` compiles and then fails at runtime | a type you can't render is CS1503 on the expression; a ternary gets `Node?` as its target type |
 | `<button` close tag | a synthesized span that maps to the open tag | rename updates both tags |
 | `setX(c => …)` on a tracked `UseState` setter (4.1) | `setX.Update(c => …)`, with `.Update` synthesized and the lambda an exact span | the lambda's parameter is typed as the state, with completion; go to definition on `setX` still lands on the deconstruction |
 
@@ -968,7 +986,8 @@ samples/  tests/  docs/
 | `long` in React (JS) | exact `BigInt`, with build warning CSX3010 | 7.3.3 |
 | Top-level functions that don't return `Node` | error CSX0302 | 2.2 |
 | State setters | a value or an updater: `Setter<T>` takes a value, `.Update(…)` takes an updater, and the lowering rewrites `setX(lambda)` on tracked `UseState` names; no async updaters; analyzer CSX1303 for stale values in three risky shapes | 4.1 |
-| Children | lowered as a cast to `Node`, so ternaries can mix kinds | 3.4 |
+| Children | `Node` is a C# 15 union; a child lowers to `Html.Child(expr)`, so lists convert and ternaries can mix kinds | 3.4, 5.1 |
+| Event handlers | a union, `Handler<E>`, filled through overloads: `onClick={x}` lowers to `Html.onClick.Of(x)` | 5.3 |
 | `bool` children | compile error; no conversion to `Node` | 3.4 |
 | Async data and Suspense for data | later, with concurrent rendering; a `UseTask` hook preferred over async components | 5.9 |
 | Components as values | `X.Component`, a `Component<TProps>`; uppercase tags lower to `X.Create(…)` for both types and values; not `typeof` | 2.4 |

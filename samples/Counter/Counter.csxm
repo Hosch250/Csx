@@ -1,0 +1,13 @@
+using static Csx.State;
+
+Node Counter() {
+  var (count, setCount) = UseState(0);
+
+  return (
+    <div>
+      <h3>Counter</h3>
+      <p>Current count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Click me</button>
+    </div>
+  );
+}

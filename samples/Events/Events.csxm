@@ -1,0 +1,28 @@
+using static Csx.State;
+
+// One handler of each shape (spec 5.3).
+Node Events() {
+  var (last, setLast) = UseState("nothing yet");
+
+  void Report(KeyboardEvent e) => setLast($"released {e.Key}");
+
+  return (
+    <div>
+      <p id="last">Last event: {last}</p>
+      <button id="plain" onClick={() => setLast("clicked")}>No event</button>
+      <button id="event" onClick={e => setLast($"clicked with shift: {e.ShiftKey}, inside the page: {e.ClientX > 0}")}>With the event</button>
+      <button id="async" onClick={async () => {
+        setLast("waiting");
+        await Task.Delay(500);
+        setLast("done waiting");
+      }}>Async</button>
+      <button id="fail" onClick={async e => {
+        await Task.Yield();
+        throw new InvalidOperationException($"button {e.Button} failed");
+      }}>Async, fails</button>
+      <button id="double" onDoubleClick={() => setLast("double-clicked")}>Double-click</button>
+      <button id="key" onKeyDown={e => setLast($"pressed {e.Key}")}>Press a key</button>
+      <button id="group" onKeyUp={Report}>Release a key</button>
+    </div>
+  );
+}

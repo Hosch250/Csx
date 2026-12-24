@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+    <Using Include="Csx" />
+    <None Include="Events.csxm" />
+    <ProjectReference Include="../../src/Csx.Dom/Csx.Dom.csproj" />
+  </ItemGroup>
+</Project>
