@@ -1,0 +1,36 @@
+using System.Collections.Immutable;
+
+/// <summary>Owns the state and passes it down, along with the functions that change it.</summary>
+Node TodoApp(string title) {
+  var (todos, setTodos) = UseState(ImmutableList.Create(
+    new Todo(1, "Write the parser", IsDone: true),
+    new Todo(2, "Write the reconciler"),
+    new Todo(3, "Buy milk")));
+
+  void Toggle(int id) => setTodos(list => list.ConvertAll(t => t.Id == id ? t with { IsDone = !t.IsDone } : t));
+  void Remove(int id) => setTodos(list => list.RemoveAll(t => t.Id == id));
+  void Add(string text) => setTodos(list => list.Add(new Todo(list.Select(t => t.Id).DefaultIfEmpty().Max() + 1, text)));
+
+  var open = todos.FindAll(t => !t.IsDone);
+  var done = todos.FindAll(t => t.IsDone);
+
+  return (
+    <>
+      <h1>{title}</h1>
+      <Suggestions texts={["Water the plants", "Call Ann"]} onAdd={Add}/>
+      <TodoList heading="Open" todos={open} urgentId={open.FirstOrDefault()?.Id} onToggle={Toggle} onRemove={Remove}>
+        All done!
+      </TodoList>
+      <TodoList heading="Done" todos={done} onToggle={Toggle} onRemove={Remove}>
+        Nothing done yet.
+      </TodoList>
+    </>
+  );
+}
+
+/// <summary>Stands in for a text box until the Dom renderer supports onChange.</summary>
+Node Suggestions(IReadOnlyList<string> texts, Action<string> onAdd) => (
+  <p className="suggestions">
+    {texts.Select(text => <button key={text} onClick={() => onAdd(text)}>+ {text}</button>)}
+  </p>
+);

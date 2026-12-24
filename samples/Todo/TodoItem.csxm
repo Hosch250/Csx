@@ -1,0 +1,11 @@
+public record Todo(int Id, string Text, bool IsDone = false);
+
+/// <summary>One row. It holds no state: it shows its props and reports clicks to its parent.</summary>
+Node TodoItem(Todo todo, Action<int> onToggle, Action<int> onRemove, bool isUrgent = false) => (
+  <li className={todo.IsDone ? "done" : "open"}>
+    <button aria-pressed={todo.IsDone} onClick={() => onToggle(todo.Id)}>{todo.IsDone ? "☑" : "☐"}</button>
+    <span>{todo.Text}</span>
+    {isUrgent ? <span className="badge">urgent</span> : null}
+    <button className="remove" aria-label={$"Remove {todo.Text}"} onClick={() => onRemove(todo.Id)}>✕</button>
+  </li>
+);

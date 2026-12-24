@@ -1,0 +1,26 @@
+/// <summary>A heading and the items, or its children when there are none.</summary>
+Node TodoList(
+  string heading,
+  IReadOnlyList<Todo> todos,
+  Action<int> onToggle,
+  Action<int> onRemove,
+  int? urgentId,
+  Children children = default
+) => (
+  <section>
+    <h2>{heading} ({todos.Count})</h2>
+    {todos.Count == 0 ? <p>{children}</p> : (
+      <ul>
+        {todos.Select(todo =>
+          <TodoItem
+            key={todo.Id}
+            todo={todo}
+            isUrgent={todo.Id == urgentId}
+            onToggle={onToggle}
+            onRemove={onRemove}
+          />
+        )}
+      </ul>
+    )}
+  </section>
+);
