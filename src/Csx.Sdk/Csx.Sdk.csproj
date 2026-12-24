@@ -2,8 +2,9 @@
   <PropertyGroup>
     <Description>Compiles .csxm files: React-style components in C#.</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <!-- NU5128: the package has no assembly of its own, only the generator and the MSBuild files. -->
-    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <!-- NU5128: the package has no assembly of its own, only the generator and the MSBuild files.
+         NU5100: Csx.Build.dll is an MSBuild task, so projects mustn't reference it. -->
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
@@ -11,10 +12,12 @@
     <ProjectReference Include="../Csx.Core/Csx.Core.csproj" />
     <ProjectReference Include="../Csx.Html/Csx.Html.csproj" />
     <ProjectReference Include="../Csx.Generator/Csx.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Csx.Build/Csx.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../Csx.Analyzers/Csx.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Sdk/*" Pack="true" PackagePath="Sdk/" />
+    <None Include="../Csx.Build/bin/$(Configuration)/netstandard2.0/Csx.Build.dll" Pack="true" PackagePath="tasks/" Visible="false" />
     <None Include="build/*" Pack="true" PackagePath="build/" />
     <None Include="../Csx.Generator/bin/$(Configuration)/netstandard2.0/Csx.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="../Csx.Generator/bin/$(Configuration)/netstandard2.0/Csx.Compiler.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />

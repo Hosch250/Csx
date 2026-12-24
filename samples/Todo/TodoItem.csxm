@@ -1,11 +1,38 @@
-public record Todo(int Id, string Text, bool IsDone = false);
+/// <summary>One row. A double click on the text edits it. [Memo] skips the rows that didn't change.</summary>
+[Memo]
+Node TodoItem(Todo todo, Action<TodoAction> dispatch) {
+  var (draft, setDraft) = UseState<string?>(null);
+  var input = UseRef<HtmlInputElement>();
+  var isEditing = draft is not null;
 
-/// <summary>One row. It holds no state: it shows its props and reports clicks to its parent.</summary>
-Node TodoItem(Todo todo, Action<int> onToggle, Action<int> onRemove, bool isUrgent = false) => (
-  <li className={todo.IsDone ? "done" : "open"}>
-    <button aria-pressed={todo.IsDone} onClick={() => onToggle(todo.Id)}>{todo.IsDone ? "☑" : "☐"}</button>
-    <span>{todo.Text}</span>
-    {isUrgent ? <span className="badge">urgent</span> : null}
-    <button className="remove" aria-label={$"Remove {todo.Text}"} onClick={() => onRemove(todo.Id)}>✕</button>
-  </li>
-);
+  UseLayoutEffect(() => {
+    if (isEditing) input.Current?.Select();
+  }, [isEditing]);
+
+  void Save() {
+    if (draft is null) return;
+    setDraft(null);
+    var text = draft.Trim();
+    dispatch(text == "" ? new TodoAction.Remove(todo.Id) : new TodoAction.Change(todo with { Text = text }));
+  }
+
+  void OnKeyDown(KeyboardEvent e) {
+    if (e.Key == "Enter") Save();
+    if (e.Key == "Escape") setDraft(null);
+  }
+
+  if (isEditing) return (
+    <li className="editing">
+      <input ref={input} aria-label="Edit" value={draft} onChange={e => setDraft(e.Target.Value)} onBlur={Save} onKeyDown={OnKeyDown}/>
+    </li>
+  );
+
+  return (
+    <li className={todo.IsDone ? "done" : null}>
+      <input type="checkbox" aria-label={todo.Text} checked={todo.IsDone}
+             onChange={e => dispatch(new TodoAction.Change(todo with { IsDone = e.Target.Checked }))}/>
+      <span onDoubleClick={() => setDraft(todo.Text)}>{todo.Text}</span>
+      <button className="remove" aria-label={$"Remove {todo.Text}"} onClick={() => dispatch(new TodoAction.Remove(todo.Id))}>✕</button>
+    </li>
+  );
+}

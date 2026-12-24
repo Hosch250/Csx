@@ -1,14 +1,17 @@
+using System.Globalization;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
+using Csx.Browser;
 
 namespace Csx;
 
-/// <summary>The entry point. wwwroot/host.js must have registered the "csx-dom" module before Main runs.</summary>
+/// <summary>The entry point. wwwroot/host.js must have connected the runtime before Main runs.</summary>
 [SupportedOSPlatform("browser")]
 public static partial class Dom
 {
     private static readonly List<Root> Roots = [];
 
+    /// <summary>Creates a root in the element that matches a CSS selector. It replaces the element's content.</summary>
     public static Root CreateRoot(string selector)
     {
         var id = Roots.Count;
@@ -22,7 +25,11 @@ public static partial class Dom
     {
         public void Commit(byte[] operations) => JsCommit(root, operations);
         public void ScheduleFlush() => JsScheduleFlush(root);
-        public void ReportError(Exception error) => Console.Error.WriteLine($"CSX: an event handler threw. {error}");
+        public void ScheduleEffects() => JsScheduleEffects(root);
+        public void RegisterContainer(int id, IJsObject element) => JsRegisterContainer(root, id, JsHandle.ToNative(element));
+        public IJsObject GetNode(int id) => new JsHandle(() => JsGetNode(root, id));
+        public void ReportError(Exception error) => Console.Error.WriteLine($"CSX: unhandled exception. {error}");
+        public void Warn(string message) => Console.Error.WriteLine($"CSX warning: {message}");
     }
 
     [JSImport("createRoot", "csx-dom")]
@@ -34,30 +41,35 @@ public static partial class Dom
     [JSImport("scheduleFlush", "csx-dom")]
     private static partial void JsScheduleFlush(int root);
 
+    [JSImport("scheduleEffects", "csx-dom")]
+    private static partial void JsScheduleEffects(int root);
+
+    [JSImport("registerContainer", "csx-dom")]
+    private static partial void JsRegisterContainer(int root, int id, JSObject element);
+
+    [JSImport("getNode", "csx-dom")]
+    private static partial JSObject JsGetNode(int root, int id);
+
+    [JSImport("loadAssembly", "csx-dom")]
+    private static partial Task JsLoadAssembly(string name);
+
+    /// <summary>Runs before Main.</summary>
     [JSExport]
-    internal static void Dispatch(int root, int[] handlers, JSObject browserEvent)
+    internal static void Start(string language)
     {
-        using (browserEvent) Roots[root].Dispatch(handlers, Read(browserEvent));
+        Js.Runtime = new JsRuntime();
+        LazyAssembly.Loader = JsLoadAssembly;
+        try { Culture.Set(language); }
+        catch (CultureNotFoundException) { /* The app has no data for it, so .NET's own choice stays. */ }
     }
 
-    private static Event Read(JSObject e)
-    {
-        Event result = e.GetPropertyAsString("type") is "keydown" or "keyup"
-            ? new KeyboardEvent { Key = e.GetPropertyAsString("key") ?? "", Code = e.GetPropertyAsString("code") ?? "" }
-            : new MouseEvent
-            {
-                ClientX = e.GetPropertyAsDouble("clientX"),
-                ClientY = e.GetPropertyAsDouble("clientY"),
-                Button = e.GetPropertyAsInt32("button"),
-            };
-        return result with
-        {
-            AltKey = e.GetPropertyAsBoolean("altKey"),
-            CtrlKey = e.GetPropertyAsBoolean("ctrlKey"),
-            MetaKey = e.GetPropertyAsBoolean("metaKey"),
-            ShiftKey = e.GetPropertyAsBoolean("shiftKey"),
-        };
-    }
+    [JSExport]
+    internal static void Dispatch(int root, int node, string type, JSObject browserEvent) =>
+        Roots[root].Dispatch(node, type, new JsHandle(browserEvent));
+
+    [JSExport]
+    internal static void DispatchEnterLeave(int root, string kind, int from, int to, JSObject browserEvent) =>
+        Roots[root].DispatchEnterLeave(kind, from, to, new JsHandle(browserEvent));
 
     [JSExport]
     internal static void Flush(int root) => Roots[root].Flush();

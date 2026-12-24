@@ -132,7 +132,7 @@ Node Layout(Component<Header.Props> header, Children children) {
   - if `X` is a component type, to its static `Create` (6.3);
   - if `X` is a value of type `Component<TProps>`, to a generated extension method `Create` on `Component<TProps>`, with the same named parameters as the static one.
 
-  Either way the props are checked, and completion offers them. The extension methods live in the `Csx` namespace, which is a global using, so they're always in scope.
+  Either way the props are checked, and completion offers them. The extension methods live in the component's own namespace. Code that can name `Header.Props` for the variable's type has that namespace in scope already, in all but a few cases such as a fully qualified name.
 - **Calling `Create` directly** works in C# code too: `{header.Create(title: "Orders")}` renders a component value without the `var Header` step.
 - **Choosing a component at runtime:** `var Tag = isLink ? Link.Component : Button.Component;` then `<Tag href={url}>Go</Tag>`, if both take the same props type.
 - **Case decides, as in React.** A lowercase tag is always an HTML element, so `<header/>` is HTML's `<header>` even if a variable named `header` is in scope. Copy the value into a PascalCase local, as above, or call `Create` directly. A dotted tag such as `<Ui.Button>` is always a component (3.2).
@@ -383,13 +383,13 @@ Csx.Dom.CreateRoot("#app").Render(App.Create());
   - A literal `onClick={null}` is passed through unwrapped, because it would be ambiguous between the overloads.
   - **Component props aren't wrapped**, because the lowering can't tell which of them are handlers. Declare them with a delegate type, such as `Action onSave`. A caller that passes a lambda to a `Handler<MouseEvent>` prop writes `onPress={Html.onClick.Of(e => …)}`. Handlers that `[Rest]` collects for an HTML element (2.3) are wrapped: the generator knows every component's `[Rest]` parameter, in the project and in referenced libraries.
   - The union isn't named `EventHandler<E>`, because that clashes with `System.EventHandler<T>`.
-- `MouseEvent`, `KeyboardEvent`, `ChangeEvent<TTarget>`, `FormEvent` and the rest follow React's synthetic events. Their values are copied from the browser's event, so they stay valid after an `await`.
+- `MouseEvent`, `KeyboardEvent`, `ChangeEvent<TTarget>`, `FormEvent` and the rest follow React's synthetic events. Their values are copied from the browser's event, so they stay valid after an `await`. `Target` and `CurrentTarget` are the live elements, so `e.Target.Value` reads what the input holds now.
 - Controlled inputs work as in React: `<input value={text} onChange={e => setText(e.Target.Value)}/>`.
 - Updates are batched per event automatically, as in React 18.
 
 ### 5.4 Intrinsic element catalog
 
-This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`). That way attribute names, value types and event types match React exactly, and both targets share it. Unknown attributes on an intrinsic element are a compile error, **CSX0201**. `data-*` and `aria-*` are always allowed.
+This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly, and both targets share it. Unknown attributes on an intrinsic element are a compile error, **CSX0201**. `data-*` and `aria-*` are always allowed.
 
 ### 5.5 HTML safety
 
@@ -470,7 +470,7 @@ Modals, tooltips and dropdowns need to render into a different DOM node, such as
 
 ### 5.11 Lazy loading code: `[Lazy]` and `<Suspense>`
 
-**Target version: undecided (v1 or v2).**
+**Built for Dom.**
 
 Code splitting matters even more on Dom than in React: a .NET WebAssembly app downloads all its assemblies at startup unless some are loaded lazily.
 
@@ -484,14 +484,15 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 </Suspense>
 ```
 
-- **Lazy loading works per assembly.** .NET WebAssembly loads code an assembly at a time, so `[Lazy]` components live in their own project. An app that references that project loads its assembly the first time one of its `[Lazy]` components renders.
+- **Lazy loading works per assembly.** .NET WebAssembly loads code an assembly at a time, so `[Lazy]` components live in their own project. They must be `public`, or it's error **CSX0312**. An app that references that project loads its assembly the first time one of its `[Lazy]` components renders.
 - **Proxies.** For each `[Lazy]` component, the generator creates a proxy with the same `Create` signature in the referencing app. The app's code refers only to the proxy, so nothing forces the lazy assembly to load early.
   - The proxy's `Create` is in the app, so the component's prop types must come from assemblies that load at startup. A prop type defined in the lazy assembly itself is error **CSX0309**.
   - Using any other type from a lazy assembly in the app's code would load the assembly at startup. It's error **CSX0310**.
+  - `Csx.Sdk` finds the lazy assemblies among an app's references and takes them out of the startup download. Assemblies that a lazy assembly itself references still load at startup.
 - **Loading:**
-  - On Dom, the first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses. The exact API is to be confirmed in a spike.
+  - On Dom, the first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time.
   - On React (JS), each assembly is one ES module (7.3.2), so `[Lazy]` compiles to `React.lazy` with a dynamic `import()`.
-- **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the root shows nothing until the code arrives, and the runtime logs a warning.
+- **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the page stays as it was until the code arrives (empty, on the first render), and the runtime logs a warning.
 - **Failures.** If the code fails to load, the error goes to the nearest `ErrorBoundary` (5.6). Its `reset` tries the load again.
 - **Preloading.** Each lazy component gets a generated `ReportsPage.Preload()`, which starts the download early, for example when the pointer moves over a link.
 - **Data.** Suspense for data is separate and comes later (5.9). This section is only about loading code.
@@ -520,7 +521,8 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 - **`Csx.Sdk`** is an MSBuild SDK and NuGet package. An app uses `<Project Sdk="Csx.Sdk/1.0.0">`, which builds on `Microsoft.NET.Sdk.WebAssembly` and brings in `Csx.Dom`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`. It:
   - adds `**/*.csxm` as `AdditionalFiles`;
   - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
-  - adds the global usings (`Csx`, `static Csx.State`);
+  - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`);
+  - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
   - sets `<CsxTarget>Dom|ReactJs|ReactWasm</CsxTarget>` for apps, or `<CsxTargets>` (a list) for libraries. This picks the runtime package and JavaScript assets, and turns on the analyzers for each target, such as CSX3xxx for `ReactJs`.
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:
   - `dotnet build` errors and warnings that point at the `.csxm` line and column;
@@ -886,7 +888,7 @@ Editor ──LSP──► Csx.LanguageServer
 
 **Duplicate diagnostics.** C# Dev Kit and Visual Studio also run the source generator, so `.cs` files can see the components. If the generator emitted full component bodies there, Roslyn would report each error in them through the `#line` maps, a second time next to our server's copy. So:
 
-- in design-time builds (the IDE's builds), the generator emits **signatures only**: component types, `Props` records, and `Render` methods whose bodies just throw. `.cs` files can still use every component, and no user code is compiled twice;
+- in design-time builds (the IDE's builds, recognized by the `DesignTimeBuild` property), the generator emits **signatures only**: component types, `Props` records, and `Render` methods whose bodies just throw. `.cs` files can still use every component, and no user code is compiled twice;
 - our language server is the only source of diagnostics for `.csxm` files in the editor;
 - real builds (`dotnet build`, the build in the IDE) emit full bodies, as before.
 
@@ -944,6 +946,8 @@ src/
   Csx.Core/            Node, Element, IComponent, the hooks API, IDispatcher, IRenderer
   Csx.Html/            generated intrinsic element catalog
   Csx.Compiler/        parser, lowering, source maps
+  Csx.Browser/         generated browser API bindings (5.7)
+  Csx.Build/           MSBuild task that finds the lazy assemblies (5.11)
   Csx.Generator/       incremental source generator (wraps Csx.Compiler)
   Csx.Analyzers/       CSX1xxx rules and code fixes
   Csx.Dom/             reconciler and WebAssembly DOM host (+ js/host.ts)
@@ -956,6 +960,8 @@ src/
 npm/
   @csx/runtime/        BCL subset, equality, hook wrappers for React (JS)
   @csx/vite/           Vite plugin
+tools/
+  catalog/             generates Csx.Html and Csx.Browser from the TypeScript definitions
 editors/
   vscode/
   visualstudio/
@@ -968,11 +974,11 @@ samples/  tests/  docs/
 |---|---|---|
 | 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, Dom target with no diffing | the counter works in a browser |
 | 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
-| 2. Dom reconciler | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
+| 2. Dom reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | 4. NuGet | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
-| v1 or v2 (undecided) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
+| Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
 | 6. Later | the optional React (WASM) target (benchmark both designs in 7.2 first), Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, Dom DevTools, more of the BCL for React (JS), translating decompiled packages | |
 
 ## 13. Decisions
@@ -994,7 +1000,7 @@ samples/  tests/  docs/
 | Async data and Suspense for data | later, with concurrent rendering; a `UseTask` hook preferred over async components | 5.9 |
 | Components as values | `X.Component`, a `Component<TProps>`; uppercase tags lower to `X.Create(…)` for both types and values; not `typeof` | 2.4 |
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
-| `[Lazy]` and `<Suspense>` for code | in the spec; target version (v1 or v2) undecided | 5.11 |
+| `[Lazy]` and `<Suspense>` for code | built for Dom; React (JS) comes with its phase | 5.11 |
 | Tests under Node (React (JS)) | ordinary xUnit; `Csx.Testing` supplies JavaScript versions of the xUnit subset tests use | 10 |
 | A lambda as children | allowed when the `children` parameter is a delegate type; lowers to the `children:` argument | 2.3 |
 | How tags lower | a generated static `Create` method per component, so generic type arguments are inferred | 6.3 |

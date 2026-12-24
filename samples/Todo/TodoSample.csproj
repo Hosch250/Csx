@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <ItemGroup>
+    <ProjectReference Include="../TodoStats/TodoStats.csproj" />
+  </ItemGroup>
 </Project>

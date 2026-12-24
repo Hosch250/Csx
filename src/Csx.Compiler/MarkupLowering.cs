@@ -27,9 +27,9 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
 
     private void LowerIntrinsic(MappedText.Builder output, MarkupElement element)
     {
-        output.Add("global::Csx.Html." + EscapePrefix(element.Name)).AddSource(element.NameSpan).Add("(");
+        output.Add("global::Csx.Html.").AddFor(element.NameSpan, Escape(element.Name)).Add("(");
         if (element.Attributes.Count == 0) output.Add("null");
-        else AddIntrinsicProps(output, element.Attributes);
+        else AddIntrinsicProps(output, element.Attributes, ControlOf(element.Name));
         foreach (var child in element.Children)
         {
             output.Add(", ");
@@ -71,7 +71,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         if (rest.Count > 0)
         {
             output.Add($"{separator}{signature!.RestName}: ");
-            if (signature.Rest == RestKind.Intrinsic) AddIntrinsicProps(output, rest);
+            if (signature.Rest == RestKind.Intrinsic) AddIntrinsicProps(output, rest, ControlOf(signature.RestType));
             else AddInitializer(output.Add("new() "), rest);
             separator = ", ";
         }
@@ -150,7 +150,8 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
     /// <summary>
     /// An object initializer. Spreads and names with "-" go through indexers on HtmlProps, which keeps the source order.
     /// </summary>
-    private void AddIntrinsicProps(MappedText.Builder output, IReadOnlyList<MarkupAttribute> attributes)
+    /// <param name="control">See <see cref="ControlOf"/>.</param>
+    private void AddIntrinsicProps(MappedText.Builder output, IReadOnlyList<MarkupAttribute> attributes, string? control)
     {
         output.Add("new() { ");
         var spreads = 0;
@@ -158,11 +159,20 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         {
             if (attribute.IsSpread) output.Add($"[{spreads++}] = ").Add(LowerValue(attribute));
             else if (attribute.Name.Contains("-")) AddDashedAttribute(output, attribute);
-            else AddIntrinsicProperty(output, attribute);
+            else AddIntrinsicProperty(output, attribute, control);
             output.Add(", ");
         }
         output.Add("}");
     }
+
+    /// <summary>The form controls have their own Html.xOnChange, which types e.Target. Null for other elements.</summary>
+    private static string? ControlOf(string tagOrPropsType) => tagOrPropsType switch
+    {
+        "input" or "InputProps" => "input",
+        "select" or "SelectProps" => "select",
+        "textarea" or "TextareaProps" => "textarea",
+        _ => null,
+    };
 
     private void AddDashedAttribute(MappedText.Builder output, MarkupAttribute attribute)
     {
@@ -171,14 +181,33 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         output.Add($"[{Literal(attribute.Name)}] = ").Add(LowerValue(attribute));
     }
 
-    private void AddIntrinsicProperty(MappedText.Builder output, MarkupAttribute attribute)
+    private void AddIntrinsicProperty(MappedText.Builder output, MarkupAttribute attribute, string? control)
     {
+        CheckSafety(attribute);
         var value = LowerValue(attribute);
         AddName(output, attribute).Add(" = ");
         // Html.onClick.Of accepts every handler shape (spec 5.3). A literal null would be ambiguous there.
         var isHandler = attribute.Name is ['o', 'n', >= 'A' and <= 'Z', ..] && attribute.Value is MarkupHole && value.Text.Trim() != "null";
-        if (isHandler) output.Add("global::Csx.Html.").AddFor(attribute.NameSpan, attribute.Name).Add(".Of(").Add(value).Add(")");
+        var holder = attribute.Name == "onChange" && control is not null ? control + "OnChange" : attribute.Name;
+        if (isHandler) output.Add("global::Csx.Html.").AddFor(attribute.NameSpan, holder).Add(".Of(").Add(value).Add(")");
         else output.Add(value);
+    }
+
+    /// <summary>Spec 5.5.</summary>
+    private void CheckSafety(MarkupAttribute attribute)
+    {
+        if (attribute.Name == "dangerouslySetInnerHTML")
+            Report(DiagnosticIds.RawHtml, "This HTML isn't escaped. Make sure that none of it comes from a user.", attribute.NameSpan);
+        var constant = attribute.Value switch
+        {
+            MarkupText text => text.Text,
+            MarkupHole hole when SyntaxFactory.ParseExpression(Lower(hole.Code).Text) is LiteralExpressionSyntax literal => literal.Token.ValueText,
+            _ => "",
+        };
+        // Browsers skip these characters.
+        constant = constant.TrimStart().Replace("\t", "").Replace("\r", "").Replace("\n", "");
+        if (attribute.Name is "href" or "src" or "action" or "formAction" or "xlinkHref" && constant.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+            Report(DiagnosticIds.ScriptUrl, "javascript: URLs are blocked. Use an event handler instead.", attribute.Value!.Span);
     }
 
     private MappedText LowerValue(MarkupAttribute attribute)
@@ -194,10 +223,11 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         SyntaxFactory.ParseExpression(code.Text) is AnonymousFunctionExpressionSyntax;
 
     private static MappedText.Builder AddName(MappedText.Builder output, MarkupAttribute attribute) =>
-        output.Add(EscapePrefix(attribute.Name)).AddSource(attribute.NameSpan);
+        output.AddFor(attribute.NameSpan, Escape(attribute.Name));
 
-    private static string EscapePrefix(string name) =>
-        SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? "" : "@";
+    /// <summary>In one piece, because a #line directive between "@" and the name would separate them.</summary>
+    private static string Escape(string name) =>
+        SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 
     private static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
 

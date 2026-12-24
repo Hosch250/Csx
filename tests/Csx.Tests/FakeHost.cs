@@ -1,72 +1,86 @@
-using System.Buffers.Binary;
-using System.Text;
+using Csx.Browser;
 
 namespace Csx.Tests;
 
-/// <summary>Records what a root does, so the renderer can be tested without a browser.</summary>
+/// <summary>A page in memory, so the renderer can be tested without a browser.</summary>
 internal sealed class FakeHost : IDomHost
 {
-    /// <summary>Each commit's buffer, decoded as text.</summary>
-    public List<string> Commits { get; } = [];
+    private readonly Dictionary<int, FakeNode> _nodes = new() { [DomBuffer.Container] = new() { Tag = "root" } };
+    private readonly HashSet<(int Container, string Type)> _listeners = [];
+
+    public Root Root { get; }
+    public FakeNode Container => _nodes[DomBuffer.Container];
+    public string Html => string.Concat(Container.Children.Select(child => child.Html));
+
+    public int Commits { get; private set; }
+    /// <summary>What the last commits did: "create", "insert", "move", "remove", "text", "attribute", "focus".</summary>
+    public List<string> Operations { get; } = [];
+    public int NodeCount => _nodes.Count;
     public List<Exception> Errors { get; } = [];
+    public List<string> Warnings { get; } = [];
     public int Scheduled { get; private set; }
+    public bool HasEffects { get; private set; }
 
-    /// <summary>What js/host.js would have made of the last commit.</summary>
-    public string Html { get; private set; } = "";
+    public FakeHost() => Root = new(this);
 
-    public void Commit(byte[] operations)
+    public string Render(Node? tree)
     {
-        Commits.Add(Encoding.UTF8.GetString(operations));
-        Html = HtmlReader.Read(operations);
+        Root.Render(tree);
+        return Html;
     }
 
-    public void ScheduleFlush() => Scheduled++;
-    public void ReportError(Exception error) => Errors.Add(error);
-
-    /// <summary>Decodes a commit buffer. The format is in DomBuffer.cs.</summary>
-    private sealed class HtmlReader(byte[] bytes)
+    /// <summary>Does what the browser would do next: scheduled renders, and the effects after painting.</summary>
+    public string Settle()
     {
-        private sealed class DomNode { public string Tag = "", Attributes = "", Content = ""; }
-
-        private readonly Dictionary<int, DomNode> _nodes = new() { [DomBuffer.Container] = new() };
-        private int _position;
-
-        public static string Read(byte[] operations)
+        var flushes = 0;
+        do
         {
-            var reader = new HtmlReader(operations);
-            while (reader._position < operations.Length) reader.ReadOperation();
-            return reader._nodes[DomBuffer.Container].Content;
-        }
-
-        private void ReadOperation()
-        {
-            var operation = bytes[_position++];
-            var id = Int();
-            switch (operation)
-            {
-                case 1: _nodes[id] = new() { Tag = String() }; break;
-                case 2: _nodes[id] = new() { Content = String() }; break;
-                case 3: _nodes[id].Attributes += $" {String()}=\"{String()}\""; break;
-                case 4: String(); Int(); break;
-                case 5: _nodes[id].Content += ToHtml(_nodes[Int()]); break;
-                default: throw new InvalidDataException($"Unknown operation {operation}.");
-            }
-        }
-
-        private static string ToHtml(DomNode node) =>
-            node.Tag == "" ? node.Content : $"<{node.Tag}{node.Attributes}>{node.Content}</{node.Tag}>";
-
-        private int Int()
-        {
-            _position += 4;
-            return BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(_position - 4));
-        }
-
-        private string String()
-        {
-            var length = Int();
-            _position += length;
-            return Encoding.UTF8.GetString(bytes, _position - length, length);
-        }
+            HasEffects = false;
+            Root.Flush();
+            if (++flushes > 100) throw new InvalidOperationException("The effects never settle.");
+        } while (HasEffects);
+        return Html;
     }
+
+    public FakeNode Find(string tag) => All(tag).First();
+    /// <summary>In document order, and then those elsewhere, such as in portals.</summary>
+    public IEnumerable<FakeNode> All(string tag) =>
+        Container.Descendants.Concat(_nodes.Values).Distinct().Where(node => node.Tag == tag);
+
+    /// <summary>Sends a browser event. Its "target" is the node.</summary>
+    public FakeObject Dispatch(FakeNode target, string type, Dictionary<string, object?>? properties = null)
+    {
+        var native = new FakeObject { Properties = new(properties ?? []) { ["target"] = target } };
+        if (_listeners.Any(l => l.Type == type)) Root.Dispatch(IdOf(target), type, native);
+        return native;
+    }
+
+    public void Click(string text) => Dispatch(_nodes.Values.First(n => n.Tag == "button" && n.InnerText == text), "click");
+
+    /// <summary>Types into a text box, as the browser does it: the value changes first, then the event comes.</summary>
+    public void Type(FakeNode input, string text)
+    {
+        input.Value = text;
+        Dispatch(input, "change");
+    }
+
+    public void MoveMouse(FakeNode? from, FakeNode? to) =>
+        Root.DispatchEnterLeave("mouse", from is null ? 0 : IdOf(from), to is null ? 0 : IdOf(to), new FakeObject());
+
+    public bool IsListening(FakeNode container, string type) => _listeners.Contains((IdOf(container), type));
+
+    private int IdOf(FakeNode node) => _nodes.First(pair => pair.Value == node).Key;
+
+    void IDomHost.Commit(byte[] operations)
+    {
+        Commits++;
+        new CommitReader(operations, _nodes, _listeners, Operations).Apply();
+    }
+
+    void IDomHost.ScheduleFlush() => Scheduled++;
+    void IDomHost.ScheduleEffects() => HasEffects = true;
+    void IDomHost.RegisterContainer(int id, IJsObject element) => _nodes[id] = (FakeNode)element;
+    IJsObject IDomHost.GetNode(int id) => _nodes[id];
+    void IDomHost.ReportError(Exception error) => Errors.Add(error);
+    void IDomHost.Warn(string message) => Warnings.Add(message);
 }

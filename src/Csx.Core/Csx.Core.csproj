@@ -2,4 +2,7 @@
   <PropertyGroup>
     <RootNamespace>Csx</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Csx.Tests" />
+  </ItemGroup>
 </Project>

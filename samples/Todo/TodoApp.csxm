@@ -1,36 +1,72 @@
-using System.Collections.Immutable;
-
-/// <summary>Owns the state and passes it down, along with the functions that change it.</summary>
+/// <summary>TodoMVC. It owns the state and passes it down, along with the function that changes it.</summary>
 Node TodoApp(string title) {
-  var (todos, setTodos) = UseState(ImmutableList.Create(
-    new Todo(1, "Write the parser", IsDone: true),
-    new Todo(2, "Write the reconciler"),
-    new Todo(3, "Buy milk")));
+  var (todos, dispatch) = TodoHooks.UseTodos();
+  var page = TodoHooks.UseHash();
 
-  void Toggle(int id) => setTodos(list => list.ConvertAll(t => t.Id == id ? t with { IsDone = !t.IsDone } : t));
-  void Remove(int id) => setTodos(list => list.RemoveAll(t => t.Id == id));
-  void Add(string text) => setTodos(list => list.Add(new Todo(list.Select(t => t.Id).DefaultIfEmpty().Max() + 1, text)));
-
-  var open = todos.FindAll(t => !t.IsDone);
-  var done = todos.FindAll(t => t.IsDone);
+  var active = todos.Count(t => !t.IsDone);
+  var completed = todos.Count - active;
+  var shown = page switch {
+    "/active" => todos.FindAll(t => !t.IsDone),
+    "/completed" => todos.FindAll(t => t.IsDone),
+    _ => todos,
+  };
 
   return (
     <>
       <h1>{title}</h1>
-      <Suggestions texts={["Water the plants", "Call Ann"]} onAdd={Add}/>
-      <TodoList heading="Open" todos={open} urgentId={open.FirstOrDefault()?.Id} onToggle={Toggle} onRemove={Remove}>
-        All done!
-      </TodoList>
-      <TodoList heading="Done" todos={done} onToggle={Toggle} onRemove={Remove}>
-        Nothing done yet.
-      </TodoList>
+      <NewTodo onAdd={text => dispatch(new TodoAction.Add(text))}/>
+      {page == "/stats" ? (
+        <ErrorBoundary fallback={(error, retry) => <p role="alert">{error.Message} <button onClick={retry}>Try again</button></p>}>
+          <Suspense fallback={<p className="loading">Loading…</p>}>
+            <TodoStats.StatsPage active={active} completed={completed}/>
+          </Suspense>
+        </ErrorBoundary>
+      ) : (
+        <TodoList todos={shown} allDone={active == 0} dispatch={dispatch}/>
+      )}
+      <Footer page={page} active={active} completed={completed} onClear={() => dispatch(new TodoAction.ClearCompleted())}/>
     </>
   );
 }
 
-/// <summary>Stands in for a text box until the Dom renderer supports onChange.</summary>
-Node Suggestions(IReadOnlyList<string> texts, Action<string> onAdd) => (
-  <p className="suggestions">
-    {texts.Select(text => <button key={text} onClick={() => onAdd(text)}>+ {text}</button>)}
-  </p>
+Node NewTodo(Action<string> onAdd) {
+  var (text, setText) = UseState("");
+
+  void Add(KeyboardEvent e) {
+    if (e.Key != "Enter" || e.IsComposing || text.Trim() == "") return;
+    onAdd(text.Trim());
+    setText("");
+  }
+
+  return (
+    <input className="new" placeholder="What needs to be done?" autoFocus
+           value={text} onChange={e => setText(e.Target.Value)} onKeyDown={Add}/>
+  );
+}
+
+Node TodoList(IReadOnlyList<Todo> todos, bool allDone, Action<TodoAction> dispatch) => todos.Count == 0 ? null : (
+  <main>
+    <label>
+      <input type="checkbox" checked={allDone} onChange={e => dispatch(new TodoAction.MarkAll(e.Target.Checked))}/> Mark all
+    </label>
+    <ul>
+      {todos.Select(todo => <TodoItem key={todo.Id} todo={todo} dispatch={dispatch}/>)}
+    </ul>
+  </main>
 );
+
+Node Footer(string page, int active, int completed, Action onClear) => (
+  <footer>
+    <span className="count">{active} {active == 1 ? "item" : "items"} left</span>
+    <nav>
+      <PageLink to="/" isCurrent={page is "" or "/"}>All</PageLink>
+      <PageLink to="/active" isCurrent={page == "/active"}>Active</PageLink>
+      <PageLink to="/completed" isCurrent={page == "/completed"}>Completed</PageLink>
+      <PageLink to="/stats" isCurrent={page == "/stats"} onFocus={TodoStats.StatsPage.Preload}>Statistics</PageLink>
+    </nav>
+    {completed > 0 ? <button className="clear" onClick={onClear}>Clear completed</button> : null}
+  </footer>
+);
+
+Node PageLink(string to, bool isCurrent, Children children, [Rest] Html.AnchorProps? rest) =>
+  <a href={"#" + to} aria-current={isCurrent ? "page" : null} {...rest}>{children}</a>;

@@ -22,6 +22,8 @@ internal static class DeclarationChecks
         foreach (var prop in component.Props) Check(prop, report);
         foreach (var rest in component.Props.Where(p => p.IsRest).Skip(1))
             report(DiagnosticIds.SecondRest, "A component can have only one [Rest] parameter.", rest.Parameter);
+        if (component.IsLazy && !component.Modifiers.Any(SyntaxKind.PublicKeyword))
+            report(DiagnosticIds.LazyNotPublic, $"The [Lazy] component '{name}' must be public, because it is loaded from another project.", component.Identifier);
         return name.Length > 0 && component.Props.All(p => p.PlainName != "key");
     }
 

@@ -3,6 +3,9 @@
     <RootNamespace>Csx</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Csx.Browser/Csx.Browser.csproj" />
     <ProjectReference Include="../Csx.Core/Csx.Core.csproj" />
+    <InternalsVisibleTo Include="Csx.Dom" />
+    <InternalsVisibleTo Include="Csx.Tests" />
   </ItemGroup>
 </Project>

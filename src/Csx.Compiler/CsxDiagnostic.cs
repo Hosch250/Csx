@@ -2,8 +2,11 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Csx.Compiler;
 
-/// <summary>An error in a .csxm file. The codes are listed in spec 9.5.</summary>
-public sealed record CsxDiagnostic(string Id, string Message, TextSpan Span);
+/// <summary>An error or, for CSX0202, a warning in a .csxm file. The codes are listed in spec 9.5.</summary>
+public sealed record CsxDiagnostic(string Id, string Message, TextSpan Span)
+{
+    public bool IsWarning => Id == DiagnosticIds.RawHtml;
+}
 
 public static class DiagnosticIds
 {
@@ -16,6 +19,9 @@ public static class DiagnosticIds
     public const string UnescapedCharacter = "CSX0007";
     public const string AttributeBeforeSpread = "CSX0008";
 
+    public const string RawHtml = "CSX0202";
+    public const string ScriptUrl = "CSX0203";
+
     public const string LowercaseComponent = "CSX0301";
     public const string NotANode = "CSX0302";
     public const string BadRefParameter = "CSX0303";
@@ -23,4 +29,7 @@ public static class DiagnosticIds
     public const string BadRestType = "CSX0306";
     public const string ReservedProp = "CSX0307";
     public const string NotAllowedAtTopLevel = "CSX0308";
+    public const string LazyNotPublic = "CSX0312";
+
+    public const string ContextWithoutDefault = "CSX1401";
 }

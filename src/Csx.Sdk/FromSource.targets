@@ -1,9 +1,14 @@
 <Project>
   <!-- Stands in for the Csx.Sdk package in this repo's own samples and tests. -->
+  <PropertyGroup>
+    <CsxBuildTasks>$(MSBuildThisFileDirectory)../Csx.Build/bin/$(Configuration)/netstandard2.0/Csx.Build.dll</CsxBuildTasks>
+  </PropertyGroup>
   <Import Project="build/Csx.Sdk.targets" />
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Dom/Csx.Dom.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Compiler/Csx.Compiler.csproj;$(MSBuildThisFileDirectory)../Csx.Generator/Csx.Generator.csproj;$(MSBuildThisFileDirectory)../Csx.Analyzers/Csx.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Only so that it's built first. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Build/Csx.Build.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 </Project>

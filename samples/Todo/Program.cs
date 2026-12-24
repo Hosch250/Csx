@@ -1,3 +1,3 @@
 using TodoSample;
 
-Csx.Dom.CreateRoot("#app").Render(TodoApp.Create(title: "Todos"));
+Csx.Dom.CreateRoot("#app").Render(TodoApp.Create(title: "todos"));

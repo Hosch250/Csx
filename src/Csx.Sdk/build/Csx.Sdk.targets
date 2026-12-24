@@ -2,16 +2,26 @@
   <!-- What every CSX project needs, however it gets the SDK: as Sdk="Csx.Sdk/…", as a PackageReference, or from source. -->
   <PropertyGroup>
     <CsxTarget Condition="'$(CsxTarget)' == ''">Dom</CsxTarget>
+    <CsxBuildTasks Condition="'$(CsxBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tasks/Csx.Build.dll</CsxBuildTasks>
   </PropertyGroup>
 
   <ItemGroup>
     <AdditionalFiles Include="**/*.csxm" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
     <Using Include="Csx" />
+    <Using Include="Csx.Browser" />
     <Using Include="Csx.State" Static="true" />
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="ProjectDir" />
     <CompilerVisibleProperty Include="DesignTimeBuild" />
   </ItemGroup>
+
+  <!-- The generator leaves out component bodies when the editor evaluates the project (DesignTimeBuild). That goes into a
+       file of its own: with the usual one, a build at the same moment could read it and compile empty components. -->
+  <Target Name="SeparateDesignTimeEditorConfig" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun" Condition="'$(DesignTimeBuild)' == 'true'">
+    <PropertyGroup>
+      <GeneratedMSBuildEditorConfigFile>$(IntermediateOutputPath)$(MSBuildProjectName).DesignTime.editorconfig</GeneratedMSBuildEditorConfigFile>
+    </PropertyGroup>
+  </Target>
 
   <!-- Csx.Dom only runs in a browser. Without this, calling it is warning CA1416. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
@@ -19,6 +29,15 @@
       <_Parameter1>browser</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
+
+  <!-- Leaves assemblies with [Lazy] components out of the startup download. A process of its own, so that a running
+       editor doesn't keep the task's file locked. -->
+  <UsingTask TaskName="Csx.Build.FindLazyAssemblies" AssemblyFile="$(CsxBuildTasks)" TaskFactory="TaskHostFactory" />
+  <Target Name="MarkLazyAssemblies" AfterTargets="ResolveAssemblyReferences" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <FindLazyAssemblies References="@(ReferencePath)">
+      <Output TaskParameter="LazyFiles" ItemName="BlazorWebAssemblyLazyLoad" />
+    </FindLazyAssemblies>
+  </Target>
 
   <Target Name="CheckCsxTarget" BeforeTargets="CoreCompile" Condition="'$(CsxTarget)' != 'Dom'">
     <Error Text="CsxTarget '$(CsxTarget)' isn't implemented yet. Use 'Dom'." />

@@ -6,12 +6,7 @@ namespace Csx.Tests;
 
 public class NodeTests
 {
-    private static string Render(Node? node)
-    {
-        var host = new FakeHost();
-        new Root(host).Render(node);
-        return host.Commits.Single();
-    }
+    private static string Render(Node? node) => new FakeHost().Render(node);
 
     [Fact]
     public void Lists_render_in_order()
@@ -57,7 +52,7 @@ public class NodeTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
         try
         {
-            Assert.EndsWith("\u0003\0\0\00,1\u0005\0\0\0\0\u0001\0\0\0", Render(Html.Child(0.1f)));
+            Assert.Equal("0,1", Render(Html.Child(0.1f)));
             Assert.Contains("1,5", Render(Html.Child(1.5m)));
         }
         finally { CultureInfo.CurrentCulture = previous; }

@@ -6,23 +6,21 @@ namespace Csx.Tests;
 public class ComponentTests
 {
     private readonly FakeHost _host = new();
-    private readonly Root _root;
-
-    public ComponentTests() => _root = new(_host);
 
     private string Render(Node? node)
     {
-        _root.Render(node);
-        return _host.Html;
+        var html = _host.Render(node);
+        Assert.Empty(_host.Errors);
+        return html;
     }
 
     [Fact]
     public void Counter_counts()
     {
         Assert.Contains("Current count: 0", Render(Counter.Create()));
-        _root.Dispatch([1], new MouseEvent());
+        _host.Click("Click me");
         Assert.Contains("Current count: 1", _host.Html);
-        _root.Dispatch([4], new MouseEvent()); // the second button, after one more render
+        _host.Click("Twice");
         Assert.Contains("Current count: 3", _host.Html);
     }
 
@@ -47,7 +45,7 @@ public class ComponentTests
         Assert.Equal(
             """<button class="big" title="mine" type="submit" aria-label="Save" data-n="5" id="fixed">Save</button><section>Ann (30)</section>end""",
             html);
-        _root.Dispatch([1], new MouseEvent());
+        _host.Click("Save");
         Assert.Equal(1, saved);
     }
 }

@@ -13,6 +13,8 @@ internal sealed record ComponentDeclaration(
     SyntaxList<TypeParameterConstraintClauseSyntax> Constraints, BlockSyntax? Body, ArrowExpressionClauseSyntax? ExpressionBody)
 {
     public string Name => Identifier.ValueText;
+    /// <summary>Whether its code loads on demand (spec 5.11).</summary>
+    public bool IsLazy => HasAttribute(Attributes, "Lazy");
     public IReadOnlyList<Prop> Props { get; } = ParameterList.Parameters.Where(p => p.Type is not null).Select(p => new Prop(p)).ToList();
 
     public static ComponentDeclaration? From(MemberDeclarationSyntax member) => member switch
@@ -32,9 +34,13 @@ internal sealed record ComponentDeclaration(
         {
             var rest = Props.FirstOrDefault(p => p.IsRest);
             var kind = rest is null ? RestKind.None : rest.IsIntrinsicProps ? RestKind.Intrinsic : RestKind.Component;
-            return new(Name, Props.Where(p => p != rest).Select(p => p.PlainName).ToList(), rest?.Name ?? "", kind);
+            return new(Name, Props.Where(p => p != rest).Select(p => p.PlainName).ToList(), rest?.Name ?? "", kind, rest?.TypeName ?? "", IsLazy);
         }
     }
+
+    /// <summary>By its written name, because the lowering runs before C# binds names.</summary>
+    internal static bool HasAttribute(SyntaxList<AttributeListSyntax> lists, string name) => lists.SelectMany(list => list.Attributes)
+        .Any(a => (a.Name is QualifiedNameSyntax q ? q.Right : a.Name).ToString() is var text && (text == name || text == name + "Attribute"));
 }
 
 /// <summary>A component's parameter.</summary>
@@ -67,6 +73,5 @@ internal sealed record Prop(ParameterSyntax Parameter)
 
     public bool IsRequired => HasAttribute("RequiredProp") || (Parameter.Default is null && Type is not NullableTypeSyntax);
 
-    private bool HasAttribute(string name) => Parameter.AttributeLists.SelectMany(list => list.Attributes)
-        .Any(a => (a.Name is QualifiedNameSyntax q ? q.Right : a.Name).ToString() is var text && (text == name || text == name + "Attribute"));
+    private bool HasAttribute(string name) => ComponentDeclaration.HasAttribute(Parameter.AttributeLists, name);
 }

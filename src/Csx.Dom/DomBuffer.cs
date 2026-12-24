@@ -4,27 +4,72 @@ using System.Text;
 namespace Csx;
 
 /// <summary>
-/// The DOM operations of one commit, in one binary buffer. wwwroot/host.js decodes it; keep the two in step.
+/// The DOM operations of one commit, in one binary buffer. wwwroot/commit.js decodes it; keep the two in step.
 /// Integers are 32-bit little-endian. Strings are a byte count followed by UTF-8.
 /// </summary>
 internal sealed class DomBuffer
 {
-    /// <summary>The id of the root container. Created nodes start at 1.</summary>
+    /// <summary>The id of the root container. Other nodes start at 1.</summary>
     public const int Container = 0;
+    /// <summary>For <see cref="Insert"/>: at the end.</summary>
+    public const int AtEnd = 0;
 
-    private enum Op : byte { CreateElement = 1, CreateText = 2, SetAttribute = 3, SetHandler = 4, Append = 5 }
+    private enum Op : byte
+    {
+        CreateElement = 1, CreateSvgElement, CreateText, SetText, SetAttribute, RemoveAttribute, SetStyle, SetHtml,
+        SetValue, SetDefaultValue, SetChecked, SetDefaultChecked, SetSelected, Insert, Remove, Forget, Hide, Show, Listen, Focus,
+    }
 
     private readonly MemoryStream _stream = new();
 
-    public void CreateElement(int node, string tag) { Write(Op.CreateElement, node); Write(tag); }
-    public void CreateText(int node, string text) { Write(Op.CreateText, node); Write(text); }
-    public void SetAttribute(int node, string name, string value) { Write(Op.SetAttribute, node); Write(name); Write(value); }
-    public void SetHandler(int node, string eventType, int handler) { Write(Op.SetHandler, node); Write(eventType); Write(handler); }
-    public void Append(int parent, int child) { Write(Op.Append, parent); Write(child); }
+    public bool IsEmpty => _stream.Length == 0;
 
-    public byte[] ToArray() => _stream.ToArray();
+    public void CreateElement(int node, string tag, bool isSvg) => Write(isSvg ? Op.CreateSvgElement : Op.CreateElement, node, tag);
+    public void CreateText(int node, string text) => Write(Op.CreateText, node, text);
+    public void SetText(int node, string text) => Write(Op.SetText, node, text);
+    public void SetAttribute(int node, string name, string value) => Write(Op.SetAttribute, node, name, value);
+    public void RemoveAttribute(int node, string name) => Write(Op.RemoveAttribute, node, name);
+    /// <summary>An empty value removes the property.</summary>
+    public void SetStyle(int node, string name, string value) => Write(Op.SetStyle, node, name, value);
+    public void SetHtml(int node, string html) => Write(Op.SetHtml, node, html);
 
-    private void Write(Op op, int node) { _stream.WriteByte((byte)op); Write(node); }
+    public void SetValue(int node, string value) => Write(Op.SetValue, node, value);
+    public void SetDefaultValue(int node, string value) => Write(Op.SetDefaultValue, node, value);
+    public void SetChecked(int node, bool value) { Write(Op.SetChecked, node); Write(value ? 1 : 0); }
+    public void SetDefaultChecked(int node, bool value) { Write(Op.SetDefaultChecked, node); Write(value ? 1 : 0); }
+
+    /// <summary>Selects exactly these options of a select.</summary>
+    public void SetSelected(int node, IReadOnlyList<string> values)
+    {
+        Write(Op.SetSelected, node);
+        Write(values.Count);
+        foreach (var value in values) Write(value);
+    }
+
+    /// <summary>Also moves a node that's already in the document.</summary>
+    public void Insert(int parent, int child, int before) { Write(Op.Insert, parent); Write(child); Write(before); }
+    public void Remove(int node) => Write(Op.Remove, node);
+    /// <summary>Ends the use of an id. The node itself stays where it is.</summary>
+    public void Forget(int node) => Write(Op.Forget, node);
+    public void Hide(int node) => Write(Op.Hide, node);
+    public void Show(int node) => Write(Op.Show, node);
+    public void Listen(int container, string eventType) => Write(Op.Listen, container, eventType);
+    public void Focus(int node) => Write(Op.Focus, node);
+
+    /// <summary>Returns what was written and starts over.</summary>
+    public byte[] Take()
+    {
+        var bytes = _stream.ToArray();
+        _stream.SetLength(0);
+        return bytes;
+    }
+
+    private void Write(Op op, int node, params ReadOnlySpan<string> texts)
+    {
+        _stream.WriteByte((byte)op);
+        Write(node);
+        foreach (var text in texts) Write(text);
+    }
 
     private void Write(int value)
     {

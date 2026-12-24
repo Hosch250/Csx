@@ -14,6 +14,17 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
         ? $"<{string.Join(", ", list.Parameters.Select(p => p.Identifier.Text))}>" : "";
     private string Self => component.Identifier.Text + TypeArguments;
 
+    /// <summary>The classes that have a Create method, and how each differs.</summary>
+    private enum CreateKind
+    {
+        /// <summary>What a tag with the component's name lowers to.</summary>
+        Component,
+        /// <summary>An extension on Component&lt;Props&gt;, for tags whose name is a variable (spec 2.4).</summary>
+        Value,
+        /// <summary>What another project reaches a [Lazy] component through (spec 5.11).</summary>
+        LazyEntry,
+    }
+
     public void Write(bool withBody)
     {
         output.Add("\n");
@@ -24,25 +35,49 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
         WriteConstraints();
         output.Add("\n{\n");
         WriteProps();
+        output.Add($"public static global::Csx.Component<Props> Component {{ get; }} = new(typeof({Self}), global::Csx.ComponentFactory<{Self}, Props>.Create);\n");
         // C# infers type arguments for methods but not for types, so a generic component's Create goes on a
         // non-generic class of the same name.
         if (component.TypeParameters is null) WriteCreateMethods();
         WriteRender(withBody);
         output.Add("}\n");
 
-        if (component.TypeParameters is null) return;
-        WriteClassStart("static ").Add("\n{\n");
-        WriteCreateMethods();
-        output.Add("}\n");
+        if (component.TypeParameters is not null)
+        {
+            WriteClassStart("static ").Add("\n{\n");
+            WriteCreateMethods();
+            output.Add("}\n");
+        }
+        WriteHelperClass(CreateKind.Value);
+        if (component.IsLazy) WriteHelperClass(CreateKind.LazyEntry);
     }
 
     private MappedText.Builder WriteClassStart(string kind)
     {
         output.Add($"[global::Csx.Component({SymbolDisplay.FormatLiteral(fileName, quote: true)})]\n");
-        if (component.Modifiers.Count == 0) output.Add("internal");
-        foreach (var modifier in component.Modifiers) Copy(modifier).Add(" ");
+        WriteAccessibility();
         output.Add($" {kind}partial class ");
         return Copy(component.Identifier);
+    }
+
+    /// <summary>A [Lazy] component is internal, so that an app can only reach it through its entry.</summary>
+    private void WriteAccessibility()
+    {
+        if (component.Modifiers.Count == 0 || component.IsLazy) output.Add("internal");
+        else foreach (var modifier in component.Modifiers) Copy(modifier).Add(" ");
+    }
+
+    private void WriteHelperClass(CreateKind kind)
+    {
+        output.Add("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]\n");
+        if (kind == CreateKind.LazyEntry) output.Add($"[global::Csx.LazyEntry(\"{component.Name}\")]\npublic static class __{component.Name}Entry\n{{\n");
+        else
+        {
+            WriteAccessibility();
+            output.Add($" static class __{component.Name}Value\n{{\n");
+        }
+        WriteCreate(kind);
+        output.Add("}\n");
     }
 
     private void WriteProps()
@@ -72,24 +107,34 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
 
     private void WriteCreateMethods()
     {
-        var required = component.Props.Where(p => p.IsRequired).ToList();
-        var optional = component.Props.Where(p => !p.IsRequired).ToList();
+        WriteCreate(CreateKind.Component);
+        output.Add($"public static {Element} CreateFrom{TypeArguments}({Self}.Props props, object? key = null)");
+        WriteConstraints(forMethod: true);
+        output.Add($" =>\nnew global::Csx.ComponentElement<{Self}, {Self}.Props>(props, key);\n");
+    }
 
+    /// <summary>Its parameters are the props, required ones first, as C# wants.</summary>
+    private void WriteCreate(CreateKind kind)
+    {
         output.Add($"public static {Element} Create{TypeArguments}(");
-        foreach (var prop in required) WriteParameter(prop, "").Add(", ");
-        foreach (var prop in optional) WriteParameter(prop, " = default").Add(", ");
+        if (kind == CreateKind.Value) output.Add($"this global::Csx.Component<{Self}.Props> __component, ");
+        foreach (var prop in component.Props.Where(p => p.IsRequired)) WriteParameter(prop, "").Add(", ");
+        foreach (var prop in component.Props.Where(p => !p.IsRequired)) WriteParameter(prop, " = default").Add(", ");
         output.Add("object? key = null)");
         WriteConstraints(forMethod: true);
+
         output.Add($"\n{{\nvar __props = new {Self}.Props {{ ");
         foreach (var prop in component.Props.Where(p => p.Default is null)) output.Add($"{prop.Name} = {prop.Name}, ");
         output.Add("};\n");
         foreach (var prop in component.Props.Where(p => p.Default is not null))
             output.Add($"if ({prop.Name}.HasValue) __props = __props with {{ {prop.Name} = {prop.Name}.Value }};\n");
-        output.Add("return CreateFrom(__props, key);\n}\n");
-
-        output.Add($"public static {Element} CreateFrom{TypeArguments}({Self}.Props props, object? key = null)");
-        WriteConstraints(forMethod: true);
-        output.Add($" =>\nnew global::Csx.ComponentElement<{Self}, {Self}.Props>(props, key);\n");
+        var target = kind switch
+        {
+            CreateKind.Value => "__component.",
+            CreateKind.LazyEntry => component.Identifier.Text + ".",
+            _ => "",
+        };
+        output.Add($"return {target}CreateFrom(__props, key);\n}}\n");
     }
 
     private MappedText.Builder WriteParameter(Prop prop, string end)

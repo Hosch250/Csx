@@ -13,7 +13,7 @@ internal static class Harness
     private const string Directory = "/app/";
     private const string GlobalUsings = """
         global using System; global using System.Collections.Generic; global using System.Linq;
-        global using System.Threading.Tasks; global using Csx; global using static Csx.State;
+        global using System.Threading.Tasks; global using Csx; global using Csx.Browser; global using static Csx.State;
         """;
 
     private static readonly MetadataReference[] References =
@@ -40,21 +40,21 @@ internal static class Harness
     }
 
     public static async Task<Result> Compile(
-        Dictionary<string, string> files, bool designTime = false, params MetadataReference[] libraries)
+        Dictionary<string, string> files, bool designTime = false, string assemblyName = "App", params MetadataReference[] libraries)
     {
         var options = new CSharpParseOptions(LanguageVersion.Preview);
         var trees = files.Where(f => f.Key.EndsWith(".cs")).Select(f => CSharpSyntaxTree.ParseText(f.Value, options, f.Key))
             .Append(CSharpSyntaxTree.ParseText(GlobalUsings, options, "Usings.cs"));
-        var compilation = CSharpCompilation.Create("App", trees, [.. References, .. libraries],
+        var compilation = CSharpCompilation.Create(assemblyName, trees, [.. References, .. libraries],
             new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         var driver = CSharpGeneratorDriver.Create(
-            [new CsxGenerator().AsSourceGenerator()],
+            [new CsxGenerator().AsSourceGenerator(), new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator()],
             files.Where(f => f.Key.EndsWith(".csxm")).Select(f => new CsxmFile(Directory + f.Key, f.Value)),
             options, new ProjectOptions(designTime));
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);
 
-        var analyzed = await output.WithAnalyzers([new RulesOfHooksAnalyzer()]).GetAllDiagnosticsAsync();
+        var analyzed = await output.WithAnalyzers([new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer()]).GetAllDiagnosticsAsync();
         var diagnostics = generatorDiagnostics.Concat(analyzed).Where(d => d.Severity >= DiagnosticSeverity.Warning);
         return new(output, diagnostics.ToList());
     }

@@ -95,11 +95,20 @@ public sealed class Lowering
         else if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
         {
             if (isValid || _options.Bodies == Bodies.All) output.Add("\n").Add(_code, member.Span).Add("\n");
+            if (isValid) WriteContext(output, member);
         }
         else if (isValid)
         {
             Report(DiagnosticIds.NotAllowedAtTopLevel, "A .csxm file can contain only using directives, a file-scoped namespace, components and types.", member);
         }
+    }
+
+    private void WriteContext(MappedText.Builder output, MemberDeclarationSyntax member)
+    {
+        if (ContextWriter.ValueTypeOf(member) is not { } valueType) return;
+        var context = (ClassDeclarationSyntax)member;
+        if (!ContextWriter.HasDefault(context)) Report(DiagnosticIds.ContextWithoutDefault, ContextWriter.NoDefaultMessage(context), context.Identifier);
+        else output.Add(ContextWriter.Write(context.Identifier.Text, valueType.ToString()));
     }
 
     private IEnumerable<Diagnostic> SyntaxErrors(SyntaxNode node) => node.GetDiagnostics()

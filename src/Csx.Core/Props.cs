@@ -20,9 +20,9 @@ public readonly struct Optional<T>(T value)
     public static implicit operator Optional<T>(T value) => new(value);
 }
 
-/// <summary>The content between a component's tags.</summary>
+/// <summary>The content between a component's tags. Equal when it has the same elements and equal text.</summary>
 [CollectionBuilder(typeof(Children), nameof(Create))]
-public readonly struct Children : IEnumerable<Node?>
+public readonly struct Children : IEnumerable<Node?>, IEquatable<Children>
 {
     private readonly Node?[]? _nodes;
 
@@ -32,6 +32,11 @@ public readonly struct Children : IEnumerable<Node?>
 
     public IEnumerator<Node?> GetEnumerator() => ((IEnumerable<Node?>)(_nodes ?? [])).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public bool Equals(Children other) =>
+        this.Select(node => node?.Value).SequenceEqual(other.Select(node => node?.Value));
+    public override bool Equals(object? obj) => obj is Children other && Equals(other);
+    public override int GetHashCode() => _nodes?.Length ?? 0;
 }
 
 /// <summary>Groups children without an element of its own. "&lt;&gt;…&lt;/&gt;" lowers to it.</summary>
