@@ -1,0 +1,220 @@
+=== elements and text
+return <div><h1>Hello  you</h1><br/></div>;
+---
+C# return
+<div>
+  <h1>
+    "Hello  you"
+  <br>
+C# ;
+
+=== text lines are trimmed and joined
+return (
+  <p>
+    one
+
+    two  {" "}
+    three
+  </p>
+);
+---
+C# return (
+<p>
+  "one two  "
+  {}
+    C# " "
+  "three"
+C# );
+
+=== entities
+return <p title="a &lt; b">&amp; &copy;</p>;
+---
+C# return
+<p>
+  @title
+    "a < b"
+  "& ©"
+C# ;
+
+=== attributes
+return <input type="text" disabled value={x} onChange={e => { Set(e); }} data-id="1" aria-label={"a}"} class='q'/>;
+---
+C# return
+<input>
+  @type
+    "text"
+  @disabled
+  @value
+    {}
+      C# x
+  @onChange
+    {}
+      C# e => { Set(e); }
+  @data-id
+    "1"
+  @aria-label
+    {}
+      C# "a}"
+  @class
+    "q"
+C# ;
+
+=== spread
+return <button className="a" {...rest} id="b"/>;
+---
+C# return
+<button>
+  @className
+    "a"
+  @...
+    {}
+      C# rest
+  @id
+    "b"
+C# ;
+
+=== fragments
+return <><p/><Fragment key={1}>x</Fragment></>;
+---
+C# return
+<>
+  <p>
+  <Fragment>
+    @key
+      {}
+        C# 1
+    "x"
+C# ;
+
+=== qualified names and type arguments
+return <Ui.List<Dictionary<string, Order>> items={x}><Ui.Row/></Ui.List>;
+---
+C# return
+<Ui.List<Dictionary<string, Order>>>
+  @items
+    {}
+      C# x
+  <Ui.Row>
+C# ;
+
+=== keywords as names
+return <object checked class="a"><base/></object>;
+---
+C# return
+<object>
+  @checked
+  @class
+    "a"
+  <base>
+C# ;
+
+=== nested markup in holes
+return <ul>{items.Select(i => <li key={i}>{i > 0 ? <b>{i}</b> : null}</li>)}</ul>;
+---
+C# return
+<ul>
+  {}
+    C# items.Select(i =>
+    <li>
+      @key
+        {}
+          C# i
+      {}
+        C# i > 0 ?
+        <b>
+          {}
+            C# i
+        C# : null
+    C# )
+C# ;
+
+=== comments
+return <p /* one */ id="a" // two
+  >{/* } */}text // stays</p>;
+---
+C# return
+<p>
+  @id
+    "a"
+  "text // stays"
+C# ;
+
+=== markup after every expression start
+F(<a/>, <b/>); x = <c/>; y = [<d/>, <e/>]; z = c ? <f/> : <g/>; w = v ?? <h/>; G(() => <i/>);
+---
+C# F(
+<a>
+C# ,
+<b>
+C# ); x =
+<c>
+C# ; y = [
+<d>
+C# ,
+<e>
+C# ]; z = c ?
+<f>
+C# :
+<g>
+C# ; w = v ??
+<h>
+C# ; G(() =>
+<i>
+C# );
+
+=== initializers
+var a = new List<Node> { <a/>, <b/> }; var b = new() { header = <h1/> }; Node[] c = { <c/> }; var d = new Dictionary<string, Node>() { { "k", <d/> } }; var e = new[] { <e/> }; var f = p with { x = <f/> };
+---
+C# var a = new List<Node> {
+<a>
+C# ,
+<b>
+C# }; var b = new() { header =
+<h1>
+C# }; Node[] c = {
+<c>
+C# }; var d = new Dictionary<string, Node>() { { "k",
+<d>
+C# } }; var e = new[] {
+<e>
+C# }; var f = p with { x =
+<f>
+C# };
+
+=== a block after a constructor call is not an initializer
+if (x == new Foo()) { <notmarkup/> }
+---
+C# if (x == new Foo()) { <notmarkup/> }
+
+=== comparisons are not markup
+if (a <b && c> d) { } var l = new List<int>(); var ok = (x) <y; for (var i = 0; i <n; i++) { }
+---
+C# if (a <b && c> d) { } var l = new List<int>(); var ok = (x) <y; for (var i = 0; i <n; i++) { }
+
+=== switch patterns are not markup
+var s = n switch { <Max => <a/>, <Other => <b/>, _ => F(1, <c/>) }; if (n is <Max or >Min) { }
+---
+C# var s = n switch { <Max =>
+<a>
+C# , <Other =>
+<b>
+C# , _ => F(1,
+<c>
+C# ) }; if (n is <Max or >Min) { }
+
+=== strings and comments are not markup
+var a = "<div>"; var b = $"<p>{x}</p>"; var c = """<b>"""; // return <div>
+/* <p> */ var d = '<';
+---
+C# var a = "<div>"; var b = $"<p>{x}</p>"; var c = """<b>"""; // return <div> /* <p> */ var d = '<';
+
+=== inactive code is not markup
+#if NEVER
+return <div>;
+#endif
+return <p/>;
+---
+C# #if NEVER return <div>; #endif return
+<p>
+C# ;
+

@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="../src/Csx.Sdk/FromSource.targets" />
+</Project>

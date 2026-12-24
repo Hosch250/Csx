@@ -1,0 +1,251 @@
+=== half-typed tag before more code
+return (
+  <Gree
+);
+var after = <p/>;
+---
+C# return (
+<Gree>
+C# ); var after =
+<p>
+C# ;
+! 2,4 CSX0003 The tag '<Gree' has no '>'.
+
+=== half-typed tag inside an element
+return <div>
+  <Gree
+  <p>kept</p>
+</div>;
+---
+C# return
+<div>
+  <Gree>
+  <p>
+    "kept"
+C# ;
+! 2,4 CSX0003 The tag '<Gree' has no '>'.
+
+=== half-typed attribute
+return <div className= ><p id/></div>;
+---
+C# return
+<div>
+  <p>
+    @id
+C# ;
+! 1,13 CSX0006 The attribute 'className' needs a quoted string or a value in braces.
+
+=== missing closing quote
+return <div className="a>
+  <p className="b">kept</p>
+</div>;
+---
+C# return
+<div>
+  @className
+    "a"
+  <p>
+    @className
+      "b"
+    "kept"
+C# ;
+! 1,23 CSX0006 This attribute's closing quote is missing.
+
+=== missing closing quote at the end of the file
+return <div className="a/>;
+---
+C# return
+<div>
+  @className
+    "a"
+C# ;
+! 1,23 CSX0006 This attribute's closing quote is missing.
+
+=== a string may span lines
+return <p title="a
+  > b" id="c"/>;
+---
+C# return
+<p>
+  @title
+    "a\n  > b"
+  @id
+    "c"
+C# ;
+
+=== missing close tag
+return (
+  <div>
+    <p>kept</p>
+);
+var after = <p/>;
+---
+C# return (
+<div>
+  <p>
+    "kept"
+C# ); var after =
+<p>
+C# ;
+! 2,3 CSX0001 The element '<div>' is never closed.
+
+=== missing close tag inside an element
+return <div><p>one</div>;
+---
+C# return
+<div>
+  <p>
+    "one"
+C# ;
+! 1,13 CSX0001 The element '<p>' is never closed.
+
+=== missing close tag with a lambda inside
+return (
+  <div>
+    <button onClick={() => {
+      Go();
+    }}>go</button>
+);
+}
+Node Other() => <p/>;
+---
+C# return (
+<div>
+  <button>
+    @onClick
+      {}
+        C# () => { Go(); }
+    "go"
+C# ); } Node Other() =>
+<p>
+C# ;
+! 2,3 CSX0001 The element '<div>' is never closed.
+
+=== several missing close tags
+return (
+  <div>
+    <section>
+      <p>text
+);
+var after = <p/>;
+---
+C# return (
+<div>
+  <section>
+    <p>
+      "text"
+C# ); var after =
+<p>
+C# ;
+! 4,7 CSX0001 The element '<p>' is never closed.
+! 3,5 CSX0001 The element '<section>' is never closed.
+! 2,3 CSX0001 The element '<div>' is never closed.
+
+=== wrong close tag
+return <div><p>one</q></div>;
+---
+C# return
+<div>
+  <p>
+    "one"
+C# ;
+! 1,19 CSX0002 '</q>' doesn't match '<p>'.
+
+=== stray close tag
+var a = 1; </div> var b = <p/>;
+---
+C# var a = 1;
+C# var b =
+<p>
+C# ;
+! 1,12 CSX0002 This tag closes nothing.
+
+=== half-typed close tag
+return <div><p>one</p</div>;
+---
+C# return
+<div>
+  <p>
+    "one"
+C# ;
+! 1,19 CSX0003 This close tag's '>' is missing.
+
+=== unclosed hole
+return <div><p>{count</p><b/></div>;
+---
+C# return
+<div>
+  <p>
+    {}
+      C# count
+  <b>
+C# ;
+! 1,16 CSX0004 This '{' is never closed.
+
+=== unclosed hole in an attribute
+return <div><p id={x</p></div>;
+---
+C# return
+<div>
+  <p>
+    @id
+      {}
+        C# x
+C# ;
+! 1,19 CSX0004 This '{' is never closed.
+! 1,14 CSX0003 The tag '<p' has no '>'.
+
+=== characters that need escaping
+return <p>a > b } c < d</p>;
+---
+C# return
+<p>
+  "a > b } c < d"
+C# ;
+! 1,13 CSX0007 Write {">"} to show a '>'.
+! 1,17 CSX0007 Write {"}"} to show a '}'.
+! 1,21 CSX0007 Write {"<"} to show a '<'.
+
+=== duplicate attribute
+return <p id="a" id="b"/>;
+---
+C# return
+<p>
+  @id
+    "a"
+C# ;
+! 1,18 CSX0005 The attribute 'id' is set twice.
+
+=== empty attribute value
+return <p id={/* none */} title=5/>;
+---
+C# return
+<p>
+C# ;
+! 1,11 CSX0006 The attribute 'id' needs a quoted string or a value in braces.
+! 1,27 CSX0006 The attribute 'title' needs a quoted string or a value in braces.
+
+=== junk in a tag
+return <p = "x" id="a"/>;
+---
+C# return
+<p>
+  @x
+  @id
+    "a"
+C# ;
+! 1,11 CSX0003 '=' can't be here.
+! 1,13 CSX0003 '"' can't be here.
+! 1,15 CSX0003 '"' can't be here.
+
+=== braces without a spread
+return <p {rest}/>;
+---
+C# return
+<p>
+  @...
+    {}
+      C# rest
+C# ;
+! 1,11 CSX0006 Expected '{...props}' or 'name={value}'.
+

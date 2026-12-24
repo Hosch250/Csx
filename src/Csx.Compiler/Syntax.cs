@@ -1,34 +1,41 @@
+using Microsoft.CodeAnalysis.Text;
+
 namespace Csx.Compiler;
 
-/// <summary>C# with markup in it, as a sequence of <see cref="CSharpText"/> and <see cref="ElementSyntax"/>.</summary>
+/// <summary>C# with markup in it, as a sequence of <see cref="CSharpText"/> and <see cref="MarkupElement"/>.</summary>
 public sealed record CodeSyntax(IReadOnlyList<ICodePart> Parts);
 
-public interface ICodePart;
-public interface IChildSyntax;
+public interface ICodePart
+{
+    TextSpan Span { get; }
+}
+
+public interface IMarkupChild
+{
+    TextSpan Span { get; }
+}
 
 /// <summary>C# copied through unchanged.</summary>
-public sealed record CSharpText(string Text) : ICodePart;
+public sealed record CSharpText(TextSpan Span) : ICodePart;
 
-public sealed record ElementSyntax(
-    string Name, IReadOnlyList<AttributeSyntax> Attributes, IReadOnlyList<IChildSyntax> Children)
-    : ICodePart, IChildSyntax
+/// <summary>An element or, when <paramref name="Name"/> is empty, a fragment.</summary>
+/// <param name="NameSpan">The open tag's name. For a fragment, its "&lt;".</param>
+/// <param name="TypeArguments">The span of "&lt;Order&gt;" in "&lt;List&lt;Order&gt; …&gt;".</param>
+public sealed record MarkupElement(
+    string Name, TextSpan NameSpan, TextSpan? TypeArguments,
+    IReadOnlyList<MarkupAttribute> Attributes, IReadOnlyList<IMarkupChild> Children, TextSpan Span)
+    : ICodePart, IMarkupChild
 {
     /// <summary>Case decides, as in React: lowercase is HTML, anything else is a component.</summary>
-    public bool IsIntrinsic => char.IsLower(Name[0]);
+    public bool IsIntrinsic => Name.Length > 0 && char.IsLower(Name[0]);
 }
 
-/// <summary>Text after JSX whitespace and entity rules.</summary>
-public sealed record TextSyntax(string Text) : IChildSyntax;
+/// <param name="Text">The text after JSX's whitespace and entity rules.</param>
+public sealed record MarkupText(string Text, TextSpan Span) : IMarkupChild;
 
-public sealed record HoleSyntax(CodeSyntax Code) : IChildSyntax;
+/// <param name="Span">Includes the braces.</param>
+public sealed record MarkupHole(CodeSyntax Code, TextSpan Span) : IMarkupChild;
 
-/// <summary><paramref name="Value"/> is null for an attribute without a value.</summary>
-public sealed record AttributeSyntax(string Name, IChildSyntax? Value);
-
-/// <summary>A syntax error. The spike stops at the first one; error recovery is phase 1.</summary>
-public sealed class CsxSyntaxException(string message, int line, int column) : Exception(message)
-{
-    /// <summary>1-based, like <see cref="Column"/>.</summary>
-    public int Line { get; } = line;
-    public int Column { get; } = column;
-}
+/// <summary>"name", "name=value" or, when <paramref name="IsSpread"/>, "{...value}".</summary>
+/// <param name="Value">Null for an attribute without a value, which means true.</param>
+public sealed record MarkupAttribute(string Name, TextSpan NameSpan, IMarkupChild? Value, bool IsSpread = false);

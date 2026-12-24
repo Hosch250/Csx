@@ -1,17 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../../src/Csx.Compiler/Csx.Compiler.csproj" />
-    <ProjectReference Include="../../src/Csx.Dom/Csx.Dom.csproj" />
-    <!-- The sample's lowered component, compiled here too so the renderer can be tested without a browser. -->
-    <Compile Include="../../samples/Counter/Counter.g.cs" Link="Counter.g.cs" />
-    <None Include="../../samples/Counter/Counter.csxm" Link="Counter.csxm" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../samples/Counter/Counter.g.cs" Link="Counter.g.cs.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../samples/Events/Events.csxm" Link="Events.csxm" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../samples/Events/Events.g.cs" Link="Events.g.cs.txt" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="Csx" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
@@ -19,4 +12,5 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+  <Import Project="../../src/Csx.Sdk/FromSource.targets" />
 </Project>

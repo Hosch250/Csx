@@ -1,0 +1,26 @@
+<Project>
+  <!-- What every CSX project needs, however it gets the SDK: as Sdk="Csx.Sdk/…", as a PackageReference, or from source. -->
+  <PropertyGroup>
+    <CsxTarget Condition="'$(CsxTarget)' == ''">Dom</CsxTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="**/*.csxm" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <Using Include="Csx" />
+    <Using Include="Csx.State" Static="true" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="ProjectDir" />
+    <CompilerVisibleProperty Include="DesignTimeBuild" />
+  </ItemGroup>
+
+  <!-- Csx.Dom only runs in a browser. Without this, calling it is warning CA1416. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Target Name="CheckCsxTarget" BeforeTargets="CoreCompile" Condition="'$(CsxTarget)' != 'Dom'">
+    <Error Text="CsxTarget '$(CsxTarget)' isn't implemented yet. Use 'Dom'." />
+  </Target>
+</Project>

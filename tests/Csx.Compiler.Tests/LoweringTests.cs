@@ -1,0 +1,59 @@
+using Microsoft.CodeAnalysis;
+
+namespace Csx.Compiler.Tests;
+
+public class LoweringTests
+{
+    private static string LowerBody(string body) =>
+        Lowering.Lower($"Node A() {{ {body} }}", new("A.csxm", "App", ComponentIndex.Empty)).Code;
+
+    [Theory]
+    [InlineData("var (x, setX) = UseState(0); setX(v => v + 1);", true)]
+    [InlineData("var (x, setX) = State.UseState<int>(0); Action a = () => setX(v => v + 1);", true)]
+    [InlineData("var (x, setX) = UseState(0); void F() { setX(delegate(int v) { return v; }); }", true)]
+    [InlineData("var (x, setX) = UseState(0); setX(x + 1);", false)]
+    [InlineData("var (x, setX) = UseState(0); Action<Action<Func<int, int>>> a = setX => setX(v => v);", false)]
+    [InlineData("var (x, setX) = UseState(0); { void F(Action<Func<int, int>> setX) { setX(v => v); } }", false)]
+    [InlineData("var (x, setX) = UseOther(0); setX(v => v);", false)]
+    [InlineData("var (setX, y) = UseState(0); setX(v => v);", false)]
+    public void Rewrites_updaters_only_on_tracked_setters(string body, bool rewritten) =>
+        Assert.Equal(rewritten, LowerBody(body).Contains(".Update"));
+
+    [Fact]
+    public async Task Namespaces_follow_folders_unless_declared()
+    {
+        var result = await Harness.Compile(new()
+        {
+            ["Pages/My Page/One.csxm"] = "Node One() => <p/>;",
+            ["Two.csxm"] = "namespace Other;\npublic Node Two() => <p/>;",
+        });
+        Assert.Empty(result.Diagnostics);
+        Assert.NotNull(result.Compilation.GetTypeByMetadataName("App.Pages.My_Page.One"));
+        Assert.Equal(Accessibility.Public, result.Compilation.GetTypeByMetadataName("Other.Two")!.DeclaredAccessibility);
+    }
+
+    [Fact]
+    public async Task Design_time_builds_get_signatures_only()
+    {
+        var result = await Harness.Compile(new() { ["A.csxm"] = "Node A(string name) => <p>{missing}</p>;" }, designTime: true);
+        Assert.Empty(result.Diagnostics);
+        Assert.NotNull(result.Compilation.GetTypeByMetadataName("App.A"));
+    }
+
+    [Fact]
+    public async Task Rest_attributes_work_across_assemblies()
+    {
+        var library = await Harness.Compile(new()
+        {
+            ["Button.csxm"] = "namespace Ui; public Node Button(string look, [Rest] Html.ButtonProps? rest) => <button className={look} {...rest}/>;",
+        });
+        Assert.Empty(library.Diagnostics);
+        var image = new MemoryStream();
+        Assert.True(library.Compilation.Emit(image).Success);
+
+        var app = await Harness.Compile(
+            new() { ["App.csxm"] = "using Ui;\nNode Page() => <Button look=\"a\" type=\"submit\" onClick={e => Console.Write(e.ClientX)} data-x=\"1\"/>;" },
+            libraries: MetadataReference.CreateFromImage(image.ToArray()));
+        Assert.Empty(app.Diagnostics);
+    }
+}

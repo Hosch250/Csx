@@ -68,6 +68,7 @@ A top-level function that returns anything other than `Node` is error **CSX0302*
 
   - It lowers to the same named argument as any other prop: `List.Create(items: orders, children: o => …)`. So `T` is inferred from `items`, and the lambda's parameter is typed, with completion inside it.
   - Anything else between the tags is error **CSX0311**, which names the expected delegate type. That includes text, more than one child, and markup that isn't a lambda.
+  - The lowering recognizes only a lambda here. Pass a method or a variable as a named prop: `children={renderOrder}`. **CSX0311** isn't implemented yet; until then, anything else is Roslyn's error that a collection can't convert to the delegate type.
   - It's only syntax: passing the same function as a named prop works too. React developers will expect `<List>{item => …}</List>` to work, and since hooks arrived React code uses render props much less, so custom hooks are often the simpler choice.
 - **Remaining props: `[Rest]`.** One parameter can be marked `[Rest]`. It collects every attribute the caller passes that isn't a declared parameter, the counterpart of React's `{ variant, ...rest }`:
 
@@ -180,7 +181,7 @@ Markup can't be a pattern, so these exceptions don't cost any expressiveness.
 | `name="text"` | string literal, with JSX entity rules |
 | `name={expr}` | any C# expression |
 | `name` (no value) | `true`, as in React: `<Panel collapsible/>` sets a `bool` or `bool?` prop. On a prop of any other type it's a type error at the attribute |
-| `{...props}` | spread. On a component: a value of its `Props` type, or a `with` expression on one. On an intrinsic element: a value of that element's props type or a base of it, such as a `[Rest]` parameter (2.3). As in JSX, source order decides: attributes after the spread override it, attributes before it are overridden. Only the properties the value actually sets are applied |
+| `{...props}` | spread. On a component: a value of its `Props` type, or a `with` expression on one. On an intrinsic element: a value of that element's props type or a base of it, such as a `[Rest]` parameter (2.3). As in JSX, source order decides: attributes after the spread override it, attributes before it are overridden. Only the properties the value actually sets are applied. On a component, the spread must come first and there can be only one, or it's error **CSX0008** |
 | `data-x`, `aria-x` | allowed on intrinsic elements, where they go into a string dictionary, and on components whose `[Rest]` parameter has an intrinsic props type (2.3) |
 | `key={expr}` | reconciliation key. Not passed to the component |
 | `ref={r}` | a `Ref<T>` from `UseRef`. On a component, it goes to the component's `@ref` parameter (2.3); a component without one is a compile error |
@@ -380,7 +381,7 @@ Csx.Dom.CreateRoot("#app").Render(App.Create());
   - **How a lambda gets in.** C# doesn't convert a lambda or a method group to a union (CS1660). So on an intrinsic element, the lowering wraps every `on[A-Z]…` attribute: `onClick={x}` becomes `onClick = Html.onClick.Of(x)`. `Html.onClick` is a `HandlerOverloads<MouseEvent>`, whose `Of` has one overload per shape, plus one that takes a `Handler<MouseEvent>?` for forwarding. Overload resolution picks the shape and types `e`. A new event is one `Html` field and one property.
   - **Async handlers** bind to a `Task` overload, never to `async void`, so their exceptions are reported.
   - A literal `onClick={null}` is passed through unwrapped, because it would be ambiguous between the overloads.
-  - **Component props aren't wrapped**, because the lowering can't tell which of them are handlers. Declare them with a delegate type, such as `Action onSave`. A caller that passes a lambda to a `Handler<MouseEvent>` prop writes `onPress={Html.onClick.Of(e => …)}`. How to wrap handlers that `[Rest]` collects (2.3) is an open question.
+  - **Component props aren't wrapped**, because the lowering can't tell which of them are handlers. Declare them with a delegate type, such as `Action onSave`. A caller that passes a lambda to a `Handler<MouseEvent>` prop writes `onPress={Html.onClick.Of(e => …)}`. Handlers that `[Rest]` collects for an HTML element (2.3) are wrapped: the generator knows every component's `[Rest]` parameter, in the project and in referenced libraries.
   - The union isn't named `EventHandler<E>`, because that clashes with `System.EventHandler<T>`.
 - `MouseEvent`, `KeyboardEvent`, `ChangeEvent<TTarget>`, `FormEvent` and the rest follow React's synthetic events. Their values are copied from the browser's event, so they stay valid after an `await`.
 - Controlled inputs work as in React: `<input value={text} onChange={e => setText(e.Target.Value)}/>`.
@@ -516,10 +517,10 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 
 ### 6.2 Build integration
 
-- **`Csx.Sdk`** is an MSBuild SDK and NuGet package (`<Project Sdk="Csx.Sdk/1.0.0">`, or a `PackageReference`). It:
+- **`Csx.Sdk`** is an MSBuild SDK and NuGet package. An app uses `<Project Sdk="Csx.Sdk/1.0.0">`, which builds on `Microsoft.NET.Sdk.WebAssembly` and brings in `Csx.Dom`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`. It:
   - adds `**/*.csxm` as `AdditionalFiles`;
   - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
-  - adds the global usings (`Csx`, `static Csx.State`, `Csx.Html`);
+  - adds the global usings (`Csx`, `static Csx.State`);
   - sets `<CsxTarget>Dom|ReactJs|ReactWasm</CsxTarget>` for apps, or `<CsxTargets>` (a list) for libraries. This picks the runtime package and JavaScript assets, and turns on the analyzers for each target, such as CSX3xxx for `ReactJs`.
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:
   - `dotnet build` errors and warnings that point at the `.csxm` line and column;
@@ -598,7 +599,8 @@ global::Greeting.Create(name: user.Name, age: 30, children: ["Hi"], key: null)
 
 **Each tag lowers to a generated static `Create` method.** Its parameters copy the component's parameter names and types, plus `key`. It builds the `Props` and returns the `Element`. It doesn't run the component; rendering happens later, in the renderer.
 
-- `Greeting.Props` is still generated, as a record of the props. Optional props are optional in `Create`, but their defaults are applied inside `Render` (2.3).
+- `Greeting.Props` is still generated, as a record of the props. Optional props are optional in `Create`, but their defaults are applied inside the component (2.3): in `Create` such a prop has the type `Optional<int>`, and `Props` returns the default when it wasn't set.
+- A second method, `CreateFrom(props, key)`, takes a whole `Props` value. A spread lowers to it: `<Greeting {...p} age={30}/>` becomes `Greeting.CreateFrom(p with { age = 30 })`.
 - **Why a method and not the `Props` constructor:** C# infers type arguments for generic methods but never for constructors. With a method, a generic component's type arguments are inferred from its props:
 
   ```csharp
@@ -964,8 +966,8 @@ samples/  tests/  docs/
 
 | Phase | What it delivers | Done when |
 |---|---|---|
-| 0. Spike | parser + lowering for `Counter.csxm`, compiled by hand, Dom target with no diffing | the counter works in a browser |
-| 1. Compiler | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
+| 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, Dom target with no diffing | the counter works in a browser |
+| 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
 | 2. Dom reconciler | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | 4. NuGet | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |

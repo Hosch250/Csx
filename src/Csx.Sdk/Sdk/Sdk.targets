@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="../build/Csx.Sdk.targets" />
+  <ItemGroup>
+    <PackageReference Include="Csx.Dom" Version="$(CsxVersion)" IsImplicitlyDefined="true" />
+    <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/*.dll" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" />
+</Project>

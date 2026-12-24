@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Csx;
 
 /// <summary>
@@ -26,6 +28,10 @@ public static class Html
         _ => child,
     };
 
+    public static Element ul(HtmlProps? props, params Node?[] children) => Create("ul", props, children);
+    public static Element li(HtmlProps? props, params Node?[] children) => Create("li", props, children);
+    public static Element section(HtmlProps? props, params Node?[] children) => Create("section", props, children);
+
     private static IntrinsicElement Create(string tag, HtmlProps? props, Node?[] children) =>
         new(tag, props?.key, props, children);
 
@@ -49,6 +55,32 @@ public static class Html
         public IReadOnlyDictionary<string, Func<Event, Task?>> Handlers => _handlers;
 
         public object? key { get; init; }
+
+        /// <summary>data-* and aria-* attributes. Booleans become "true" and "false", as in React; null sets nothing.</summary>
+        public object? this[string name]
+        {
+            init => Attribute(name, value switch
+            {
+                null => null,
+                bool flag => flag ? "true" : "false",
+                _ => Convert.ToString(value, CultureInfo.InvariantCulture),
+            });
+        }
+
+        /// <summary>
+        /// {...props}. Sets only what the other props set, over what came before it. The index only tells spreads apart.
+        /// </summary>
+        public HtmlProps? this[int spread]
+        {
+            init
+            {
+                if (value is null) return;
+                key = value.key ?? key;
+                foreach (var (name, text) in value._attributes) _attributes[name] = text;
+                foreach (var (type, handler) in value._handlers) _handlers[type] = handler;
+            }
+        }
+
         public string? id { init => Attribute("id", value); }
         public string? className { init => Attribute("class", value); }
         public string? title { init => Attribute("title", value); }

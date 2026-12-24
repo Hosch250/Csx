@@ -2,14 +2,19 @@
   <Folder Name="/samples/">
     <Project Path="samples/Counter/CounterSample.csproj" />
     <Project Path="samples/Events/EventsSample.csproj" />
+    <Project Path="samples/Todo/TodoSample.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Csx.Analyzers/Csx.Analyzers.csproj" />
     <Project Path="src/Csx.Compiler/Csx.Compiler.csproj" />
     <Project Path="src/Csx.Core/Csx.Core.csproj" />
     <Project Path="src/Csx.Dom/Csx.Dom.csproj" />
+    <Project Path="src/Csx.Generator/Csx.Generator.csproj" />
     <Project Path="src/Csx.Html/Csx.Html.csproj" />
+    <Project Path="src/Csx.Sdk/Csx.Sdk.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Csx.Compiler.Tests/Csx.Compiler.Tests.csproj" />
     <Project Path="tests/Csx.Tests/Csx.Tests.csproj" />
   </Folder>
 </Solution>

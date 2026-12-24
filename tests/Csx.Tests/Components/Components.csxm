@@ -1,0 +1,36 @@
+/// <summary>The spec's first example (6.3).</summary>
+Node Counter() {
+  var (count, setCount) = UseState(0);
+  return (
+    <div>
+      <p>Current count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Click me</button>
+      <button onClick={() => { setCount(c => c + 1); setCount(c => c + 1); }}>Twice</button>
+    </div>
+  );
+}
+
+Node Greeting(string name, int age = 18, string? title, Children children = default) =>
+  <section>{title}{name} ({age}){children}</section>;
+
+public record Order(int Id, string Name);
+
+Node List<T>(IReadOnlyList<T> items, Func<T, Node> children, bool isShort = false) where T : notnull =>
+  <ul>{items.Take(isShort ? 1 : items.Count).Select(children)}</ul>;
+
+Node Orders(IReadOnlyList<Order> orders) => (
+  <List items={orders}>
+    {o => <li key={o.Id}>{o.Name}</li>}
+  </List>
+);
+
+Node FancyButton(string look, Children children, [Rest] Html.ButtonProps? rest) =>
+  <button className={look} title="default" {...rest} id="fixed">{children}</button>;
+
+Node Page(Action onSave) => (
+  <>
+    <FancyButton look="big" title="mine" type="submit" aria-label="Save" data-n={5} onClick={onSave}>Save</FancyButton>
+    <Greeting {...new Greeting.Props { name = "Ann" }} age={30}/>
+    <Fragment key="last">{null}end</Fragment>
+  </>
+);

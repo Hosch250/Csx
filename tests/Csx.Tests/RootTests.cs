@@ -1,5 +1,3 @@
-using CounterSample;
-
 namespace Csx.Tests;
 
 /// <summary>The renderer's scheduling and state. DOM operations themselves are checked in a browser.</summary>
@@ -29,18 +27,6 @@ public class RootTests
     {
         _renders = 0;
         _root = new(_host);
-    }
-
-    [Fact]
-    public void Counter_counts()
-    {
-        _root.Render(Counter.Create());
-        _root.Dispatch([1], new MouseEvent());
-        _root.Dispatch([2], new MouseEvent()); // each commit gives the button a new handler id
-        Assert.Equal(3, _host.Commits.Count);
-        // A one-character text node: length 1, then the digit.
-        Assert.Contains("\u0001\0\0\00", _host.Commits[0]);
-        Assert.Contains("\u0001\0\0\02", _host.Commits[2]);
     }
 
     [Fact]
