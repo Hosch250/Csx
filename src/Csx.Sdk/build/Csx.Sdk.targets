@@ -18,6 +18,7 @@
     <Using Include="Csx" />
     <Using Include="Csx.Browser" />
     <Using Include="Csx.State" Static="true" />
+    <Using Include="Csx.FormHooks" Static="true" />
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="AssemblyName" />
     <CompilerVisibleProperty Include="ProjectDir" />

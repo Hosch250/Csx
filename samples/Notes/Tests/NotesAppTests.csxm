@@ -93,7 +93,7 @@ public class NotesAppTests {
   /// <summary>A test can also give a component a context of its own, without the provider and its requests.</summary>
   [Fact]
   public void ShowsWhatIsInTheContext() {
-    var store = new NotesStore([NewNote("Milk")], IsLoading: false, Error: null, Add: _ => Task.CompletedTask, Reload: () => { });
+    var store = new NotesStore([NewNote("Milk")], IsLoading: false, Error: null, Add: _ => { }, Reload: () => { });
     var screen = Render(<NotesContext value={store}><NoteCount/></NotesContext>);
     Assert.Equal("Notes (1)", screen.GetByRole("heading").Text);
   }

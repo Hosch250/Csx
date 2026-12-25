@@ -4,7 +4,7 @@ using NotesShared;
 namespace NotesSample;
 
 /// <summary>What components get from the context: the notes, and what they can do with them.</summary>
-public sealed record NotesStore(ImmutableList<Note> Notes, bool IsLoading, string? Error, Func<string, Task> Add, Action Reload);
+public sealed record NotesStore(ImmutableList<Note> Notes, bool IsLoading, string? Error, Action<string> Add, Action Reload);
 
 /// <summary>NotesProvider gives it its value.</summary>
 public sealed partial class NotesContext : Context<NotesStore>

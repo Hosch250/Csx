@@ -1,0 +1,254 @@
+using System.Collections.Immutable;
+
+/// <summary>UseActionState, UseFormStatus, UseOptimistic and UseEffectEvent, on a page.</summary>
+public class ActionTests {
+  /// <summary>The "server". Each call waits until the test answers it.</summary>
+  private readonly Queue<(string Text, TaskCompletionSource<string> Answer)> calls = [];
+
+  private Task<string> Call(string text) {
+    var answer = new TaskCompletionSource<string>();
+    calls.Enqueue((text, answer));
+    return answer.Task;
+  }
+
+  private void Answer(string text) => calls.Dequeue().Answer.SetResult(text);
+
+  [Fact]
+  public void AFormShowsTheResultOfItsAction() {
+    var screen = Render(<Signup call={Call}/>);
+    screen.GetByRole("textbox").Type("Ann\n");
+    Assert.Equal("Ann", calls.Peek().Text);
+    Assert.True(screen.GetByRole("button").IsDisabled);
+    Assert.Equal("Sending Ann…", screen.GetByRole("button").Text);
+    Assert.Equal("none, pending", screen.GetByRole("status").Text);
+    Assert.Equal("Ann", screen.GetByRole("textbox").Value);
+
+    Answer("taken");
+    Assert.Equal("taken", screen.GetByRole("status").Text);
+    Assert.Equal("Send", screen.GetByRole("button").Text);
+    Assert.False(screen.GetByRole("button").IsDisabled);
+    // The state is on the page before the reset, which shows the new default.
+    Assert.Equal("taken", screen.GetByRole("textbox").Value);
+  }
+
+  [Fact]
+  public void ActionsWaitForTheOneBefore() {
+    var screen = Render(<Joiner call={Call}/>);
+    var button = screen.GetByRole("button");
+    button.Click();
+    button.Click();
+    Assert.Single(calls);
+    Answer("a");
+    Assert.Equal("a …", button.Text);
+    Assert.Equal("a", calls.Peek().Text);
+    Answer("ab");
+    Assert.Equal("ab", button.Text);
+  }
+
+  [Fact]
+  public void AFailedActionShowsTheBoundaryAndDropsTheOthers() {
+    var screen = Render(<ErrorBoundary fallback={(error, _) => <p role="alert">{error.Message}</p>}><Joiner call={Call}/></ErrorBoundary>);
+    var button = screen.GetByRole("button");
+    button.Click();
+    button.Click();
+    calls.Dequeue().Answer.SetException(new FormatException("No"));
+    Assert.Equal("No", screen.GetByRole("alert").Text);
+    Assert.Empty(calls);
+  }
+
+  [Fact]
+  public void AnOptimisticValueMakesWayForTheRealOne() {
+    var screen = Render(<Names call={Call}/>);
+    screen.GetByText("Add").Click();
+    Assert.Equal("[real] [soon 1]", screen.GetByRole("status").Text);
+    screen.GetByText("Add").Click();
+    Assert.Equal("[real] [soon 1] [soon 2]", screen.GetByRole("status").Text);
+    Answer("one");
+    Assert.Equal("[real] [one] [soon 2]", screen.GetByRole("status").Text);
+    Answer("");
+    Assert.Equal("[real] [one]", screen.GetByRole("status").Text);
+  }
+
+  [Fact]
+  public void AnOptimisticValueGoesAwayWhenItsActionFails() {
+    var screen = Render(<ErrorBoundary fallback={(_, retry) => <button onClick={retry}>Retry</button>}><Names call={Call}/></ErrorBoundary>);
+    screen.GetByText("Add").Click();
+    calls.Dequeue().Answer.SetException(new FormatException());
+    screen.GetByText("Retry").Click();
+    Assert.Equal("[real]", screen.GetByRole("status").Text);
+  }
+
+  [Fact]
+  public void AnOptimisticValueWorksInAPlainFormAction() {
+    var screen = Render(<Rename call={Call}/>);
+    screen.GetByRole("textbox").Type("New\n");
+    Assert.Equal("New", screen.GetByRole("heading").Text);
+    Answer("Final");
+    Assert.Equal("Final", screen.GetByRole("heading").Text);
+    screen.GetByRole("textbox").Type("Other\n");
+    Assert.Equal("Other", screen.GetByRole("heading").Text);
+    Answer("");
+    Assert.Equal("Final", screen.GetByRole("heading").Text);
+  }
+
+  [Fact]
+  public void AnOptimisticValueNeedsAnAction() {
+    var screen = Render(<Names call={Call}/>);
+    Assert.Contains("no action is running", Assert.Throws<InvalidOperationException>(() => screen.GetByText("Wrong").Click()).Message);
+    Assert.Equal("[real]", screen.GetByRole("status").Text);
+  }
+
+  [Fact]
+  public void AnOptimisticListStaysTheSameObject() {
+    var renders = 0;
+    var screen = Render(<Counted onRender={() => renders++}/>);
+    screen.GetByRole("button").Click();
+    screen.GetByRole("button").Click();
+    Assert.Equal(1, renders);
+  }
+
+  [Fact]
+  public void AComponentThatMountsWhileTheFormIsPendingKnowsIt() {
+    var screen = Render(<LateStatus call={Call}/>);
+    screen.GetByText("Send").Click();
+    screen.GetByText("Show").Click();
+    Assert.Equal("pending", screen.GetByRole("status").Text);
+    Answer("");
+    Assert.Equal("idle", screen.GetByRole("status").Text);
+  }
+
+  [Fact]
+  public void AStatusOutsideOfAFormIsIdle() {
+    Assert.Equal("idle", Render(<Status/>).GetByRole("status").Text);
+  }
+
+  [Fact]
+  public void AnEffectEventSeesTheLatestPropsWithoutStartingTheEffectAgain() {
+    List<string> log = [];
+    var screen = Render(<Ticker step={1} log={log}/>);
+    screen.GetByText("tick").Click();
+    screen.Render(<Ticker step={5} log={log}/>);
+    screen.GetByText("tick").Click();
+    Assert.Equal(["start", "1", "5"], log);
+  }
+
+  [Fact]
+  public void AnEffectEventCantBeCalledWhileRendering() {
+    Assert.Contains("while a component renders", Assert.Throws<InvalidOperationException>(() => Render(<CallsTooEarly/>)).Message);
+  }
+
+  [Fact]
+  public async Task EffectEventsHaveManyShapes() {
+    string? seen = null;
+    Render(<Shapes onDone={text => seen = text}/>);
+    await Task.Yield();
+    Assert.Equal("1 2 ab 7 async", seen);
+  }
+}
+
+Node Signup(Func<string, Task<string>> call) {
+  var (result, send, isPending) = UseActionState<string, FormData>((_, data) => call(data.Get("name")!), "none");
+  return (
+    <form action={send}>
+      <input name="name" defaultValue={result == "none" ? "" : result}/>
+      <SubmitButton/>
+      <output>{result}{isPending ? ", pending" : ""}</output>
+    </form>
+  );
+}
+
+Node SubmitButton() {
+  var status = UseFormStatus();
+  return <button disabled={status.IsPending}>{status.Data is { } data ? $"Sending {data.Get("name")}…" : "Send"}</button>;
+}
+
+Node Joiner(Func<string, Task<string>> call) {
+  var (text, join, isPending) = UseActionState<string, string>((last, _) => call(last), "?");
+  return <button onClick={() => join("")}>{text}{isPending ? " …" : ""}</button>;
+}
+
+Node Names(Func<string, Task<string>> call) {
+  var (names, setNames) = UseState<ImmutableList<string>>(["real"]);
+  var (shown, show) = UseOptimistic<ImmutableList<string>, string>(names, (all, name) => all.Add(name));
+  var (_, startTransition) = UseTransition();
+  var count = UseRef(0);
+
+  void Add() => startTransition.Async(async () => {
+    show($"soon {++count.Current}");
+    var name = await call("");
+    if (name != "") setNames(all => all.Add(name));
+  });
+
+  return (
+    <>
+      <output>{string.Join(" ", shown.Select(name => $"[{name}]"))}</output>
+      <button onClick={Add}>Add</button>
+      <button onClick={() => show("wrong")}>Wrong</button>
+    </>
+  );
+}
+
+Node Rename(Func<string, Task<string>> call) {
+  var (name, setName) = UseState("Old");
+  var (shown, show) = UseOptimistic(name);
+
+  async Task Save(FormData data) {
+    show(data.Get("name")!);
+    var saved = await call("");
+    if (saved != "") setName(saved);
+  }
+
+  return <form action={Save}><h1>{shown}</h1><input name="name"/></form>;
+}
+
+Node Counted(Action onRender) {
+  var (names, _) = UseState<ImmutableList<string>>(["a"]);
+  var (shown, _) = UseOptimistic<ImmutableList<string>, string>(names, (all, name) => all.Add(name));
+  var (_, setClicks) = UseState(0);
+  return <><button onClick={() => setClicks(c => c + 1)}>x</button><MemoList names={shown} onRender={UseCallback(onRender, Deps.Once)}/></>;
+}
+
+[Memo]
+Node MemoList(ImmutableList<string> names, Action onRender) {
+  onRender();
+  return <p>{names.Count}</p>;
+}
+
+Node LateStatus(Func<string, Task<string>> call) {
+  var (isShown, setIsShown) = UseState(false);
+  return (
+    <form action={async () => { await call(""); }}>
+      <button>Send</button>
+      <button type="button" onClick={() => setIsShown(true)}>Show</button>
+      {isShown ? <Status/> : null}
+    </form>
+  );
+}
+
+Node Status() => <output>{UseFormStatus().IsPending ? "pending" : "idle"}</output>;
+
+Node Ticker(int step, List<string> log) {
+  var tick = UseRef<Action>();
+  var onTick = UseEffectEvent(() => log.Add($"{step}"));
+  var onStart = UseEffectEvent(() => log.Add("start"));
+  UseEffect(() => {
+    onStart();
+    tick.Current = () => onTick();
+  }, []);
+  return <button onClick={() => tick.Current?.Invoke()}>tick</button>;
+}
+
+Node CallsTooEarly() {
+  var now = UseEffectEvent(() => 1);
+  return <p>{now()}</p>;
+}
+
+Node Shapes(Action<string> onDone) {
+  var one = UseEffectEvent(() => 1);
+  var twice = UseEffectEvent((int n) => n * 2);
+  var join = UseEffectEvent((string a, string b) => a + b);
+  var later = UseEffectEvent(async () => { await Task.CompletedTask; return "async"; });
+  var done = UseEffectEvent((string text) => onDone(text));
+  UseEffect(async () => done($"{one()} {twice(1)} {join("a", "b")} 7 {await later()}"), []);
+  return null;
+}

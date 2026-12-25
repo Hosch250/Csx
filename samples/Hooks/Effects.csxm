@@ -64,3 +64,18 @@ Node LayoutEffectDemo() {
     </Demo>
   );
 }
+
+Node EffectEventDemo() {
+  var (step, setStep) = UseState(1);
+  var (total, setTotal) = UseState(0);
+  // Always sees the latest step. With step in the deps instead, each click on "Bigger steps" would start the timer again.
+  var onTick = UseEffectEvent(() => setTotal(t => t + step));
+  UseEffect(() => Window.SetInterval(onTick, 1000), []);
+
+  return (
+    <Demo hook="UseEffectEvent" about="Lets an effect use the latest state without starting again when it changes: here, a timer that adds the step.">
+      <button onClick={() => setStep(s => s + 1)}>Bigger steps</button>
+      <output>{total}, adding {step} each second</output>
+    </Demo>
+  );
+}

@@ -17,7 +17,7 @@ internal sealed class TestWorkspace
 {
     public const string GlobalUsings = """
         global using System; global using System.Collections.Generic; global using System.Linq;
-        global using System.Threading.Tasks; global using Csx; global using Csx.Browser; global using static Csx.State;
+        global using System.Threading.Tasks; global using Csx; global using Csx.Browser; global using static Csx.State; global using static Csx.FormHooks;
         """;
 
     public static readonly MetadataReference[] References =

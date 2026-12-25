@@ -41,6 +41,7 @@ public class FormTests
         {
             _host.Render(Html.form(new() { action = action }));
             Submit();
+            _host.Settle();
         }
         Assert.Equal([1, 2, 3, 4], runs);
         Assert.Equal(4, Resets);

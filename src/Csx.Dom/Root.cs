@@ -183,8 +183,14 @@ public sealed partial class Root
     }
 
     /// <summary>Resets a form once the state that its action set is on the page, because that can change the defaults.</summary>
-    internal void ResetForm(Fiber form)
+    /// <param name="afterTransition">Whether the action was a transition, which has yet to reach the page.</param>
+    internal void ResetForm(Fiber form, bool afterTransition)
     {
+        if (afterTransition)
+        {
+            RequestTransition(form, () => _formsToReset.Add(form));
+            return;
+        }
         _formsToReset.Add(form);
         RequestFlush();
     }

@@ -25,9 +25,9 @@ Node NewNote() {
   var store = NotesContext.Use();
   var (text, setText) = UseState("");
 
-  async Task Save() {
+  void Save() {
     setText("");
-    await store.Add(text);
+    store.Add(text);
   }
 
   return (

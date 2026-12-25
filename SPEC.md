@@ -234,9 +234,24 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 | `XContext.Use()` | `T Use()`, on each context class | reads the nearest provided value (4.5) |
 | `UseTransition` | `(bool isPending, TransitionStarter startTransition) UseTransition()` | updates that may take their time (4.6) |
 | `UseDeferredValue` | `T UseDeferredValue<T>(T value)`, also takes a value for the first render | (4.6) |
+| `UseActionState` | `(TState state, Func<TInput, Task> run, bool isPending) UseActionState(Func<TState, TInput, Task<TState>>, TState)` | the result of the last action (4.7) |
+| `UseOptimistic` | `(T shown, Action<TUpdate> show) UseOptimistic(T value, Func<T, TUpdate, T>)`, or without the function | a change that the server hasn't confirmed (4.7) |
+| `UseFormStatus` | `FormStatus UseFormStatus()` | whether the form around the component is being submitted (4.7). In `Csx.FormHooks`, also a global using |
+| `UseEffectEvent` | `Action UseEffectEvent(Action)`, also for functions with up to two parameters, with or without a result | the latest state in an effect (below) |
 | `UseId`, `UseSyncExternalStore` | as in React | |
 
+**Left out on purpose:** `UseImperativeHandle` (take a `Ref` as a prop, 2.3, and fill it in a layout effect), `UseInsertionEffect` (it's for libraries that create CSS while the app runs; see 5.12) and `UseDebugValue` (there are no DevTools).
+
 `Deps` has `[CollectionBuilder]` so that `[a, b]` works (C# 12). The `None` and `Once` statics stand for React's "no array" and `[]`.
+
+**`UseEffectEvent`** is for the part of an effect that reads something without depending on it:
+
+```csharp
+var onTick = UseEffectEvent(() => setTotal(t => t + step));
+UseEffect(() => Window.SetInterval(onTick, 1000), []);   // a new step doesn't start the timer again
+```
+
+The returned function calls the callback of the latest render that reached the page. It stays the same object, so CSX1003 doesn't ask for it in the deps. In React it's a new one each time, and may only be used in effects; here, event handlers can call it too. Calling it while a component renders throws.
 
 **Setters take a value or an updater, as in React:**
 
@@ -384,6 +399,28 @@ var shown = UseDeferredValue(text);
 - **Rendering must have no side effects.** A render can be thrown away before it reaches the page. State, memos and effects are taken back then. A `Ref` that a component changes while it renders isn't.
 - `Root.Render`, `Culture.Set` and errors from effects are urgent.
 
+### 4.7 Actions
+
+An action is an async function that runs as a transition: the function in a form's `action` (5.3.1), the one given to `UseActionState`, or the one in `startTransition.Async(…)`.
+
+```csharp
+Node Rename(string name, Func<string, Task<string?>> save) {
+  var (shown, show) = UseOptimistic(name);
+  var (error, rename, _) = UseActionState<string?, FormData>(async (last, data) => {
+    show(data.Get("name")!);
+    return await save(data.Get("name")!);   // null, or what's wrong with it
+  }, null);
+
+  return <form action={rename}><h1>{shown}</h1><input name="name" defaultValue={name}/><SendButton/>{error}</form>;
+}
+
+Node SendButton() => <button disabled={UseFormStatus().IsPending}>Send</button>;
+```
+
+- **`UseActionState`** gives the action its last result. Calls wait for the one before, so results never arrive out of order. An exception goes to the nearest `ErrorBoundary`, and the calls that waited are dropped. The returned function can go to a form, or be called from code, where it needn't be in a transition as in React. The input can have any type, but the types have to be written out. For actions that don't wait for anything, use `UseReducer`.
+- **`UseOptimistic`** shows an update at once, and until the action that called `show` is done. It then goes away in the same render that brings what the action set, so the action should set its state last. When the real value changes meanwhile, the updates are applied to the new one. Calling `show` without a running action throws, because nothing would end it.
+- **`UseFormStatus`** looks for the form above the component, not for one that the component returns. `Data` has the fields that were submitted. It's only pending for async actions.
+
 ## 5. Runtime model
 
 ### 5.1 Core types (`Csx.Core`, which doesn't know the browser)
@@ -451,7 +488,8 @@ return <form action={Save}><input name="name" defaultValue={name}/><button>Save<
 - `onSubmit` runs first. If it, or any other listener, prevents the default, the function doesn't run. A button's `formAction` replaces the form's `action`, also when it's a URL.
 - When the function is done, and the state it set is on the page, the form is reset. Fields go back to their current `defaultValue`, `defaultChecked` or default selection, and controlled fields keep showing their state. `onReset` isn't called for this.
 - An exception, also from an async function, goes to the nearest `ErrorBoundary` above the form, unlike one from an event handler (5.6). The form isn't reset then.
-- Nothing stops a second submit while an async function runs. Until there's a `UseFormStatus`, keep a "saving" state to disable the button.
+- An async function runs as a transition (4.6). State that it sets still shows while it runs, but isn't urgent.
+- Nothing stops a second submit while an async function runs. Disable the button with `UseFormStatus` (4.7), or use `UseActionState`, where the second one waits for the first.
 
 ### 5.4 Intrinsic element catalog
 
@@ -642,7 +680,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
   - adds `**/*.csxm` as `AdditionalFiles`;
   - bundles the `.css` files next to components (5.12);
   - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
-  - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`);
+  - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`, `static Csx.FormHooks`);
   - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
   - embeds the `.csxm` files in the PDB, and packs the PDB with the library (8).
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:

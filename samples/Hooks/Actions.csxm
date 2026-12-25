@@ -1,0 +1,57 @@
+Node ActionStateDemo() {
+  // Gets the state it returned last and the form's fields, and returns the next state.
+  var (answer, send, _) = UseActionState<string, FormData>(async (last, data) => {
+    await Task.Delay(800); // stands for a request to a server
+    var name = data.Get("name");
+    return name == "admin" ? "That name is taken." : $"Welcome, {name}!";
+  }, "");
+
+  return (
+    <Demo hook="UseActionState" about="Keeps what an action returned last, here the answer to a form. Try the name admin.">
+      <form action={send}>
+        <input name="name" aria-label="Name" placeholder="Name" required/>
+        <SendButton/>
+        <output>{answer}</output>
+      </form>
+    </Demo>
+  );
+}
+
+/// <summary>Works in every form, because it asks the form around it.</summary>
+Node SendButton() {
+  var (isPending, data) = UseFormStatus();
+  return <button disabled={isPending}>{isPending ? $"Sending {data?.Get("name")}…" : "Send"}</button>;
+}
+
+Node FormStatusDemo() => (
+  <Demo hook="UseFormStatus" about="Tells a component in a form whether the form is being sent. This is the button of the form above, in another one.">
+    <form action={async () => { await Task.Delay(800); }}>
+      <input name="name" aria-label="Another name" placeholder="Another name" required/>
+      <SendButton/>
+    </form>
+  </Demo>
+);
+
+Node OptimisticDemo() {
+  var (likes, setLikes) = UseState(5);
+  var (error, setError) = UseState("");
+  var requests = UseRef(0);
+  // Shows the new number at once. It lasts until the action below is done, whether that worked or not.
+  var (shown, show) = UseOptimistic(likes);
+  var (isPending, startTransition) = UseTransition();
+
+  void Like() => startTransition.Async(async () => {
+    setError("");
+    show(likes + 1);
+    await Task.Delay(800); // stands for a request to a server
+    if (++requests.Current % 2 == 1) setError("The server refused. ");
+    else setLikes(n => n + 1);
+  });
+
+  return (
+    <Demo hook="UseOptimistic" about="Shows a change before the server confirms it, and takes it back if the server refuses. It refuses every other click here.">
+      <button disabled={isPending} onClick={Like}>Like</button>
+      <output>{error}{shown} likes{isPending ? ", saving…" : ""}</output>
+    </Demo>
+  );
+}

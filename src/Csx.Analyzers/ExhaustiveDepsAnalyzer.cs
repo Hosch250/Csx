@@ -55,16 +55,18 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
         symbol is IParameterSymbol or ILocalSymbol { IsConst: false }
         && symbol.DeclaringSyntaxReferences.All(r => !function.FullSpan.Contains(r.Span));
 
-    /// <summary>What hooks return the same on every render: setters, dispatchers, refs and startTransition.</summary>
+    /// <summary>What hooks return the same on every render: setters, dispatchers, refs, startTransition and effect events.</summary>
     private static bool IsStable(ISymbol symbol, SyntaxNodeAnalysisContext context)
     {
         if (symbol is not ILocalSymbol local) return false;
         if (local.Type is { Name: "Setter" or "Ref" or "TransitionStarter", ContainingNamespace.Name: "Csx" }) return true;
-        // var (state, dispatch) = UseReducer(…)
+        // var onTick = UseEffectEvent(…)
         var declaration = local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(context.CancellationToken);
-        return declaration is SingleVariableDesignationSyntax { Parent: ParenthesizedVariableDesignationSyntax { Variables: [_, var second] } }
+        if (declaration is VariableDeclaratorSyntax { Initializer.Value: InvocationExpressionSyntax value }) return HookCall.NameOf(value.Expression)?.Identifier.ValueText == "UseEffectEvent";
+        // var (state, dispatch) = UseReducer(…)
+        return declaration is SingleVariableDesignationSyntax { Parent: ParenthesizedVariableDesignationSyntax { Variables: [_, var second, ..] } }
             && second == declaration && declaration.FirstAncestorOrSelf<AssignmentExpressionSyntax>()?.Right is InvocationExpressionSyntax { Expression: var hook }
-            && hook.ToString().Split('.').Last().StartsWith("UseReducer", StringComparison.Ordinal);
+            && HookCall.NameOf(hook)?.Identifier.ValueText is "UseReducer" or "UseActionState" or "UseOptimistic";
     }
 
     /// <summary>"user", "user.Address", "user.Address.City": the use of a variable, and every value on the way to it.</summary>

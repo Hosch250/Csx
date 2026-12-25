@@ -21,22 +21,25 @@ Node NotesProvider(HttpClient http, Children children) {
     setIsLoading(false);
   }, [http, loads]);
 
-  // Upload: show the note at once, and take it back if the server refuses it.
-  async Task Add(string text) {
+  // Upload: show the note at once. After the action, "shown" is the real list again, with the note or without it.
+  var (shown, showNote) = UseOptimistic<ImmutableList<Note>, Note>(notes, (all, note) => all.Add(note));
+  var (_, startTransition) = UseTransition();
+
+  void Add(string text) => startTransition.Async(async () => {
     var note = new Note(Guid.NewGuid(), text);
     setError(null);
-    setNotes(all => all.Add(note));
+    showNote(note);
     try {
       using var response = await http.PostAsJsonAsync("api/notes", note, NotesJson.Default.Note);
       response.EnsureSuccessStatusCode();
+      setNotes(all => all.Add(note));
     } catch (HttpRequestException) {
-      setNotes(all => all.Remove(note));
       setError($"'{text}' couldn't be saved.");
     }
-  }
+  });
 
   // The same object until something changes, so that components don't render for nothing.
-  var store = UseMemo(() => new NotesStore(notes, isLoading, error, Add, () => setLoads(n => n + 1)), [notes, isLoading, error, http]);
+  var store = UseMemo(() => new NotesStore(shown, isLoading, error, Add, () => setLoads(n => n + 1)), [shown, isLoading, error, http]);
 
   return <NotesContext value={store}>{children}</NotesContext>;
 }

@@ -9,6 +9,7 @@ Node HooksPage() => (
     <EffectDemo/>
     <AsyncEffectDemo/>
     <LayoutEffectDemo/>
+    <EffectEventDemo/>
     <h2>Refs and ids</h2>
     <RefDemo/>
     <IdDemo/>
@@ -18,6 +19,10 @@ Node HooksPage() => (
     <h2>Slow parts of a page</h2>
     <TransitionDemo/>
     <DeferredValueDemo/>
+    <h2>Forms and requests</h2>
+    <ActionStateDemo/>
+    <FormStatusDemo/>
+    <OptimisticDemo/>
     <h2>Shared values</h2>
     <ContextDemo/>
     <ExternalStoreDemo/>

@@ -155,7 +155,6 @@ code --install-extension csx-vscode-0.1.0.vsix
 
 ## What's missing
 
-- **Hooks:** React 19's `UseActionState`, `UseFormStatus` and `UseOptimistic`, and the rarely needed `UseImperativeHandle`, `UseInsertionEffect`, `UseDebugValue` and `UseEffectEvent`.
 - **Checks:** a `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).

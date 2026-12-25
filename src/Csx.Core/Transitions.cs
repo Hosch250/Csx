@@ -3,29 +3,6 @@ namespace Csx;
 /// <summary>Starts a transition: the state that the action sets may take its time to reach the page.</summary>
 public delegate void TransitionStarter(Action action);
 
-/// <summary>Whether the code that runs now is part of a transition. Follows it through its awaits.</summary>
-internal static class TransitionScope
-{
-    private static readonly AsyncLocal<bool> Scope = new();
-
-    public static bool IsCurrent => Scope.Value;
-
-    public static void Run(bool isTransition, Action action)
-    {
-        var outer = Scope.Value;
-        Scope.Value = isTransition;
-        try { action(); }
-        finally { Scope.Value = outer; }
-    }
-
-    // .NET undoes the change of the scope for the caller, because this method is async.
-    public static async Task RunAsync(Func<Task> action)
-    {
-        Scope.Value = true;
-        await action();
-    }
-}
-
 /// <summary>Knows whether the transitions that a component started are done.</summary>
 internal sealed class TransitionCell
 {

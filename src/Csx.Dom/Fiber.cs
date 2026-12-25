@@ -90,6 +90,8 @@ internal sealed class Fiber : Journaled<FiberState>, IComponentInstance, IDiscar
     /// <summary>Whether its ref must be set once the commit's DOM operations are done.</summary>
     public bool NeedsRef { get; set; }
 
+    /// <summary>What UseFormStatus reads. Only for forms, once it's needed.</summary>
+    public FormState? Form { get; set; }
     public BoundaryState? Boundary { get; set; }
     public SuspenseState? Suspense { get; set; }
     /// <summary>A lazy component's code.</summary>

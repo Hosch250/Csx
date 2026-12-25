@@ -64,7 +64,7 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 | error boundary class | `<ErrorBoundary fallback={(error, reset) => <p>{error.Message}</p>}>` |
 | `import styles from` | generated constants, see Styles |
 
-Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong ones are compile errors. `UseActionState`, `UseFormStatus`, `UseOptimistic` and `UseImperativeHandle` don't exist.
+Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong ones are compile errors. `UseImperativeHandle` doesn't exist.
 
 ## State
 
@@ -127,6 +127,7 @@ Node OrderList(HttpClient http, int customerId) {
 - For JSON, use a source-generated `JsonSerializerContext` as above, because publishing trims away what reflection needs. It must be in a `.cs` file.
 - An effect with a cleanup returns an `Action`, or `null` for none. `Window.SetInterval`, `Window.SetTimeout` and `Window.Listen` return the action that stops them: `UseEffect(() => Window.SetInterval(Tick, 1000), Deps.Once)`.
 - List every captured prop and local in the deps (CSX1003). Setters and refs can be left out.
+- If an effect must read the latest value of something without starting again when it changes, put that part in an effect event and leave it out of the deps: `var onTick = UseEffectEvent(() => setTotal(t => t + step));`, then `UseEffect(() => Window.SetInterval(onTick, 1000), []);`. Lambdas with parameters need their types: `UseEffectEvent((string text) => …)`.
 - Hooks go at the top level of a component or another hook, before any early `return` (CSX1001, CSX1002).
 
 ## Events and forms
@@ -134,6 +135,9 @@ Node OrderList(HttpClient http, int customerId) {
 - Handlers are `() => …`, `e => …`, a method, or an `async` version of these. `e` is typed: `e.Target.Value`, `e.Target.Checked`, `e.Key`, `e.PreventDefault()`.
 - Declare handlers on your own components as `Action`, `Action<T>` or `Func<Task>`.
 - `<form action={Save}>` takes a function, with `FormData` as an optional parameter: `async Task Save(FormData data)`, `data.Get("name")`, `data.GetFile("photo")`.
+- For what the server answered, use `UseActionState`. Write the types out: `var (error, send, isPending) = UseActionState<string?, FormData>(async (last, data) => await Save(data), null);`, then `<form action={send}>`.
+- A component inside a form, such as a shared button, knows whether it's being sent: `UseFormStatus().IsPending`. It doesn't see a form that it returns itself.
+- To show a change before the server confirms it: `var (shown, show) = UseOptimistic<ImmutableList<Note>, Note>(notes, (all, note) => all.Add(note));`. Call `show(note)` only in an async form action, in `UseActionState`'s action or in `startTransition.Async(…)`, and set the real state at the end of it. After a failure there's nothing to undo. `samples/Notes` does this.
 
 ## Custom hooks
 

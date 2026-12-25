@@ -12,6 +12,8 @@ public class DepsTests
     [InlineData("var f = UseCallback((int n) => n + count, [|[]|]); Show(f);")]
     [InlineData("UseEffect(async token => { await Task.Delay(id, token); }, [|[]|]);")]
     [InlineData("UseEffect(() => Show(x: id), [|[]|]);")]
+    [InlineData("var (last, run, isRunning) = UseActionState<int, int>((n, i) => Task.FromResult(n + i), 0); UseEffect(() => Show(isRunning), [|[]|]);")]
+    [InlineData("var (shown, show) = UseOptimistic(id); UseEffect(() => Show(shown), [|[]|]);")]
     [InlineData("UseEffect(() => Helpers.Rename(id: id, name: \"a\"), [|[]|]);")]
     [InlineData("var b = UseMemo(() => <Badge text={user.Name}/>, [|[]|]); Show(b);")]
     public Task Reports_what_is_left_out(string body) => Expect(body, "CSX1003");
@@ -24,6 +26,9 @@ public class DepsTests
     [InlineData("UseEffect(() => { var own = 1; setCount(own); dispatch(1); box.Current = 2; }, []);")]
     [InlineData("const int fixedValue = 1; UseEffect(() => Show(fixedValue), []);")]
     [InlineData("UseEffect(() => setCount(c => c + 1), Deps.Once);")]
+    [InlineData("var onTick = UseEffectEvent(() => Show(id)); UseEffect(() => onTick(), []);")]
+    [InlineData("var (last, run, isRunning) = UseActionState<int, int>((n, i) => Task.FromResult(n + i), 0); UseEffect(() => { run(1); }, []);")]
+    [InlineData("var (shown, show) = UseOptimistic(id); UseEffect(() => show(1), []);")]
     [InlineData("UseEffect(() => Show(x: 1), []);")]
     [InlineData("UseEffect(() => Show(new User(Id: id, Name: \"a\")), [id]);")]
     [InlineData("UseEffect(() => { User other = new(Name: \"a\", Id: 1); Show(other); }, []);")]

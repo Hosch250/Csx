@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Csx.Dom" />
+    <InternalsVisibleTo Include="Csx.Html" />
     <InternalsVisibleTo Include="Csx.Tests" />
     <InternalsVisibleTo Include="Csx.Testing" />
   </ItemGroup>

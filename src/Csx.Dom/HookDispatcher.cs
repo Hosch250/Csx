@@ -55,7 +55,11 @@ internal sealed class HookDispatcher(Root root) : IDispatcher
     {
         (_component!.ContextsRead ??= []).Add(context);
         for (var fiber = _component.Parent; fiber is not null; fiber = fiber.Parent)
+        {
+            // Forms provide their state without an element for it.
+            if (context == typeof(FormState) && fiber is { Kind: FiberKind.Host, Tag: "form" }) return (T)(object)(fiber.Form ??= new());
             if (fiber.Kind == FiberKind.Context && (Type)fiber.Type! == context) return ((ContextElement<T>)fiber.Pending!).Value;
+        }
         return defaultValue();
     }
 

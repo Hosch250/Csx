@@ -20,16 +20,16 @@ public sealed class FormActionOverloads
     public FormAction? Of(FormAction? action) => action;
 }
 
-/// <summary>A function to call when a form is submitted. An async one returns its task.</summary>
-internal sealed record SubmitAction(Func<FormData, Task?> Invoke)
+/// <summary>A function to call when a form is submitted. Only an async one returns a task.</summary>
+internal sealed record SubmitAction(Func<FormData, Task?> Invoke, bool IsAsync)
 {
     /// <summary>Null for a URL, and when there's none.</summary>
     public static SubmitAction? Create(FormAction? action) => action?.Value switch
     {
-        Action run => new(_ => { run(); return null; }),
-        Action<FormData> run => new(data => { run(data); return null; }),
-        Func<Task> run => new(_ => run()),
-        Func<FormData, Task> run => new(data => run(data)),
+        Action run => new(_ => { run(); return null; }, IsAsync: false),
+        Action<FormData> run => new(data => { run(data); return null; }, IsAsync: false),
+        Func<Task> run => new(_ => run(), IsAsync: true),
+        Func<FormData, Task> run => new(data => run(data), IsAsync: true),
         _ => null,
     };
 }
