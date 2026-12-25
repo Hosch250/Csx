@@ -32,5 +32,6 @@ export const browserImports = {
   },
 
   createObserver: (type, callback, threshold) => new globalThis[type](entries => callback(wrap(entries)), { threshold }),
+  readBytes: async blob => ({ bytes: new Uint8Array(await blob.arrayBuffer()) }),
   createFormData: (form, submitter) => new FormData(form, submitter),
 };

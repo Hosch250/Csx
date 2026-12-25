@@ -16,7 +16,7 @@ dotnet run --project samples/Counter
 - `samples/Hooks` has a small demo of each hook.
 - `samples/Lazy/App` shows lazy loading: a fallback while code downloads, preloading, and trying again after a failed download.
 - `samples/Events` shows every shape of event handler, and a form with functions as its actions.
-- `samples/Guestbook` is a form that submits to an ASP.NET Core server, which also serves the app. They share the message types. Start it with `dotnet run --project samples/Guestbook/Server` and open the address it prints.
+- `samples/Guestbook` is a form that submits text and a photo to an ASP.NET Core server, which also serves the app. They share the message types. Start it with `dotnet run --project samples/Guestbook/Server` and open the address it prints.
 - `samples/Packages` has a component library, `Acme.Ui`, and an app that gets it from a NuGet package, `Shop`. They use the CSX packages instead of this repo's projects, so they aren't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
 
   ```
@@ -93,7 +93,6 @@ Without the templates:
 - **Hooks:** `UseTransition` and `UseDeferredValue`, which need concurrent rendering, and `UseActionState`, `UseFormStatus` and `UseOptimistic`.
 - **Checks:** the renderer doesn't warn about missing keys, so only lists that the analyzer recognizes (CSX1201) are checked. A `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
-- **Files:** `FormData` gives the files of a form, but there is no way yet to read a file as bytes, which uploading one needs.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** switching at runtime to a culture whose data the browser didn't download at startup hasn't been tested.
 - **Editors:** `lorem` and shorthands such as `input:email` in Emmet abbreviations, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.

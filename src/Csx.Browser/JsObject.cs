@@ -29,6 +29,9 @@ public interface IJsRuntime
 
     /// <summary>Creates a FormData with a form's fields. The submitter is the button that was used, if any.</summary>
     IJsObject CreateFormData(IJsObject form, IJsObject? submitter);
+
+    /// <summary>Copies the content of a Blob or File.</summary>
+    Task<byte[]> ReadBytesAsync(IJsObject blob);
 }
 
 /// <summary>Lets generic code create a wrapper without reflection.</summary>

@@ -223,6 +223,7 @@ public class FormTests
     private sealed class FakeRuntime : IJsRuntime
     {
         public IJsObject CreateFormData(IJsObject form, IJsObject? submitter) => new FakeForm(form, submitter);
+        public Task<byte[]> ReadBytesAsync(IJsObject blob) => throw new NotSupportedException();
         public IJsObject Global(string name) => throw new NotSupportedException();
         public Action Listen(IJsObject target, string eventType, Action<IJsObject> listener) => throw new NotSupportedException();
         public Action Schedule(string function, Action callback, double milliseconds) => throw new NotSupportedException();

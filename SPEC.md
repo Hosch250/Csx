@@ -401,6 +401,7 @@ return <form action={Save}><input name="name" defaultValue={name}/><button>Save<
 
 - The function can be `() => …`, `data => …`, or an `async` version of either. As with events, the lowering wraps the value: `action={x}` becomes `action = Html.action.Of(x)`.
 - `FormData` has the fields as they were on submit, with the name and value of the button that was used, so it stays valid after an `await`.
+- A chosen file is a `Browser.File`. `await file.Bytes()` reads it, for example to upload it with `HttpClient`; `file.Slice(start, end).Bytes()` reads a piece. .NET's implicit usings also have a `File`, so where you name the type, add `using File = Csx.Browser.File;`.
 - `onSubmit` runs first. If it, or any other listener, prevents the default, the function doesn't run. A button's `formAction` replaces the form's `action`, also when it's a URL.
 - When the function is done, and the state it set is on the page, the form is reset. Fields go back to their current `defaultValue`, `defaultChecked` or default selection, and controlled fields keep showing their state. `onReset` isn't called for this.
 - An exception, also from an async function, goes to the nearest `ErrorBoundary` above the form, unlike one from an event handler (5.6). The form isn't reset then.

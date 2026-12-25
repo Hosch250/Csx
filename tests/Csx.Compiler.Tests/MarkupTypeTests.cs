@@ -16,6 +16,7 @@ public class MarkupTypeTests
     [InlineData("<form action={data => set(data.Get(\"name\") ?? \"\")}/>")]
     [InlineData("<form action={async () => { await Task.Yield(); }}/>")]
     [InlineData("<form action={async data => { await Task.Yield(); set(data.GetFile(\"f\")!.Name); }}/>")]
+    [InlineData("<form action={async data => { if (data.GetFile(\"f\") is { Size: < 1000 } file) set((await file.Bytes()).Length + file.Name); }}/>")]
     [InlineData("<form action={Actions.Save}/>")]
     [InlineData("<form><button formAction={Actions.Save}/><input type=\"submit\" formAction={() => { }}/></form>")]
     [InlineData("<Submit formAction={Actions.Save}/>")]

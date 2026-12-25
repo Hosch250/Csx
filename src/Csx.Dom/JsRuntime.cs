@@ -74,6 +74,13 @@ internal sealed partial class JsRuntime : IJsRuntime
     public IJsObject CreateFormData(IJsObject form, IJsObject? submitter) =>
         new JsHandle(JsCreateFormData(JsHandle.ToNative(form), submitter is null ? null : JsHandle.ToNative(submitter)));
 
+    public async Task<byte[]> ReadBytesAsync(IJsObject blob)
+    {
+        // A promise can't have a byte array as its result, but an object with one.
+        using var result = await JsReadBytes(JsHandle.ToNative(blob));
+        return result.GetPropertyAsByteArray("bytes")!;
+    }
+
     [JSImport("global", "csx-browser")]
     private static partial JSObject JsGlobal(string name);
 
@@ -94,4 +101,7 @@ internal sealed partial class JsRuntime : IJsRuntime
 
     [JSImport("createFormData", "csx-browser")]
     private static partial JSObject JsCreateFormData(JSObject form, JSObject? submitter);
+
+    [JSImport("readBytes", "csx-browser")]
+    private static partial Task<JSObject> JsReadBytes(JSObject blob);
 }
