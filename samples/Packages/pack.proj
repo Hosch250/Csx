@@ -1,0 +1,30 @@
+<Project DefaultTargets="Build">
+  <!-- "dotnet build samples/Packages/pack.proj" packs CSX and Acme.Ui into artifacts/packages, for Shop. -->
+  <PropertyGroup>
+    <Repo>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</Repo>
+    <Feed>$(Repo)artifacts/packages</Feed>
+    <!-- Set in nuget.config. -->
+    <Cache>$(Repo)artifacts/nuget-cache</Cache>
+  </PropertyGroup>
+  <ItemGroup>
+    <Csx Include="$(Repo)src/Csx.Browser/Csx.Browser.csproj;$(Repo)src/Csx.Core/Csx.Core.csproj;$(Repo)src/Csx.Html/Csx.Html.csproj;$(Repo)src/Csx.Dom/Csx.Dom.csproj;$(Repo)src/Csx.Sdk/Csx.Sdk.csproj" />
+    <Library Include="Acme.Ui/Acme.Ui.csproj" />
+  </ItemGroup>
+
+  <!-- NuGet never looks again at a version that it has unpacked, and the version stays the same between builds. -->
+  <Target Name="ForgetOldPackages">
+    <ItemGroup>
+      <Old Include="$(Cache)/csx.*/**;$(Cache)/acme.*/**;$(Feed)/*.nupkg" />
+    </ItemGroup>
+    <Delete Files="@(Old)" />
+  </Target>
+
+  <Target Name="Restore" />
+  <Target Name="Build" DependsOnTargets="ForgetOldPackages">
+    <!-- The properties that differ make MSBuild evaluate the projects again after each restore. -->
+    <MSBuild Projects="@(Csx)" Targets="Restore" Properties="Configuration=Release;ForRestore=true" />
+    <MSBuild Projects="@(Csx)" Targets="Pack" Properties="Configuration=Release;PackageOutputPath=$(Feed)" BuildInParallel="true" />
+    <MSBuild Projects="@(Library)" Targets="Restore" Properties="Configuration=Release;ForRestore=true;RestoreForce=true" />
+    <MSBuild Projects="@(Library)" Targets="Pack" Properties="Configuration=Release;PackageOutputPath=$(Feed)" />
+  </Target>
+</Project>

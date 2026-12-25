@@ -1,0 +1,38 @@
+using System.Collections.Immutable;
+using Acme.Ui;
+
+public sealed record Product(int Id, string Name, decimal Price);
+
+/// <summary>Every component here with a style comes from the package Acme.Ui.</summary>
+Node ShopPage() {
+  var (cart, setCart) = UseState(ImmutableList<Product>.Empty);
+  var (showsTotal, toggleTotal) = Hooks.UseToggle(true);
+
+  return (
+    <>
+      <h1>Shop</h1>
+      <Card title="Products" id="products">
+        <DataList items={Catalog.Products} itemKey={p => p.Id}>
+          {product => (
+            <>
+              {product.Name}, {product.Price.ToString("0.00")}
+              <Button aria-label={$"Add {product.Name}"} disabled={cart.Contains(product)} onClick={() => setCart(c => c.Add(product))}>Add</Button>
+            </>
+          )}
+        </DataList>
+      </Card>
+      <Card title={$"Cart ({cart.Count})"} id="cart">
+        <DataList items={cart} itemKey={p => p.Id} empty="Your cart is empty.">
+          {product => product.Name}
+        </DataList>
+        {showsTotal ? <p>Total: {cart.Sum(p => p.Price).ToString("0.00")}</p> : null}
+        <Button onClick={toggleTotal}>{showsTotal ? "Hide" : "Show"} the total</Button>{" "}
+        <Button kind={ButtonKind.Primary} disabled={cart.IsEmpty} onClick={() => setCart([])}>Check out</Button>
+      </Card>
+    </>
+  );
+}
+
+static class Catalog {
+  public static readonly ImmutableList<Product> Products = [new(1, "Tea", 4.5m), new(2, "Coffee", 7), new(3, "Mug", 12.25m)];
+}

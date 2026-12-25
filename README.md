@@ -2,7 +2,7 @@
 
 React-style components in C#. See [SPEC.md](SPEC.md) for the design.
 
-The repo has phases 0 to 2 of the [plan](SPEC.md#12-phases), plus lazy loading, for the Dom target, and phase 3, VS Code support: the compiler, the reconciler, every hook except the concurrent ones, and typed HTML, SVG and browser APIs.
+The repo has phases 0 to 4 of the [plan](SPEC.md#12-phases), plus lazy loading, for the Dom target: the compiler, the reconciler, every hook except the concurrent ones, typed HTML, SVG and browser APIs, VS Code support, and component libraries as NuGet packages.
 
 ## Run a sample
 
@@ -13,7 +13,15 @@ dotnet run --project samples/Counter
 ```
 
 - `samples/Todo` is TodoMVC. Its statistics page is the `[Lazy]` component in `samples/TodoStats`, which is downloaded when it's first shown, or when its link gets the focus.
+- `samples/Hooks` has a small demo of each hook.
+- `samples/Lazy/App` shows lazy loading: a fallback while code downloads, preloading, and trying again after a failed download.
 - `samples/Events` shows every shape of event handler.
+- `samples/Packages` has a component library, `Acme.Ui`, and an app that gets it from a NuGet package, `Shop`. They use the CSX packages instead of this repo's projects, so they aren't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
+
+  ```
+  dotnet build samples/Packages/pack.proj
+  dotnet run --project samples/Packages/Shop
+  ```
 
 Changes to a `.csxm` file are picked up by the next build.
 
@@ -54,7 +62,10 @@ npm run generate
 
 ## Use it in another project
 
-Pack `Csx.Browser`, `Csx.Core`, `Csx.Html`, `Csx.Dom` and `Csx.Sdk` with `dotnet pack src/<name> -o <feed folder>`, and add that folder as a NuGet source. An app is `<Project Sdk="Csx.Sdk/0.1.0">`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`.
+`dotnet build samples/Packages/pack.proj` writes the CSX packages to `artifacts/packages`. Add that folder as a NuGet source.
+
+- An app is `<Project Sdk="Csx.Sdk/0.1.0">`, like [Shop](samples/Packages/Shop/Shop.csproj).
+- A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`, like [Acme.Ui](samples/Packages/Acme.Ui/Acme.Ui.csproj). `dotnet pack` makes a package that apps can add with `dotnet add package`.
 
 ## What's missing
 
@@ -64,7 +75,7 @@ Pack `Csx.Browser`, `Csx.Core`, `Csx.Html`, `Csx.Dom` and `Csx.Sdk` with `dotnet
 - **Checks:** name clashes (CSX0304), a wrong kind of render-prop child (CSX0311), an async effect without a token (CSX1004), a list element without a key (CSX1201; the renderer doesn't warn either), and the state rules (CSX1301 to CSX1303). An unknown attribute is an error, but in Roslyn's words instead of CSX0201's. The analyzers have no code fixes.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** switching at runtime to a culture whose data the browser didn't download at startup hasn't been tested.
-- **Editors:** code fixes, adding a using directive during completion, Emmet expansion, and going to the definition of something in a package. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
+- **Editors:** code fixes, adding a using directive during completion, and Emmet expansion. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem
 

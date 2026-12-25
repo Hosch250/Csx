@@ -523,6 +523,7 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
   - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
   - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`);
   - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
+  - embeds the `.csxm` files in the PDB, and packs the PDB with the library (8);
   - sets `<CsxTarget>Dom|ReactJs|ReactWasm</CsxTarget>` for apps, or `<CsxTargets>` (a list) for libraries. This picks the runtime package and JavaScript assets, and turns on the analyzers for each target, such as CSX3xxx for `ReactJs`.
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:
   - `dotnet build` errors and warnings that point at the `.csxm` line and column;
@@ -842,7 +843,13 @@ public static partial class DateFns {
 - Libraries that work with every target reference only `Csx.Core` and list the targets they support in `<CsxTargets>`. The analyzers check the library against each one, so a library that lists `ReactJs` can't use C# that doesn't translate. Library-specific CSS and JavaScript ship as static web assets.
 - With `ReactJs` in `CsxTargets`, the package also carries its JavaScript build and manifest (7.3.5).
 - On the WebAssembly targets, packages that aren't UI (JSON, validation, HTTP clients) just work, within the limits of WebAssembly: trimming, threads, sockets. `Csx.Sdk` passes on the trim analyzer's warnings for packages that aren't trim-safe. On `ReactJs` they need a JavaScript build, their source or a binding (7.3.5).
-- Go to definition on a package component opens its source through SourceLink, or decompiled source (ICSharpCode.Decompiler) when there's no SourceLink. For packages built with CSX, embedded `.csxm` sources and the `#line` data take you to the original `.csxm` file.
+- Go to definition on a package component opens the original `.csxm` file. `Csx.Sdk` embeds the library's `.csxm` files in its PDB and packs the PDB next to the DLL, so this needs no symbol server. The language server tries, in this order:
+  1. the file itself, on the computer that built the package;
+  2. the source embedded in the PDB;
+  3. Source Link, over `https`. This is what `.cs` files usually need;
+  4. decompiled C# (ICSharpCode.Decompiler).
+
+  It only shows a file whose hash matches the one in the PDB. Copies are read-only files in the temp folder.
 
 ## 9. Editor support
 
@@ -873,7 +880,7 @@ Editor ──LSP──► Csx.LanguageServer
 | Completion of prop names | the server: the parameters of the component's `Create`, or the properties of the HTML element's props type, that the tag doesn't have yet |
 | Completion of tags | the server (9.1) |
 | Hover | Roslyn quick info. On a tag, the component signature and XML docs |
-| Go to definition and find references | Roslyn, mapped back to `.csxm` or to SourceLink |
+| Go to definition and find references | Roslyn, mapped back to `.csxm`; for packages, see section 8 |
 | Rename | the server, from Roslyn's references. A component or prop is several C# symbols (6.3), which are renamed as one; both tags of an element are renamed |
 | Diagnostics | parser errors (CSX0xxx) + mapped Roslyn errors (CSxxxx) + analyzers (CSX1xxx and up) |
 | Semantic coloring | the Roslyn classifier for C# spans, the server for markup |
@@ -985,7 +992,7 @@ samples/  tests/  docs/
 | 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
 | 2. Dom reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server (built) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
-| 4. NuGet | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
+| 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
 | Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
 | 6. Later | the optional React (WASM) target (benchmark both designs in 7.2 first), Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, Dom DevTools, more of the BCL for React (JS), translating decompiled packages | |

@@ -1,0 +1,8 @@
+.acme-card { border: 1px solid #ccc; border-radius: .5rem; padding: 1rem; margin: 1rem 0; }
+.acme-card h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.acme-button { font: inherit; padding: .25rem .75rem; border: 1px solid #767676; border-radius: .25rem; background: #f3f3f3; cursor: pointer; }
+.acme-button.primary { background: #1b5e20; border-color: #1b5e20; color: white; }
+.acme-button:disabled { opacity: .5; cursor: default; }
+.acme-list { list-style: none; margin: 0; padding: 0; }
+.acme-list li { display: flex; align-items: center; justify-content: space-between; padding: .25rem 0; }
+.acme-empty { color: #595959; }

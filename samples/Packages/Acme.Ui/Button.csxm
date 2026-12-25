@@ -1,0 +1,6 @@
+public enum ButtonKind { Normal, Primary }
+
+/// <summary>A button that takes every attribute of an HTML button.</summary>
+public Node Button(Children children, ButtonKind kind = ButtonKind.Normal, [Rest] Html.ButtonProps? rest) => (
+  <button type="button" className={kind == ButtonKind.Primary ? "acme-button primary" : "acme-button"} {...rest}>{children}</button>
+);

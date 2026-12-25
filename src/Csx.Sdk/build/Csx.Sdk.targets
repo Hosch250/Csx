@@ -3,10 +3,14 @@
   <PropertyGroup>
     <CsxTarget Condition="'$(CsxTarget)' == ''">Dom</CsxTarget>
     <CsxBuildTasks Condition="'$(CsxBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tasks/Csx.Build.dll</CsxBuildTasks>
+    <!-- Next to the DLL in the package, where an editor finds the PDB without a symbol server. -->
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
   </PropertyGroup>
 
   <ItemGroup>
     <AdditionalFiles Include="**/*.csxm" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <!-- Go to definition on a component from a package shows its source from the PDB. The #line directives tie them together. -->
+    <EmbeddedFiles Include="**/*.csxm" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
     <Using Include="Csx" />
     <Using Include="Csx.Browser" />
     <Using Include="Csx.State" Static="true" />

@@ -42,6 +42,14 @@ internal static class SymbolFinding
         return symbols.SelectMany(s => s.Locations).Select(l => ToSource(snapshot, l)).OfType<SourceSpan>().Distinct().ToList();
     }
 
+    /// <summary>Like its declarations, but also opens the source of a package.</summary>
+    public static async Task<List<SourceSpan>> DefinitionsAsync(Snapshot snapshot, ISymbol symbol, CancellationToken cancel)
+    {
+        var declarations = await DeclarationsAsync(snapshot, symbol, cancel);
+        if (declarations.Count > 0) return declarations;
+        return await PackageNavigation.FindAsync(snapshot, symbol, cancel) is { } inPackage ? [inPackage] : [];
+    }
+
     public static async Task<List<SourceSpan>> ReferencesAsync(Snapshot snapshot, ISymbol symbol, CancellationToken cancel)
     {
         var found = new List<SourceSpan>();

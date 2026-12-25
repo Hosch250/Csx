@@ -4,7 +4,7 @@ Support for `.csxm` files: [CSX](https://github.com/Hosch250/Csx), React-style c
 
 - Completion of tags, props, HTML attributes and C#
 - The errors and warnings of a build, as you type
-- Hover, go to definition, find references and rename, across files and projects
+- Hover, go to definition, find references and rename, across files and projects. Go to definition also opens the source of packages
 - Formatting of the file or the selection. It keeps your line breaks, and follows the C# settings in `.editorconfig`
 - Close tags added as you type, and both tags of an element edited together
 

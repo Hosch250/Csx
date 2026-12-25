@@ -1,0 +1,36 @@
+Node RefDemo() {
+  var input = UseRef<HtmlInputElement>();
+  // Changing a ref doesn't render again, unlike state.
+  var clicks = UseRef(0);
+  var (shown, setShown) = UseState(0);
+
+  void Focus() {
+    clicks.Current++;
+    input.Current?.Focus();
+  }
+
+  return (
+    <Demo hook="UseRef" about="Holds an element of the page, or any value that isn't shown.">
+      <input ref={input} aria-label="Name" placeholder="Name"/>
+      <button onClick={Focus}>Focus the box</button>
+      <button onClick={() => setShown(clicks.Current)}>Show the clicks</button>
+      <output>{shown}</output>
+    </Demo>
+  );
+}
+
+Node IdDemo() => (
+  <Demo hook="UseId" about="An id that's unique on the page, so that a component can be used twice.">
+    <Field label="First name"/>
+    <Field label="Last name"/>
+  </Demo>
+);
+
+Node Field(string label) {
+  var id = UseId();
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label> <input id={id}/>
+    </div>
+  );
+}

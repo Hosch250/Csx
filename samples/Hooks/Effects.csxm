@@ -1,0 +1,66 @@
+using System.Collections.Immutable;
+
+Node EffectDemo() {
+  var (isRunning, setIsRunning) = UseState(false);
+  var (tenths, setTenths) = UseState(0);
+
+  UseEffect(() => {
+    if (!isRunning) return null;
+    // SetInterval returns the action that stops it. As the cleanup, it runs when isRunning changes and when the demo goes away.
+    return Window.SetInterval(() => setTenths(t => t + 1), 100);
+  }, [isRunning]);
+
+  return (
+    <Demo hook="UseEffect" about="Runs code after a render: here, a timer that is stopped again by its cleanup.">
+      <button onClick={() => setIsRunning(!isRunning)}>{isRunning ? "Stop" : "Start"}</button>
+      <button onClick={() => setTenths(0)}>Reset</button>
+      <output>{(tenths / 10.0).ToString("0.0")} s</output>
+    </Demo>
+  );
+}
+
+Node AsyncEffectDemo() {
+  var (query, setQuery) = UseState("");
+  var (found, setFound) = UseState<ImmutableArray<string>?>([]);
+
+  UseEffect(async cancel => {
+    setFound(null);
+    // Each key cancels the search for the text before it, so an old answer can't replace a new one.
+    var answer = await Languages.SearchAsync(query, cancel);
+    setFound(answer);
+  }, [query]);
+
+  return (
+    <Demo hook="UseEffect-async" about="An async effect gets a token, which is cancelled when it's out of date.">
+      <input type="search" aria-label="Search languages" placeholder="Search languages" value={query} onChange={e => setQuery(e.Target.Value)}/>
+      <output>{found is { } names ? string.Join(", ", names) : "Searching…"}</output>
+    </Demo>
+  );
+}
+
+/// <summary>Stands for a slow server.</summary>
+public static class Languages {
+  private static readonly ImmutableArray<string> All = ["C", "C#", "C++", "F#", "Go", "Java", "JavaScript", "Python", "Rust", "TypeScript"];
+
+  public static async Task<ImmutableArray<string>> SearchAsync(string text, CancellationToken cancel) {
+    await Task.Delay(400, cancel);
+    return [.. All.Where(name => name.Contains(text, StringComparison.OrdinalIgnoreCase))];
+  }
+}
+
+Node LayoutEffectDemo() {
+  var (text, setText) = UseState("Short");
+  var (width, setWidth) = UseState(0.0);
+  var label = UseRef<HtmlSpanElement>();
+
+  // Before the browser paints, so the bar never shows with the old width.
+  UseLayoutEffect(() => setWidth(label.Current!.OffsetWidth), [text]);
+
+  return (
+    <Demo hook="UseLayoutEffect" about="Runs before the browser paints: here, to make a bar as wide as the text.">
+      <button onClick={() => setText(text == "Short" ? "A much longer text" : "Short")}>Change the text</button>
+      <div><span ref={label}>{text}</span></div>
+      <div className="bar" style={new() { width = width }}/>
+    </Demo>
+  );
+}

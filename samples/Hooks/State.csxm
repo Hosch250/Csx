@@ -1,0 +1,53 @@
+using System.Collections.Immutable;
+
+Node StateDemo() {
+  var (count, setCount) = UseState(0);
+  // A function as the initial value runs only on the first render.
+  var (openedAt, _) = UseState(() => DateTime.Now);
+
+  // An updater gets the latest value, so three of them add 3. "setCount(count + 1)" three times would add 1.
+  void AddThree() {
+    for (var i = 0; i < 3; i++) setCount(c => c + 1);
+  }
+
+  return (
+    <Demo hook="UseState" about="A value that the component remembers. Setting it renders again.">
+      <button onClick={() => setCount(count + 1)}>Add 1</button>
+      <button onClick={AddThree}>Add 3</button>
+      <output>{count}</output>
+      <p>Opened at {openedAt.ToString("T")}</p>
+    </Demo>
+  );
+}
+
+/// <summary>What's drawn now, and what undo and redo go to.</summary>
+public sealed record Drawing(ImmutableStack<string> Done, ImmutableStack<string> Undone) {
+  public static readonly Drawing Empty = new([], []);
+
+  public static Drawing Reduce(Drawing drawing, DrawingAction action) => action switch {
+    DrawingAction.Add add => new(drawing.Done.Push(add.Shape), []),
+    DrawingAction.Undo when !drawing.Done.IsEmpty => new(drawing.Done.Pop(out var last), drawing.Undone.Push(last)),
+    DrawingAction.Redo when !drawing.Undone.IsEmpty => new(drawing.Done.Push(drawing.Undone.Peek()), drawing.Undone.Pop()),
+    _ => drawing,
+  };
+}
+
+public abstract record DrawingAction {
+  public sealed record Add(string Shape) : DrawingAction;
+  public sealed record Undo : DrawingAction;
+  public sealed record Redo : DrawingAction;
+}
+
+Node ReducerDemo() {
+  var (drawing, dispatch) = UseReducer<Drawing, DrawingAction>(Drawing.Reduce, Drawing.Empty);
+
+  return (
+    <Demo hook="UseReducer" about="State that changes in several ways, with all of them in one function.">
+      <button onClick={() => dispatch(new DrawingAction.Add("●"))}>Circle</button>
+      <button onClick={() => dispatch(new DrawingAction.Add("■"))}>Square</button>
+      <button disabled={drawing.Done.IsEmpty} onClick={() => dispatch(new DrawingAction.Undo())}>Undo</button>
+      <button disabled={drawing.Undone.IsEmpty} onClick={() => dispatch(new DrawingAction.Redo())}>Redo</button>
+      <output>{string.Concat(drawing.Done.Reverse())}</output>
+    </Demo>
+  );
+}

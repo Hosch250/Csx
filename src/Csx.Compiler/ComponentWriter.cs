@@ -100,7 +100,7 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
         var isConst = prop.Type is not NullableTypeSyntax || prop.Type.ToString() == "string?";
         Copy(prop.Type, isConst ? "private const " : "private static readonly ").Add($" _default{index} = ");
         Copy(defaultValue).Add($";\nprivate readonly bool _isSet{index};\n");
-        Copy(prop.Type, "private readonly ").Add($" _value{index};\n");
+        Copy(prop.Type, "private readonly ").Add($" _value{index} = default!;\n");
         CopyName(Copy(prop.Type, "public "), prop).Add(
             $" {{ get => _isSet{index} ? _value{index} : _default{index}; init {{ _value{index} = value; _isSet{index} = true; }} }}\n");
     }

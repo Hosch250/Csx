@@ -14,12 +14,12 @@ namespace Csx.LanguageServer.Tests;
 /// </summary>
 internal sealed class TestWorkspace
 {
-    private const string GlobalUsings = """
+    public const string GlobalUsings = """
         global using System; global using System.Collections.Generic; global using System.Linq;
         global using System.Threading.Tasks; global using Csx; global using Csx.Browser; global using static Csx.State;
         """;
 
-    private static readonly MetadataReference[] References =
+    public static readonly MetadataReference[] References =
         ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
         .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).ToArray();
 
@@ -36,13 +36,15 @@ internal sealed class TestWorkspace
     /// <summary>One file, Test.csxm.</summary>
     public static Task<TestWorkspace> CreateAsync(string marked) => CreateAsync(("Test.csxm", marked));
 
-    public static async Task<TestWorkspace> CreateAsync(params (string Name, string Marked)[] files)
+    public static Task<TestWorkspace> CreateAsync(params (string Name, string Marked)[] files) => CreateAsync([], files);
+
+    public static async Task<TestWorkspace> CreateAsync(IEnumerable<MetadataReference> packages, params (string Name, string Marked)[] files)
     {
         var solution = new AdhocWorkspace().CurrentSolution;
         var library = ProjectId.CreateNewId();
         var app = ProjectId.CreateNewId();
         solution = AddProject(solution, library, "Lib");
-        solution = AddProject(solution, app, "App").AddProjectReference(app, new(library));
+        solution = AddProject(solution, app, "App").AddProjectReference(app, new(library)).AddMetadataReferences(app, packages);
 
         var marks = new Dictionary<string, List<TextSpan>>();
         var caret = (Path: FullPath(files[0].Name), Position: 0);
@@ -75,7 +77,7 @@ internal sealed class TestWorkspace
             .AddAnalyzerConfigDocument(RoslynId.CreateNewId(id), "Settings.editorconfig", SourceText.From(settings), filePath: FullPath($"{name}.editorconfig"));
     }
 
-    private static (string Text, int? Caret, List<TextSpan> Spans) ReadMarks(string marked)
+    public static (string Text, int? Caret, List<TextSpan> Spans) ReadMarks(string marked)
     {
         int? caret = null;
         var starts = new Stack<int>();

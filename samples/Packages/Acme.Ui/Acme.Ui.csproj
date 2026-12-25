@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only for wwwroot: it's served to apps as _content/Acme.Ui/. -->
+  <Sdk Name="Microsoft.NET.Sdk.StaticWebAssets" />
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.0</Version>
+    <Description>A sample library of CSX components.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Csx.Sdk" Version="0.1.0" />
+  </ItemGroup>
+</Project>

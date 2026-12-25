@@ -95,6 +95,10 @@ public class FormattingTests
         "Node A() => <p  id=\"a\"/>;\nNode B() => <p id=\"b\"/>;\nNode C() => <p  id=\"c\"/>;",
         await Format("Node A() => <p  id=\"a\"/>;\nNode B() => <p  id=\"b\"/>;\nNode C() => <p  id=\"c\"/>;", range: "Node B() => <p  id=\"b\"/>;"));
 
+    [Fact]
+    public Task Attributes_of_an_unknown_component_are_fine() =>
+        Expect("Node A() =>   <Missing aria-label=\"x\"/>;", "Node A() => <Missing aria-label=\"x\"/>;");
+
     [Theory]
     [InlineData("Node A() =>   <p>x;")]
     [InlineData("Node A() {   return <p/> }")]

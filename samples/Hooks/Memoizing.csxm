@@ -1,0 +1,38 @@
+Node MemoDemo() {
+  var (limit, setLimit) = UseState(20_000);
+  var (isBold, setIsBold) = UseState(false);
+  var runs = UseRef(0);
+
+  var primes = UseMemo(() => {
+    runs.Current++;
+    return Enumerable.Range(2, limit).Count(n => Enumerable.Range(2, (int)Math.Sqrt(n) - 1).All(d => n % d != 0));
+  }, [limit]);
+
+  return (
+    <Demo hook="UseMemo" about="Keeps a result until its deps change. The style isn't one of them, so changing it is quick.">
+      <button onClick={() => setLimit(l => l + 10_000)}>Count further</button>
+      <label><input type="checkbox" checked={isBold} onChange={e => setIsBold(e.Target.Checked)}/> Bold</label>
+      <output style={new() { fontWeight = isBold ? "bold" : "normal" }}>{primes} primes up to {limit}, counted {runs.Current} times</output>
+    </Demo>
+  );
+}
+
+Node CallbackDemo() {
+  var (picked, setPicked) = UseState("nothing");
+  // The same function in every render. A new one each time would be a changed prop, and every row would render again.
+  var pick = UseCallback((string name) => setPicked(name), Deps.Once);
+
+  return (
+    <Demo hook="UseCallback" about="Keeps a function, so that a component with [Memo] isn't rendered again.">
+      {new[] { "Red", "Green", "Blue" }.Select(name => <Choice key={name} name={name} onPick={pick}/>)}
+      <output>Picked {picked}</output>
+    </Demo>
+  );
+}
+
+[Memo]
+Node Choice(string name, Action<string> onPick) {
+  var renders = UseRef(0);
+  renders.Current++;
+  return <button onClick={() => onPick(name)}>{name} (rendered {renders.Current}×)</button>;
+}

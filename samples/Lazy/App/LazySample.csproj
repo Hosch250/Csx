@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <ItemGroup>
+    <ProjectReference Include="../Charts/LazyCharts.csproj" />
+    <ProjectReference Include="../Notes/LazyNotes.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,32 @@
+/// <summary>One small demo for each hook.</summary>
+Node HooksPage() => (
+  <ThemeSwitch>
+    <h1>Hooks</h1>
+    <h2>State</h2>
+    <StateDemo/>
+    <ReducerDemo/>
+    <h2>Effects</h2>
+    <EffectDemo/>
+    <AsyncEffectDemo/>
+    <LayoutEffectDemo/>
+    <h2>Refs and ids</h2>
+    <RefDemo/>
+    <IdDemo/>
+    <h2>Less work</h2>
+    <MemoDemo/>
+    <CallbackDemo/>
+    <h2>Shared values</h2>
+    <ContextDemo/>
+    <ExternalStoreDemo/>
+    <CustomHookDemo/>
+  </ThemeSwitch>
+);
+
+/// <param name="hook">What it shows. Also the id of the section.</param>
+Node Demo(string hook, string about, Children children) => (
+  <section id={hook}>
+    <h3>{hook}</h3>
+    <p className="about">{about}</p>
+    {children}
+  </section>
+);

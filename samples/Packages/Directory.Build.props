@@ -1,0 +1,3 @@
+<Project>
+  <!-- Empty on purpose, like Directory.Build.targets: these two projects get nothing from this repo but its packages. -->
+</Project>

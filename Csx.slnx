@@ -2,6 +2,10 @@
   <Folder Name="/samples/">
     <Project Path="samples/Counter/CounterSample.csproj" />
     <Project Path="samples/Events/EventsSample.csproj" />
+    <Project Path="samples/Hooks/HooksSample.csproj" />
+    <Project Path="samples/Lazy/App/LazySample.csproj" />
+    <Project Path="samples/Lazy/Charts/LazyCharts.csproj" />
+    <Project Path="samples/Lazy/Notes/LazyNotes.csproj" />
     <Project Path="samples/Todo/TodoSample.csproj" />
     <Project Path="samples/TodoStats/TodoStats.csproj" />
   </Folder>

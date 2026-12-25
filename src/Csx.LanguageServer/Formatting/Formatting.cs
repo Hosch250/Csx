@@ -11,7 +11,7 @@ internal static class Formatting
     /// <summary>The edits, or none when the file has syntax errors.</summary>
     public static async Task<List<TextEdit>> GetAsync(Snapshot snapshot, CsxFile file, FormattingOptions options, TextSpan? range, CancellationToken cancel)
     {
-        if (file.Lowered.Diagnostics.Any(IsSyntaxError)) return [];
+        if (file.Lowered.HasSyntaxErrors) return [];
         var csharp = await CSharpFormatter.CreateAsync(snapshot.DocumentOf(file), file.Text.ToString(), options, cancel);
         var formatted = new MarkupFormatter(file.Text.ToString(), csharp).Format(file.Lowered.Syntax);
 
@@ -19,10 +19,6 @@ internal static class Formatting
         if (WhitespaceChanges(file.Text.ToString(), formatted) is not { } changes || !HasSameMeaning(snapshot, file, formatted)) return [];
         return [.. changes.Where(change => range is null || range.Value.IntersectsWith(change.Span)).Select(change => new TextEdit(file.Text.ToRange(change.Span), change.NewText!))];
     }
-
-    /// <summary>The ones from the parsers. Others, such as a component name that starts lowercase, don't matter here.</summary>
-    private static bool IsSyntaxError(CsxDiagnostic diagnostic) =>
-        !diagnostic.Id.StartsWith("CSX", StringComparison.Ordinal) || diagnostic.Id.StartsWith("CSX00", StringComparison.Ordinal);
 
     private static bool HasSameMeaning(Snapshot snapshot, CsxFile file, string formatted)
     {

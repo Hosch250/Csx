@@ -1,0 +1,10 @@
+/// <summary>A box with a title.</summary>
+/// <param name="title">Shown at the top.</param>
+/// <param name="children">The content.</param>
+/// <param name="rest">Goes to the section element.</param>
+public Node Card(string title, Children children, [Rest] Html.HtmlProps? rest) => (
+  <section {...rest} className="acme-card">
+    <h2>{title}</h2>
+    {children}
+  </section>
+);

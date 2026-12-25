@@ -137,7 +137,7 @@ internal sealed class Server
     public Task<List<Location>?> Definition(PositionParams parameters, CancellationToken cancel) => OnFile<List<Location>>(parameters.TextDocument, async (snapshot, file) =>
     {
         var symbol = await SymbolFinding.FindAsync(snapshot, file, file.Text.ToOffset(parameters.Position), cancel);
-        return symbol is null ? null : [.. (await SymbolFinding.DeclarationsAsync(snapshot, symbol, cancel)).Select(d => d.ToLocation())];
+        return symbol is null ? null : [.. (await SymbolFinding.DefinitionsAsync(snapshot, symbol, cancel)).Select(d => d.ToLocation())];
     }, cancel);
 
     [JsonRpcMethod("textDocument/references", UseSingleObjectParameterDeserialization = true)]

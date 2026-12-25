@@ -64,6 +64,14 @@ const tests = {
     }
   },
 
+  async "go to definition opens decompiled code"() {
+    const { document } = await open("TodoApp.csxm");
+    const [found] = await ask("vscode.executeDefinitionProvider", document, "todos.Find|All(t => !t");
+    const opened = await vscode.workspace.openTextDocument(found.uri ?? found.targetUri);
+    assert.equal(opened.getText(found.range ?? found.targetSelectionRange), "FindAll");
+    assert.match(opened.lineAt(0).text, /Decompiled from System\.Collections\.Immutable\.dll/);
+  },
+
   async "references and rename cover every file"() {
     const { document } = await open("TodoItem.csxm");
     const references = await ask("vscode.executeReferenceProvider", document, "Node Todo|Item(");

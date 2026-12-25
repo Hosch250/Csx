@@ -56,4 +56,15 @@ public class LoweringTests
             libraries: MetadataReference.CreateFromImage(image.ToArray()));
         Assert.Empty(app.Diagnostics);
     }
+
+    [Fact]
+    public Task Optional_props_can_be_strings_without_a_warning() =>
+        Harness.Expect("Node A(string empty = \"Nothing\") => <p>{empty}</p>;");
+
+    [Fact]
+    public Task Props_can_be_documented_in_a_library() => Harness.Expect("""
+        /// <summary>A box.</summary>
+        /// <param name="title">Shown at the top.</param>
+        public Node Box(string title) => <p>{title}</p>;
+        """);
 }

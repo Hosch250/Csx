@@ -35,14 +35,15 @@ internal static class HoverText
     {
         if (element.IsIntrinsic) return Markdown.Code($"<{element.Name}>") + $"\n\nHTML element. Its attributes are in `{method.Parameters[0].Type.ToDisplayString(TypeFormat)}`.";
         var props = method.Parameters.Where(p => p.Name != "key" && p.Name != "__component").Select(p => $"{TypeOf(p)} {p.Name}");
-        var type = method.ContainingType;
-        return WithSummary(Markdown.Code($"Node {element.Name}({string.Join(", ", props)})"), type.IsStatic
-            // A generic component's Create is on a class of its own.
-            ? type.ContainingNamespace.GetTypeMembers(type.Name).FirstOrDefault(t => t.IsGenericType) ?? type : type);
+        return WithSummary(Markdown.Code($"Node {element.Name}({string.Join(", ", props)})"), DocumentedType(method.ContainingType));
     }
 
+    /// <summary>A generic component's Create is on a class of its own, and the comment is on the other.</summary>
+    private static INamedTypeSymbol DocumentedType(INamedTypeSymbol type) => type.IsStatic
+        ? type.ContainingNamespace.GetTypeMembers(type.Name).FirstOrDefault(t => t.IsGenericType) ?? type : type;
+
     private static string ForProp(IParameterSymbol prop) =>
-        Markdown.Code($"(prop) {TypeOf(prop)} {prop.Name}") + (DocumentationOf(prop.ContainingType)?.Elements("param")
+        Markdown.Code($"(prop) {TypeOf(prop)} {prop.Name}") + (DocumentationOf(DocumentedType(prop.ContainingType))?.Elements("param")
             .FirstOrDefault(p => p.Attribute("name")?.Value == prop.Name) is { } text ? $"\n\n{Markdown.Escape(text.Value.Trim())}" : "");
 
     private static string WithSummary(string code, ISymbol symbol) =>
