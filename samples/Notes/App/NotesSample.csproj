@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <ItemGroup>
     <ProjectReference Include="../Shared/NotesShared.csproj" />
+    <!-- Components are internal unless they say otherwise. -->
+    <InternalsVisibleTo Include="NotesTests" />
   </ItemGroup>
 </Project>

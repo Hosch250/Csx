@@ -1,0 +1,170 @@
+public class PageTests {
+  [Fact]
+  public void RunsEffectsAndCleanups() {
+    List<string> log = [];
+    Action<string> add = log.Add;
+    var screen = Render(<Logger log={add} text="a"/>);
+    screen.Render(<Logger log={add} text="b"/>);
+    Assert.Equal("b", Document.Title);
+    screen.Unmount();
+    Assert.Equal(["+a", "-a", "+b", "-b"], log);
+    Assert.Equal("", screen.Html);
+    Assert.Throws<ObjectDisposedException>(() => screen.Render(null));
+  }
+
+  [Fact]
+  public async Task WaitsForTasksAndTimers() {
+    var response = new TaskCompletionSource<string>();
+    var screen = Render(<Load source={() => response.Task}/>);
+    Assert.NotNull(screen.GetByText("Loading…"));
+    response.SetResult("Done");
+    Assert.Equal("p", (await screen.FindByText("Done")).TagName);
+    await screen.WaitFor(() => Assert.NotNull(screen.QueryByText("Late")));
+  }
+
+  [Fact]
+  public async Task GivesUpWaiting() {
+    var screen = Render(<p>A</p>);
+    screen.Timeout = TimeSpan.FromMilliseconds(30);
+    await Assert.ThrowsAsync<QueryException>(() => screen.FindByText("B"));
+  }
+
+  [Fact]
+  public async Task RunsTheAppOnlyInsideCalls() {
+    var isIn = false;
+    var response = new TaskCompletionSource<string>();
+    var screen = Render(<Load source={async () => { var text = await response.Task; Assert.True(isIn); return text; }}/>);
+    response.SetResult("Done");
+    await Task.Delay(30);
+    isIn = true;
+    Assert.NotNull(screen.QueryByText("Done"));
+  }
+
+  [Fact]
+  public void ThrowsWhatTheAppThrows() {
+    var screen = Render(<><button onClick={() => throw new FormatException("Sync")}>A</button>
+      <button onClick={async () => { await Task.Yield(); throw new FormatException("Async"); }}>B</button></>);
+    Assert.Equal("Sync", Assert.Throws<FormatException>(() => screen.GetByText("A").Click()).Message);
+    Assert.Equal("Async", Assert.Throws<FormatException>(() => screen.GetByText("B").Click()).Message);
+    Assert.Throws<FormatException>(() => Render(<Broken/>));
+    Assert.Equal("Oops", Render(<ErrorBoundary fallback={(_, _) => <p>Oops</p>}><Broken/></ErrorBoundary>).GetByRole("paragraph").Text);
+  }
+
+  [Fact]
+  public async Task DoesNotWaitWhenTheAppFails() {
+    var response = new TaskCompletionSource<string>();
+    var screen = Render(<Load source={() => response.Task}/>);
+    screen.Timeout = TimeSpan.FromMinutes(1);
+    var found = screen.FindByText("Done");
+    response.SetException(new FormatException("No"));
+    await Assert.ThrowsAsync<FormatException>(() => found);
+  }
+
+  [Fact]
+  public void KeepsPagesApart() {
+    var first = new TestScreen();
+    Window.LocalStorage.SetItem("name", "Ada");
+    var second = new TestScreen();
+    Window.LocalStorage.SetItem("name", "Bob");
+    first.Render(<Name/>);
+    second.Render(<Name/>);
+    Assert.Equal("Ada Bob", first.GetByText(t => t != "").Text + " " + second.GetByText(t => t != "").Text);
+  }
+
+  [Fact]
+  public void SupportsRefsAndNativeListeners() {
+    var screen = Render(<Native/>);
+    var box = screen.GetByRole("textbox");
+    Assert.True(box.HasFocus);
+    screen.Press("Escape");
+    Assert.Equal("Escape", screen.GetByRole("status").Text);
+    Assert.Equal("a", box.Element.ClassName);
+    Assert.True(box.Element.Matches("div > input.a, p"));
+    Assert.Null(box.Element.Closest("form"));
+  }
+
+  [Fact]
+  public void EntersAndLeavesOnce() {
+    List<string> log = [];
+    var screen = Render(<><div onMouseEnter={() => log.Add("in")} onMouseLeave={() => log.Add("out")}><b>A</b><i>B</i></div><p>C</p></>);
+    screen.GetByText("A").Hover();
+    screen.GetByText("B").Hover();
+    screen.GetByText("C").Hover();
+    screen.GetByText("A").Hover();
+    screen.GetByText("A").Unhover();
+    Assert.Equal(["in", "out", "in", "out"], log);
+  }
+
+  [Fact]
+  public void StandsInForMissingFunctions() {
+    string? copied = null;
+    var screen = Render(<button onClick={() => Window.Navigator.Clipboard.WriteText("Hi")}>Copy</button>);
+    screen.Stub("navigator.clipboard.writeText", arguments => copied = (string?)arguments[0]);
+    screen.GetByRole("button").Click();
+    Assert.Equal("Hi", copied);
+  }
+
+  [Fact]
+  public void SaysWhatIsMissing() {
+    var screen = Render(<button onClick={() => Window.Confirm("Sure?")}>Go</button>);
+    Assert.Contains("window.confirm()", Assert.Throws<NotSupportedException>(() => screen.GetByRole("button").Click()).Message);
+  }
+
+  [Fact]
+  public void ActsOnlyOnThePage() {
+    var screen = Render(<Once/>);
+    var button = screen.GetByRole("button");
+    button.Click();
+    Assert.False(button.IsOnPage);
+    Assert.Contains("<button>", Assert.Throws<InvalidOperationException>(button.Click).Message);
+  }
+
+  [Fact]
+  public void FiresOtherEvents() {
+    var top = "";
+    var screen = Render(<div data-testid="list" onWheel={e => { top += e.DeltaY; e.PreventDefault(); }} onScroll={() => top += " scrolled"}/>);
+    Assert.False(screen.GetByTestId("list").Fire("wheel", new Dictionary<string, object?> { ["deltaY"] = 5 }));
+    Assert.True(screen.GetByTestId("list").Fire("scroll"));
+    Assert.Equal("5 scrolled", top);
+  }
+}
+
+Node Logger(Action<string> log, string text) {
+  UseEffect(() => {
+    Document.Title = text;
+    log("+" + text);
+    return () => log("-" + text);
+  }, [text, log]);
+  return null;
+}
+
+Node Load(Func<Task<string>> source) {
+  var (text, setText) = UseState("Loading…");
+  var (late, setLate) = UseState("");
+
+  async void Start() => setText(await source());
+
+  UseEffect(() => {
+    Start();
+    return Window.SetTimeout(() => setLate("Late"), 40);
+  }, []);
+  return <><p>{text}</p><i>{late}</i></>;
+}
+
+Node Broken() => throw new FormatException("Render");
+Node Name() => <p>{Window.LocalStorage.GetItem("name")}</p>;
+
+Node Native() {
+  var input = UseRef<HtmlInputElement>();
+  var (key, setKey) = UseState("");
+  UseEffect(() => {
+    input.Current?.Focus();
+    return Window.Listen("keydown", e => setKey((string)e.Get("key")!));
+  }, []);
+  return <div><input ref={input} className="a"/><output>{key}</output></div>;
+}
+
+Node Once() {
+  var (isThere, setIsThere) = UseState(true);
+  return isThere ? <button onClick={() => setIsThere(false)}>A</button> : null;
+}

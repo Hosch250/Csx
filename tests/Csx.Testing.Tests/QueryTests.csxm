@@ -1,0 +1,90 @@
+public class QueryTests {
+  [Fact]
+  public void FindsByRoleAndName() {
+    var screen = Render(
+      <main>
+        <h1>Shop</h1>
+        <a href="/cart" aria-label="Cart, 2 items"><b>2</b></a>
+        <img src="a.png" alt="A red shoe"/>
+        <span id="total">Total</span>
+        <output aria-labelledby="total">12</output>
+        <fieldset><legend>Size</legend><input type="radio" title="Small"/></fieldset>
+        <button><img src="x.png" alt="Remove"/> shoe</button>
+        <section aria-label="News"/>
+        <section/>
+      </main>);
+    Assert.Equal("h1", screen.GetByRole("heading", "Shop").TagName);
+    Assert.Equal("2", screen.GetByRole("link", name => name.Contains("2 items")).Text);
+    Assert.Equal("a.png", screen.GetByRole("img", "A red shoe").Attribute("src"));
+    Assert.Equal("12", screen.GetByRole("status", "Total").Text);
+    Assert.False(screen.GetByRole("group", "Size").GetByRole("radio", "Small").IsChecked);
+    Assert.Equal("Remove shoe", screen.GetByRole("button").Name);
+    Assert.Equal("News", screen.GetByRole("region").Name);
+  }
+
+  [Fact]
+  public void SkipsHiddenElements() {
+    var screen = Render(
+      <>
+        <button hidden>A</button>
+        <div style={new() { display = "none" }}><button>B</button></div>
+        <div aria-hidden="true"><button>C</button></div>
+        <details><summary>More</summary><button data-testid="d">D</button></details>
+      </>);
+    Assert.Null(screen.QueryByRole("button"));
+    Assert.Null(screen.QueryByText("A"));
+    Assert.NotNull(screen.QueryByText("C"));
+    Assert.Equal(4, screen.GetAllByRole("button", includeHidden: true).Count);
+    Assert.False(screen.GetByTestId("d").IsVisible);
+    screen.GetByText("More").Click();
+    Assert.True(screen.GetByRole("button", "D").IsVisible);
+  }
+
+  [Fact]
+  public void FindsByTheOtherTexts() {
+    var screen = Render(
+      <>
+        <label htmlFor="mail">Your   mail</label><input id="mail" placeholder="a@b.c" defaultValue="x@y.z"/>
+        <label>Color <select defaultValue="r"><option value="g">Green</option><option value="r">Red</option></select></label>
+        <img alt="Logo" title="Home"/>
+        <p>One <b>two</b> three</p>
+      </>);
+    var mail = screen.GetByLabelText("Your mail");
+    Assert.Equal(mail, screen.GetByPlaceholderText("a@b.c"));
+    Assert.Equal(mail, screen.GetByDisplayValue("x@y.z"));
+    Assert.Equal("r", screen.GetByLabelText("Color").Value);
+    Assert.Equal(screen.GetByLabelText("Color"), screen.GetByDisplayValue("Red"));
+    Assert.Equal(screen.GetByAltText("Logo"), screen.GetByTitle(t => t == "Home"));
+    Assert.Equal("One two three", screen.GetByText("One three").Text);
+  }
+
+  [Fact]
+  public void ExplainsWhatIsWrong() {
+    var screen = Render(<ul><li>One</li><li><button>Add</button></li></ul>);
+    var none = Assert.Throws<QueryException>(() => screen.GetByRole("button", "Remove"));
+    Assert.Contains("There's no element with the role \"button\" and the name \"Remove\".", none.Message);
+    Assert.Contains("button \"Add\"", none.Message);
+    Assert.Contains("  <li>One</li>", none.Message);
+    var many = Assert.Throws<QueryException>(() => screen.QueryByRole("listitem"));
+    Assert.Contains("There are 2 elements with the role \"listitem\"", many.Message);
+    Assert.Empty(screen.QueryAllByText("Two"));
+    Assert.Throws<QueryException>(() => screen.GetAllByText("Two"));
+  }
+
+  [Fact]
+  public void LooksInsideAnElement() {
+    var screen = Render(<ul><li><b>One</b><i>x</i></li><li><b>Two</b><i>y</i></li></ul>);
+    var second = screen.GetAllByRole("listitem")[1];
+    Assert.Equal("Two y", second.GetByText("Two").Text + " " + second.GetByText("y").Text);
+    Assert.Null(second.QueryByText("One"));
+  }
+
+  [Fact]
+  public void FindsPortals() {
+    var screen = Render(<Toast/>);
+    Assert.Equal("Saved", screen.GetByRole("alert").Text);
+    Assert.Equal("<div></div>", screen.Html);
+  }
+}
+
+Node Toast() => <div><Portal target={Document.Body}><p role="alert">Saved</p></Portal></div>;

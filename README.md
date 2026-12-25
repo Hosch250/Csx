@@ -2,7 +2,7 @@
 
 React-style components in C#. See [SPEC.md](SPEC.md) for the design.
 
-The repo has phases 0 to 4 of the [plan](SPEC.md#12-phases), plus lazy loading, for the Dom target: the compiler, the reconciler, every hook except the concurrent ones, typed HTML, SVG and browser APIs, VS Code support, and component libraries as NuGet packages.
+The repo has phases 0 to 4 of the [plan](SPEC.md#12-phases), plus lazy loading and a test library, for the Dom target: the compiler, the reconciler, every hook except the concurrent ones, typed HTML, SVG and browser APIs, VS Code support, and component libraries as NuGet packages.
 
 ## Run a sample
 
@@ -13,11 +13,12 @@ dotnet run --project samples/Counter
 ```
 
 - `samples/Todo` is TodoMVC. Its statistics page is the `[Lazy]` component in `samples/TodoStats`, which is downloaded when it's first shown, or when its link gets the focus.
+- `samples/TodoTests` has the tests of TodoMVC. Run them with `dotnet test samples/TodoTests`.
 - `samples/Hooks` has a small demo of each hook.
 - `samples/Lazy/App` shows lazy loading: a fallback while code downloads, preloading, and trying again after a failed download.
 - `samples/Events` shows every shape of event handler, and a form with functions as its actions.
 - `samples/Guestbook` is a form that submits text and a photo to an ASP.NET Core server, which also serves the app. They share the message types. Start it with `dotnet run --project samples/Guestbook/Server` and open the address it prints.
-- `samples/Notes` keeps its state in a context: a provider component downloads the notes, uploads new ones, and takes one back if the server refuses it. Start it with `dotnet run --project samples/Notes/Server`.
+- `samples/Notes` keeps its state in a context: a provider component downloads the notes, uploads new ones, and takes one back if the server refuses it. Start it with `dotnet run --project samples/Notes/Server`. Its tests, in `samples/Notes/Tests`, show how to stand in for a server: `dotnet test samples/Notes/Tests`.
 - `samples/Packages` has a component library, `Acme.Ui`, and an app that gets it from a NuGet package, `Shop`. They use the CSX packages instead of this repo's projects, so they aren't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
 
   ```
@@ -36,6 +37,37 @@ Put `Card.module.css` next to `Card.csxm`, and its class names become constants:
 ```
 
 See [the spec](SPEC.md#512-styles-css-files-next-to-components) for global styles and the details.
+
+## Test your components
+
+`Csx.Testing` renders components without a browser, and finds elements as React Testing Library does. Tests are `.csxm` files in an xUnit, NUnit or MSTest project:
+
+```csharp
+public class CounterTests {
+  [Fact]
+  public void CountsClicks() {
+    var screen = Render(<Counter/>);
+    screen.GetByRole("button", name: "Click me").Click();
+    Assert.Equal("Current count: 1", screen.GetByText(t => t.StartsWith("Current")).Text);
+  }
+}
+```
+
+- **Find elements** by role, label, text, placeholder, value, alt text, title or test id. `GetBy…` throws when there isn't exactly one, `QueryBy…` returns null when there's none, and `await screen.FindBy…` waits for it.
+- **Use them** with `Click`, `Type`, `Clear`, `Press`, `Select`, `Upload`, `Hover` and more.
+- **Prepare the page** by creating it first: `var screen = new TestScreen();`, then for example `Window.LocalStorage.SetItem(…)`, then `screen.Render(<App/>)`.
+- **To use a test project with an app,** reference the app's project, and add `<InternalsVisibleTo Include="MyApp.Tests" />` to that one, because components are internal unless they say `public`.
+
+Tests that render something are `.csxm` files because they contain markup, which only the CSX compiler understands. Use `.cs` for the rest, such as [a stand-in for a server](samples/Notes/Tests/FakeServer.cs). A `.cs` file can render too, by calling the method that a tag compiles to, but that gets clumsy once there are children:
+
+```csharp
+var screen = Render(<TodoApp title="Todos"/>);            // .csxm
+var screen = Render(TodoApp.Create(title: "Todos"));      // .cs
+```
+
+`dotnet test` runs both kinds. Running a test in a `.csxm` file from VS Code's Test Explorer hasn't been tried.
+
+There's no layout, and CSS files aren't loaded, so an element that only a class hides counts as visible. See [the tests of the Notes sample](samples/Notes/Tests/NotesAppTests.csxm) for more examples, and [the spec](SPEC.md#10-testing-csxtesting) for the details.
 
 ## Languages
 
@@ -70,12 +102,13 @@ npm run package
 code --install-extension csx-vscode-0.1.0.vsix
 ```
 
-## Tests
+## Tests of CSX itself
 
 ```
 dotnet test tests/Csx.Compiler.Tests
 dotnet test tests/Csx.LanguageServer.Tests
 dotnet test tests/Csx.Tests
+dotnet test tests/Csx.Testing.Tests
 ```
 
 `npm test` in `editors/vscode` tests the extension in a VS Code window of its own, which it downloads. Set `VSCODE_PATH` to use an installed one. Run `npm run server` first.
@@ -109,6 +142,7 @@ Without the templates:
 
 - An app is `<Project Sdk="Csx.Sdk/0.1.0">`, like [Shop](samples/Packages/Shop/Shop.csproj).
 - A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`, like [Acme.Ui](samples/Packages/Acme.Ui/Acme.Ui.csproj). `dotnet pack` makes a package that apps can add with `dotnet add package`.
+- A test project uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`, `Csx.Testing` and your test framework.
 
 ## What's missing
 
@@ -118,6 +152,7 @@ Without the templates:
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).
+- **Testing:** a template for a test project, elements inside `dangerouslySetInnerHTML`, and dragging. Running the tests under Node comes with the React targets.
 - **Editors:** `lorem` and shorthands such as `input:email` in Emmet abbreviations, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem

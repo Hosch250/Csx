@@ -1,0 +1,34 @@
+Node Counter(int start = 0) {
+  var (count, setCount) = UseState(start);
+  return (
+    <>
+      <p>Current count: {count}</p>
+      <button onClick={() => setCount(count + 1)}>Click me</button>
+    </>
+  );
+}
+
+public class CounterTests {
+  [Fact]
+  public void CountsClicks() {
+    var screen = Render(<Counter/>);
+    screen.GetByRole("button", name: "Click me").Click();
+    Assert.Equal("Current count: 1", screen.GetByText(t => t.StartsWith("Current")).Text);
+  }
+
+  [Fact]
+  public void KeepsStateWhenRenderedAgain() {
+    var screen = Render(<Counter start={5}/>);
+    var button = screen.GetByRole("button");
+    button.Click();
+    screen.Render(<Counter start={100}/>);
+    Assert.NotNull(screen.QueryByText("Current count: 6"));
+    Assert.Equal(button, screen.GetByRole("button"));
+  }
+
+  [Fact]
+  public void ShowsHtml() {
+    var screen = Render(<Counter/>);
+    Assert.Equal("<p>Current count: 0</p><button>Click me</button>", screen.Html);
+  }
+}

@@ -4,5 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Csx.Tests" />
+    <InternalsVisibleTo Include="Csx.Testing" />
   </ItemGroup>
 </Project>

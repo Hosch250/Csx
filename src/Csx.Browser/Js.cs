@@ -8,7 +8,7 @@ public static class Js
     /// <summary>Set by the renderer, once, before any component renders.</summary>
     public static IJsRuntime Runtime
     {
-        get => _runtime ?? throw new InvalidOperationException("Browser APIs only work in a browser, once Csx.Dom has started.");
+        get => _runtime ?? throw new InvalidOperationException("Browser APIs only work in a browser, once Csx.Dom has started, or in a test that has created a TestScreen of Csx.Testing.");
         set => _runtime = value;
     }
 

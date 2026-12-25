@@ -1,0 +1,70 @@
+using TodoSample;
+
+public class TodoAppTests {
+  private static TestScreen RenderWith(params string[] todos) {
+    var screen = Render(<TodoApp title="Todos"/>);
+    foreach (var text in todos) screen.GetByPlaceholderText("What needs to be done?").Type(text + "\n");
+    return screen;
+  }
+
+  private static string[] Shown(TestScreen screen) => screen.QueryAllByRole("listitem").Select(item => item.GetByRole("checkbox").Name).ToArray();
+
+  [Fact]
+  public void AddsTodos() {
+    var screen = RenderWith("Milk", "Bread");
+    Assert.Equal(["Milk", "Bread"], Shown(screen));
+    Assert.NotNull(screen.QueryByText("2 items left"));
+    Assert.Equal("", screen.GetByPlaceholderText("What needs to be done?").Value);
+  }
+
+  [Fact]
+  public void FiltersByState() {
+    var screen = RenderWith("Milk", "Bread");
+    screen.GetByRole("checkbox", "Milk").Click();
+    screen.GetByRole("link", "Active").Click();
+    Assert.Equal(["Bread"], Shown(screen));
+    screen.GetByRole("link", "Completed").Click();
+    Assert.Equal(["Milk"], Shown(screen));
+    Assert.Equal("page", screen.GetByRole("link", "Completed").Attribute("aria-current"));
+  }
+
+  [Fact]
+  public void EditsWithADoubleClick() {
+    var screen = RenderWith("Milk");
+    screen.GetByText("Milk").DoubleClick();
+    var editor = screen.GetByRole("textbox", "Edit");
+    editor.Clear();
+    editor.Type("Oat milk\n");
+    Assert.Equal(["Oat milk"], Shown(screen));
+  }
+
+  [Fact]
+  public void RemovesTodos() {
+    var screen = RenderWith("Milk", "Bread", "Tea");
+    screen.GetByRole("button", "Remove Bread").Click();
+    screen.GetByRole("checkbox", "Tea").Click();
+    screen.GetByRole("button", "Clear completed").Click();
+    Assert.Equal(["Milk"], Shown(screen));
+  }
+
+  [Fact]
+  public async Task ShowsTheLazyStatistics() {
+    var screen = RenderWith("Milk");
+    screen.GetByRole("link", "Statistics").Click();
+    var heading = await screen.FindByRole("heading", "Statistics");
+    Assert.Equal("h2", heading.TagName);
+    Assert.NotNull(screen.QueryByText(t => t.StartsWith("0 of 1 done")));
+    Assert.Empty(Shown(screen));
+  }
+
+  [Fact]
+  public void RemembersTodos() {
+    var screen = new TestScreen();
+    screen.Render(<TodoApp title="Todos"/>);
+    screen.GetByRole("textbox").Type("Milk\n");
+    screen.Render(null);
+    Assert.Empty(Shown(screen));
+    screen.Render(<TodoApp title="Todos"/>);
+    Assert.Equal(["Milk"], Shown(screen));
+  }
+}

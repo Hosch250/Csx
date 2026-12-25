@@ -7,5 +7,6 @@
     <ProjectReference Include="../Csx.Core/Csx.Core.csproj" />
     <InternalsVisibleTo Include="Csx.Dom" />
     <InternalsVisibleTo Include="Csx.Tests" />
+    <InternalsVisibleTo Include="Csx.Testing" />
   </ItemGroup>
 </Project>

@@ -10,6 +10,7 @@
     <ProjectReference Include="../Csx.Core/Csx.Core.csproj" />
     <ProjectReference Include="../Csx.Html/Csx.Html.csproj" />
     <InternalsVisibleTo Include="Csx.Tests" />
+    <InternalsVisibleTo Include="Csx.Testing" />
   </ItemGroup>
 
   <!-- These two manifests are for running this project itself. In an app's output they can hide the app's own: the

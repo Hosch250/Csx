@@ -1,0 +1,127 @@
+public class BrowserTests {
+  [Fact]
+  public void GoesBackAndForward() {
+    var screen = Render(<Router/>);
+    screen.GetByRole("link", "Cart").Click();
+    Assert.Equal("#cart", screen.GetByRole("status").Text);
+    screen.Act(() => Window.History.Back());
+    Assert.Equal("", screen.GetByRole("status").Text);
+    screen.Act(() => Window.History.Forward());
+    Assert.Equal("#cart", screen.GetByRole("status").Text);
+    screen.Act(() => Window.Location.Href = "/shop?q=a#top");
+    Assert.Equal("http://localhost /shop ?q=a #top", $"{Window.Location.Origin} {Window.Location.Pathname} {Window.Location.Search} {Window.Location.Hash}");
+  }
+
+  [Fact]
+  public void RunsTimersOnAnotherClock() {
+    var clock = new ManualClock();
+    var screen = new TestScreen(clock).Render(<Seconds/>);
+    clock.Tick();
+    clock.Tick();
+    Assert.Equal("2", screen.GetByRole("status").Text);
+    screen.Unmount();
+    clock.Tick();
+    Assert.Equal("", screen.Html);
+  }
+
+  [Fact]
+  public void SelectsSeveralOptions() {
+    FormData? sent = null;
+    var screen = Render(
+      <form action={(FormData data) => sent = data}>
+        <select name="days" multiple><option>Mon</option><option>Tue</option><option>Wed</option></select>
+        <input type="number" name="count" min={1} max={3}/>
+        <button>Send</button>
+      </form>);
+    screen.GetByRole("listbox").Select("Mon", "Wed");
+    Assert.Equal(["Mon", "Wed"], screen.GetByRole("listbox").SelectedValues);
+    screen.GetByRole("spinbutton").Type("7");
+    screen.GetByRole("button").Click();
+    Assert.Null(sent);
+    screen.GetByRole("spinbutton").Press("Backspace");
+    screen.GetByRole("spinbutton").Type("2");
+    screen.GetByRole("button").Click();
+    Assert.Equal(["Mon", "Wed", "2"], sent!.GetAll("days").Append(sent.Get("count")!));
+  }
+
+  [Fact]
+  public void DisablesControlsInAFieldset() {
+    var clicks = 0;
+    var screen = Render(<fieldset disabled><button onClick={() => clicks++}>A</button><p onClick={() => clicks++}>B</p></fieldset>);
+    screen.GetByText("A").Click();
+    Assert.Equal(0, clicks);
+    Assert.True(screen.GetByText("A").IsDisabled);
+    screen.GetByText("B").Click();
+    Assert.Equal(1, clicks);
+  }
+
+  [Fact]
+  public void RespectsHandlersThatStopTheBrowser() {
+    var screen = Render(<><a href="#x" onClick={e => e.PreventDefault()}>A</a><input type="checkbox" onClick={e => e.PreventDefault()}/></>);
+    screen.GetByRole("link").Click();
+    screen.GetByRole("checkbox").Click();
+    Assert.Equal("", Window.Location.Hash);
+    Assert.False(screen.GetByRole("checkbox").IsChecked);
+  }
+
+  [Fact]
+  public void KeepsTheElementsOfMovedItems() {
+    var screen = Render(<Sorted items={["c", "a", "b"]}/>);
+    var c = screen.GetByText("c");
+    screen.Render(<Sorted items={["a", "b", "c"]}/>);
+    Assert.Equal(["a", "b", "c"], screen.GetAllByRole("listitem").Select(i => i.Text));
+    Assert.Equal(c, screen.GetAllByRole("listitem")[2]);
+  }
+
+  [Fact]
+  public void StopsAnAppThatNeverStops() {
+    Assert.Throws<InvalidOperationException>(() => Render(<Endless/>));
+  }
+
+  [Fact]
+  public void EditsTheMiddleOfAText() {
+    var screen = Render(<textarea defaultValue="ac" aria-label="Text"/>);
+    var box = screen.GetByRole("textbox");
+    box.Focus();
+    screen.Act(() => box.Element.As<HtmlTextAreaElement>().SetSelectionRange(1, 1));
+    screen.Press("b");
+    screen.Press("Delete");
+    screen.Press("Enter");
+    Assert.Equal("ab\n", box.Value);
+    screen.Press("a", ctrl: true);
+    screen.Press("x");
+    Assert.Equal("<textarea aria-label=\"Text\">x</textarea>", screen.Html);
+  }
+}
+
+/// <summary>Its timers only run when the test says so.</summary>
+internal sealed class ManualClock : TimeProvider {
+  private readonly List<Action> _timers = [];
+
+  public void Tick() => _timers.ToList().ForEach(timer => timer());
+
+  public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) {
+    _timers.Add(() => callback(state));
+    return base.CreateTimer(_ => { }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+  }
+}
+
+Node Router() {
+  var (hash, setHash) = UseState(Window.Location.Hash);
+  UseEffect(() => Window.Listen("hashchange", _ => setHash(Window.Location.Hash)), []);
+  return <><a href="#cart">Cart</a><output>{hash}</output></>;
+}
+
+Node Seconds() {
+  var (count, setCount) = UseState(0);
+  UseEffect(() => Window.SetInterval(() => setCount.Update(c => c + 1), 1000), []);
+  return <output>{count}</output>;
+}
+
+Node Sorted(string[] items) => <ul>{items.Select(item => <li key={item}>{item}</li>)}</ul>;
+
+Node Endless() {
+  var (count, setCount) = UseState(0);
+  UseEffect(() => setCount(count + 1), [count]);
+  return <p>{count}</p>;
+}

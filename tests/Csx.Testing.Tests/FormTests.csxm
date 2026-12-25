@@ -1,0 +1,150 @@
+public class FormTests {
+  [Fact]
+  public void TypesIntoAControlledInput() {
+    var screen = Render(<Upper/>);
+    var box = screen.GetByRole("textbox");
+    box.Type("ab");
+    Assert.Equal("AB", box.Value);
+    box.Press("Backspace");
+    Assert.Equal("A", box.Value);
+    box.Clear();
+    Assert.Equal("", box.Value);
+  }
+
+  [Fact]
+  public void SendsTheEventsOfAKey() {
+    List<string> events = [];
+    var screen = Render(
+      <input onFocus={() => events.Add("focus")} onKeyDown={e => events.Add("down " + e.Key)} onKeyUp={e => events.Add("up " + e.Key)}
+             onChange={e => events.Add("change " + e.Target.Value)} onBlur={() => events.Add("blur")}/>);
+    var box = screen.GetByRole("textbox");
+    box.Type("a");
+    box.Press("s", ctrl: true);
+    box.Blur();
+    Assert.Equal(["focus", "down a", "change a", "up a", "down s", "up s", "blur"], events);
+    Assert.Equal("a", box.Value);
+  }
+
+  [Fact]
+  public void RespectsLimits() {
+    var screen = Render(<><input maxLength={2}/><input readOnly defaultValue="x"/><input disabled/><input onKeyDown={e => { if (e.Key == "b") e.PreventDefault(); }}/></>);
+    var boxes = screen.GetAllByRole("textbox");
+    foreach (var box in boxes) box.Type("abc");
+    Assert.Equal(["ab", "x", "", "ac"], boxes.Select(b => b.Value));
+  }
+
+  [Fact]
+  public void ChecksAndSelects() {
+    var screen = Render(<Choices/>);
+    screen.GetByRole("checkbox", "Gift").Click();
+    screen.GetByText("Gift").Click();
+    screen.GetByText("Gift").Click();
+    screen.GetByRole("radio", "Large").Click();
+    screen.GetByRole("combobox").Select("Blue");
+    Assert.Equal("True large b", screen.GetByRole("status").Text);
+    Assert.False(screen.GetByRole("radio", "Small").IsChecked);
+    Assert.Throws<InvalidOperationException>(() => screen.GetByRole("combobox").Select("Pink"));
+  }
+
+  [Fact]
+  public void KeepsAControlledCheckboxAsItIs() {
+    var screen = Render(<input type="checkbox" checked={true} onChange={() => { }}/>);
+    screen.GetByRole("checkbox").Click();
+    Assert.True(screen.GetByRole("checkbox").IsChecked);
+  }
+
+  [Fact]
+  public void SubmitsAnAction() {
+    FormData? sent = null;
+    var screen = Render(
+      <form action={(FormData data) => sent = data}>
+        <input name="name" required/>
+        <input name="photos" type="file" multiple aria-label="Photos"/>
+        <button name="kind" value="draft">Save</button>
+      </form>);
+    screen.GetByRole("button").Click();
+    Assert.Null(sent);
+    Assert.True(screen.GetByRole("textbox").HasFocus);
+    screen.GetByLabelText("Photos").Upload(TestFile.Create("a.txt", "Hello"), TestFile.Create("b.png", [1, 2], "image/png"));
+    screen.GetByRole("textbox").Type("Ada\n");
+    Assert.Equal("Ada", sent!.Get("name"));
+    Assert.Equal("draft", sent.Get("kind"));
+    Assert.Equal(["a.txt", "b.png"], sent!.GetFiles("photos").Select(f => f.Name));
+    Assert.Equal("", screen.GetByRole("textbox").Value);
+  }
+
+  [Fact]
+  public async Task ReadsUploadedFiles() {
+    var screen = Render(<Reader/>);
+    screen.GetByLabelText("File").Upload(TestFile.Create("a.txt", "Hello"));
+    Assert.Equal("a.txt: Hello", (await screen.FindByRole("status")).Text);
+  }
+
+  [Fact]
+  public void SaysWhenSubmittingWouldReload() {
+    var screen = Render(<form><button>Go</button></form>);
+    Assert.Contains("PreventDefault", Assert.Throws<InvalidOperationException>(() => screen.GetByRole("button").Click()).Message);
+  }
+
+  [Fact]
+  public void ResetsToTheDefaults() {
+    var screen = Render(<form><input defaultValue="a"/><input type="checkbox" defaultChecked/><button type="reset">Reset</button></form>);
+    screen.GetByRole("textbox").Type("b");
+    screen.GetByRole("checkbox").Click();
+    screen.GetByRole("button").Click();
+    Assert.Equal("a", screen.GetByRole("textbox").Value);
+    Assert.True(screen.GetByRole("checkbox").IsChecked);
+  }
+
+  [Fact]
+  public void MovesTheFocusWithTab() {
+    var screen = Render(<><button>A</button><button disabled>B</button><a href="#c">C</a><button tabIndex={-1}>D</button></>);
+    Assert.Null(screen.Focused);
+    screen.Press("Tab");
+    Assert.Equal("A", screen.Focused!.Text);
+    screen.Press("Tab");
+    Assert.Equal("C", screen.Focused!.Text);
+    screen.Press("Tab", shift: true);
+    Assert.True(screen.GetByText("A").HasFocus);
+  }
+
+  [Fact]
+  public void PressesButtonsWithTheKeyboard() {
+    var clicks = 0;
+    var screen = Render(<button onClick={() => clicks++}>A</button>);
+    screen.GetByRole("button").Press("Enter");
+    screen.GetByRole("button").Press(" ");
+    Assert.Equal(2, clicks);
+  }
+}
+
+Node Upper() {
+  var (text, setText) = UseState("");
+  return <input value={text} onChange={e => setText(e.Target.Value.ToUpperInvariant())}/>;
+}
+
+Node Choices() {
+  var (gift, setGift) = UseState(false);
+  var (size, setSize) = UseState("small");
+  var (color, setColor) = UseState("r");
+  return (
+    <>
+      <label><input type="checkbox" checked={gift} onChange={e => setGift(e.Target.Checked)}/> Gift</label>
+      <label><input type="radio" name="size" checked={size == "small"} onChange={() => setSize("small")}/> Small</label>
+      <label><input type="radio" name="size" checked={size == "large"} onChange={() => setSize("large")}/> Large</label>
+      <select value={color} onChange={e => setColor(e.Target.Value)}><option value="r">Red</option><option value="b">Blue</option></select>
+      <output>{gift.ToString()} {size} {color}</output>
+    </>
+  );
+}
+
+Node Reader() {
+  var (text, setText) = UseState<string?>(null);
+
+  async Task Read(ChangeEvent<HtmlInputElement> e) {
+    var file = e.Target.Files![0];
+    setText($"{file.Name}: {await file.Text()}");
+  }
+
+  return <><input type="file" aria-label="File" onChange={Read}/>{text is null ? null : <output>{text}</output>}</>;
+}

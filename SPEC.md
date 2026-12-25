@@ -994,7 +994,7 @@ Editor ──LSP──► Csx.LanguageServer
 
 ## 10. Testing (`Csx.Testing`)
 
-An in-memory host renderer with an API like React Testing Library:
+Renders components without a browser, with an API like React Testing Library:
 
 ```csharp
 var screen = Render(<Counter/>);
@@ -1002,7 +1002,17 @@ screen.GetByRole("button", name: "Click me").Click();
 Assert.Equal("Current count: 1", screen.GetByText(t => t.StartsWith("Current")).Text);
 ```
 
-Tests are `.csxm` files in any xUnit, NUnit or MSTest project that uses `Csx.Sdk`.
+Tests are `.csxm` files in any xUnit, NUnit or MSTest project that uses `Csx.Sdk` and `Csx.Testing`.
+
+- **The renderer is the real one.** `Csx.Dom` commits to a page in memory instead of a browser's, and gets its events from there. `Csx.Browser` works on the same page: storage, location, history, timers, refs.
+- **Actions do what the browser does.** `Click()` also moves the focus, checks a checkbox, follows a `#` link, or validates and submits a form. `Type()` sends each key. A handler can prevent it, as on a real page.
+- **The app only runs inside calls to the screen.** Each query and action first runs what's waiting: renders, effects, code after an `await`, due timers. The app never runs at the same time as the test, and there's no `act()` to remember. `FindBy…` and `WaitFor` wait for what takes longer.
+- **Exceptions that the app doesn't catch** are thrown from the call that ran the code.
+- **Hidden elements aren't found**, except by test id. This is stricter than React Testing Library, which only skips them by role.
+- **Each screen is a page of its own**, so tests can run in parallel. The exception is `Culture.Set`, which is for the whole process.
+- **Not simulated:** layout (every size is 0) and CSS files. HTML from `dangerouslySetInnerHTML` is kept as text, and queries don't look into it. A browser function that the page lacks throws `NotSupportedException`; `screen.Stub("navigator.share", …)` adds it.
+
+The rest of this section comes with the React (JS) target.
 
 With `CsxTarget=ReactJs`, `dotnet test` also compiles the test project to JavaScript and runs the same tests under Node, with React and jsdom. Any difference between C# and the translation then shows up as a failing test.
 
@@ -1055,6 +1065,7 @@ samples/  tests/  docs/
 | 2. Dom reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server (built) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
+| Testing (built for Dom) | `Csx.Testing`: rendering in memory, queries, user actions (10). Its Node run comes with React (JS) | the example in section 10 passes; the Todo sample has tests |
 | 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
 | Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
 | 6. Later | the optional React (WASM) target (benchmark both designs in 7.2 first), Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, Dom DevTools, more of the BCL for React (JS), translating decompiled packages | |
