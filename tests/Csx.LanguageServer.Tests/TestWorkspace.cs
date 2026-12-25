@@ -55,7 +55,7 @@ internal sealed class TestWorkspace
             marks[path] = spans;
             if (position is not null) caret = (path, position.Value);
             var id = RoslynId.CreateNewId(name.StartsWith("Lib/") ? library : app);
-            solution = Snapshot.IsCsxm(name)
+            solution = Snapshot.IsCsxm(name) || name.EndsWith(".css")
                 ? solution.AddAdditionalDocument(id, Path.GetFileName(name), SourceText.From(text), filePath: path)
                 : solution.AddDocument(id, Path.GetFileName(name), SourceText.From(text), filePath: path);
         }

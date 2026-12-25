@@ -15,6 +15,7 @@
     <Using Include="Csx.Browser" />
     <Using Include="Csx.State" Static="true" />
     <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="AssemblyName" />
     <CompilerVisibleProperty Include="ProjectDir" />
     <CompilerVisibleProperty Include="DesignTimeBuild" />
   </ItemGroup>
@@ -42,6 +43,8 @@
       <Output TaskParameter="LazyFiles" ItemName="BlazorWebAssemblyLazyLoad" />
     </FindLazyAssemblies>
   </Target>
+
+  <Import Project="Csx.Css.targets" />
 
   <Target Name="CheckCsxTarget" BeforeTargets="CoreCompile" Condition="'$(CsxTarget)' != 'Dom'">
     <Error Text="CsxTarget '$(CsxTarget)' isn't implemented yet. Use 'Dom'." />

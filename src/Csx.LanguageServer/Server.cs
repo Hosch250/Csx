@@ -1,3 +1,4 @@
+using Csx.Compiler;
 using Csx.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis.Text;
 using StreamJsonRpc;
@@ -83,7 +84,7 @@ internal sealed class Server
         {
             var path = Conversions.ToPath(change.Uri);
             if (ProjectLoader.IsBuildOutput(path)) continue;
-            var isCode = Snapshot.IsCsxm(path) || path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+            var isCode = Snapshot.IsCsxm(path) || CssFiles.IsModule(path) || path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
             if (isCode && change.Type == FileChangeType.Changed) _workspace.ReadFromDisk(path);
             else _workspace.Reload();
         }

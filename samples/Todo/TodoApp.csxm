@@ -17,7 +17,7 @@ Node TodoApp(string title) {
       <NewTodo onAdd={text => dispatch(new TodoAction.Add(text))}/>
       {page == "/stats" ? (
         <ErrorBoundary fallback={(error, retry) => <p role="alert">{error.Message} <button onClick={retry}>Try again</button></p>}>
-          <Suspense fallback={<p className="loading">Loading…</p>}>
+          <Suspense fallback={<p>Loading…</p>}>
             <TodoStats.StatsPage active={active} completed={completed}/>
           </Suspense>
         </ErrorBoundary>
@@ -39,7 +39,7 @@ Node NewTodo(Action<string> onAdd) {
   }
 
   return (
-    <input className="new" placeholder="What needs to be done?" autoFocus
+    <input className={TodoAppStyles.NewTodo} placeholder="What needs to be done?" autoFocus
            value={text} onChange={e => setText(e.Target.Value)} onKeyDown={Add}/>
   );
 }
@@ -49,22 +49,22 @@ Node TodoList(IReadOnlyList<Todo> todos, bool allDone, Action<TodoAction> dispat
     <label>
       <input type="checkbox" checked={allDone} onChange={e => dispatch(new TodoAction.MarkAll(e.Target.Checked))}/> Mark all
     </label>
-    <ul>
+    <ul className={TodoAppStyles.TodoList}>
       {todos.Select(todo => <TodoItem key={todo.Id} todo={todo} dispatch={dispatch}/>)}
     </ul>
   </main>
 );
 
 Node Footer(string page, int active, int completed, Action onClear) => (
-  <footer>
-    <span className="count">{active} {active == 1 ? "item" : "items"} left</span>
+  <footer className={TodoAppStyles.Footer}>
+    <span>{active} {active == 1 ? "item" : "items"} left</span>
     <nav>
       <PageLink to="/" isCurrent={page is "" or "/"}>All</PageLink>
       <PageLink to="/active" isCurrent={page == "/active"}>Active</PageLink>
       <PageLink to="/completed" isCurrent={page == "/completed"}>Completed</PageLink>
       <PageLink to="/stats" isCurrent={page == "/stats"} onFocus={TodoStats.StatsPage.Preload}>Statistics</PageLink>
     </nav>
-    {completed > 0 ? <button className="clear" onClick={onClear}>Clear completed</button> : null}
+    {completed > 0 ? <button onClick={onClear}>Clear completed</button> : null}
   </footer>
 );
 

@@ -20,7 +20,7 @@ internal sealed class CsxTooling : AnalyzerReference
         [new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer()];
 
     private static readonly ImmutableArray<ISourceGenerator> Generators =
-        [new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator()];
+        [new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator(), new StylesGenerator().AsSourceGenerator()];
 
     public override string? FullPath => null;
     public override object Id => nameof(CsxTooling);

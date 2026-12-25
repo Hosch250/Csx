@@ -51,8 +51,9 @@ internal static class Harness
                 specificDiagnosticOptions: [new("CS1591", ReportDiagnostic.Suppress)]));
 
         var driver = CSharpGeneratorDriver.Create(
-            [new CsxGenerator().AsSourceGenerator(), new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator()],
-            files.Where(f => f.Key.EndsWith(".csxm")).Select(f => new CsxmFile(Directory + f.Key, f.Value)),
+            [new CsxGenerator().AsSourceGenerator(), new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator(),
+                new StylesGenerator().AsSourceGenerator()],
+            files.Where(f => !f.Key.EndsWith(".cs")).Select(f => new AdditionalFile(Directory + f.Key, f.Value)),
             options, new ProjectOptions(designTime));
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);
 
@@ -74,7 +75,7 @@ internal static class Harness
         return (marked, spans);
     }
 
-    private sealed class CsxmFile(string path, string text) : AdditionalText
+    private sealed class AdditionalFile(string path, string text) : AdditionalText
     {
         public override string Path => path;
         public override SourceText GetText(CancellationToken cancellationToken = default) => SourceText.From(text);
@@ -85,6 +86,7 @@ internal static class Harness
         public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(new()
         {
             ["build_property.RootNamespace"] = "App",
+            ["build_property.AssemblyName"] = "App",
             ["build_property.ProjectDir"] = Directory,
             ["build_property.DesignTimeBuild"] = designTime ? "true" : "",
         });

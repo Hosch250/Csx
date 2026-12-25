@@ -5,7 +5,7 @@ public Node StatsPage(int active, int completed) {
   var share = total == 0 ? 0 : 100.0 * completed / total;
 
   return (
-    <section className="stats">
+    <section className={StatsPageStyles.StatsPage}>
       <h2>Statistics</h2>
       <p>{completed} of {total} done ({share.ToString("0.#")}%)</p>
       <svg viewBox="0 0 100 6" role="img" aria-label="Progress">

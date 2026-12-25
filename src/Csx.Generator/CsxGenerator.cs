@@ -45,17 +45,9 @@ public sealed class CsxGenerator : IIncrementalGenerator
     {
         var source = file.GetText(output.CancellationToken) ?? SourceText.From("");
         var result = Lowering.Lower(source.ToString(), options);
-        foreach (var error in result.Diagnostics)
-        {
-            var location = Location.Create(file.Path, error.Span, source.Lines.GetLinePositionSpan(error.Span));
-            output.ReportDiagnostic(Diagnostic.Create(Descriptor(error), location, error.Message));
-        }
-        var hintName = project.RelativePath(file.Path).Replace('/', '.');
-        output.AddSource(hintName + ".g.cs", SourceText.From(result.Code, Encoding.UTF8));
+        output.Report(result.Diagnostics, file.Path, source);
+        output.AddSource(project.HintName(file.Path), SourceText.From(result.Code, Encoding.UTF8));
     }
-
-    private static DiagnosticDescriptor Descriptor(CsxDiagnostic diagnostic) => new(
-        diagnostic.Id, "CSX", "{0}", "Csx", diagnostic.IsWarning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     private static string Text(AdditionalText file, CancellationToken cancel) => file.GetText(cancel)?.ToString() ?? "";
 }

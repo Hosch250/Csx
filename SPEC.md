@@ -497,6 +497,29 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 - **Preloading.** Each lazy component gets a generated `ReportsPage.Preload()`, which starts the download early, for example when the pointer moves over a link.
 - **Data.** Suspense for data is separate and comes later (5.9). This section is only about loading code.
 
+### 5.12 Styles: CSS files next to components
+
+**Built for Dom.** The model is CSS Modules.
+
+```css
+/* TodoItem.module.css, next to TodoItem.csxm */
+.TodoItem { display: flex; &.is-done span { text-decoration: line-through; } }
+```
+
+```csharp
+<li className={todo.IsDone ? $"{TodoItemStyles.TodoItem} {TodoItemStyles.IsDone}" : TodoItemStyles.TodoItem}>
+```
+
+- **Constants.** For each `.module.css` file, the generator writes an `internal static class` in the folder's namespace: the file's name in PascalCase plus `Styles`. Each class name is a `const string` in it, also in PascalCase. So there's no import: other folders need a `using`, and `using styles = App.Pages.HomeStyles;` gives a short name. A misspelled class is an ordinary C# error.
+- **Unique names.** Each class name in the file gets a suffix, a hash of the assembly's name and the file's path in the project (`TodoItem_ix34zm`). The constants have the same one. Element selectors, ids and the names of keyframes stay as they are, so `li { … }` still applies to the whole page.
+- **`:global(.name)`** keeps the names inside it, for classes that other code sets. Without parentheses it's error **CSX0402**.
+- Two class names that would get the same constant, such as `is-done` and `isDone`, are error **CSX0401**. So is a class with the same constant as the file's class itself.
+- **Other `.css` files** next to components are bundled unchanged, for global styles. Those in `wwwroot` aren't bundled.
+- **Every file is included**, whether or not a component uses it.
+- **The bundle.** A page loads one file, `{PackageId}.styles.css`, with a `<link>` in its `index.html`. It imports one bundle for each library, from a project or a package. Files are in alphabetical order, so a style shouldn't depend on coming after one from another file.
+- The .NET SDK does the bundling, with what it has for Blazor's CSS isolation. `Csx.Sdk` adds that to libraries, and a task in `Csx.Build` writes the renamed files in place of Blazor's scoped ones. This relies on targets inside the SDK that aren't documented (`Csx.Css.targets`).
+- The CSS of a library with `[Lazy]` components loads at startup, with the rest.
+
 ## 6. Compilation
 
 ### 6.1 Pipeline
@@ -520,6 +543,7 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 
 - **`Csx.Sdk`** is an MSBuild SDK and NuGet package. An app uses `<Project Sdk="Csx.Sdk/1.0.0">`, which builds on `Microsoft.NET.Sdk.WebAssembly` and brings in `Csx.Dom`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`. It:
   - adds `**/*.csxm` as `AdditionalFiles`;
+  - bundles the `.css` files next to components (5.12);
   - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
   - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`);
   - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
@@ -840,7 +864,7 @@ public static partial class DateFns {
   Node Page() => <Card title="Hi"><Button onClick={Save}>Save</Button></Card>;
   ```
   Lookup is ordinary C# lookup, so aliases (`using Ui = Acme.Ui;` then `<Ui.Card>`), name conflicts and ambiguities behave and are reported as they are in C#.
-- Libraries that work with every target reference only `Csx.Core` and list the targets they support in `<CsxTargets>`. The analyzers check the library against each one, so a library that lists `ReactJs` can't use C# that doesn't translate. Library-specific CSS and JavaScript ship as static web assets.
+- Libraries that work with every target reference only `Csx.Core` and list the targets they support in `<CsxTargets>`. The analyzers check the library against each one, so a library that lists `ReactJs` can't use C# that doesn't translate. CSS next to the components reaches the app's bundle by itself (5.12). Other CSS and JavaScript ship as static web assets.
 - With `ReactJs` in `CsxTargets`, the package also carries its JavaScript build and manifest (7.3.5).
 - On the WebAssembly targets, packages that aren't UI (JSON, validation, HTTP clients) just work, within the limits of WebAssembly: trimming, threads, sockets. `Csx.Sdk` passes on the trim analyzer's warnings for packages that aren't trim-safe. On `ReactJs` they need a JavaScript build, their source or a binding (7.3.5).
 - Go to definition on a package component opens the original `.csxm` file. `Csx.Sdk` embeds the library's `.csxm` files in its PDB and packs the PDB next to the DLL, so this needs no symbol server. The language server tries, in this order:
@@ -918,6 +942,7 @@ Editor ──LSP──► Csx.LanguageServer
 | CSX0001–0199 | markup syntax: unclosed tag, mismatched close tag, bad attribute |
 | CSX0200–0299 | intrinsic elements and HTML safety: unknown element or attribute, raw HTML, `javascript:` URLs |
 | CSX0300–0399 | top-level declarations: a component name that starts lowercase, a top-level function that doesn't return `Node`, a reserved prop name, name clashes |
+| CSX0400–0499 | `.module.css` files: names that clash, a bare `:global` |
 | CSX1000–1099 | rules of hooks |
 | CSX1200–1299 | keys and lists |
 | CSX1300–1399 | state and immutability |
@@ -963,7 +988,7 @@ src/
   Csx.Html/            generated intrinsic element catalog
   Csx.Compiler/        parser, lowering, source maps
   Csx.Browser/         generated browser API bindings (5.7)
-  Csx.Build/           MSBuild task that finds the lazy assemblies (5.11)
+  Csx.Build/           MSBuild tasks: find the lazy assemblies (5.11), write the CSS (5.12)
   Csx.Generator/       incremental source generator (wraps Csx.Compiler)
   Csx.Analyzers/       CSX1xxx rules and code fixes
   Csx.Dom/             reconciler and WebAssembly DOM host (+ js/host.ts)
@@ -1017,6 +1042,7 @@ samples/  tests/  docs/
 | Components as values | `X.Component`, a `Component<TProps>`; uppercase tags lower to `X.Create(…)` for both types and values; not `typeof` | 2.4 |
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
 | `[Lazy]` and `<Suspense>` for code | built for Dom; React (JS) comes with its phase | 5.11 |
+| Styles | CSS Modules: `X.module.css` becomes the class `XStyles` with constants; not Blazor's scope attributes, which can't be passed to a child component | 5.12 |
 | Tests under Node (React (JS)) | ordinary xUnit; `Csx.Testing` supplies JavaScript versions of the xUnit subset tests use | 10 |
 | A lambda as children | allowed when the `children` parameter is a delegate type; lowers to the `children:` argument | 2.3 |
 | How tags lower | a generated static `Create` method per component, so generic type arguments are inferred | 6.3 |

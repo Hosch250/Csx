@@ -5,24 +5,17 @@ namespace Csx.Compiler;
 
 /// <summary>The MSBuild properties that the lowering depends on. Csx.Sdk.targets makes them visible to the compiler.</summary>
 /// <param name="IsDesignTime">True for the builds that editors run in the background.</param>
-public sealed record ProjectSettings(string RootNamespace, string Directory, bool IsDesignTime)
+public sealed record ProjectSettings(string RootNamespace, string AssemblyName, string Directory, bool IsDesignTime)
 {
     public static ProjectSettings Read(AnalyzerConfigOptions options) => new(
-        Read(options, "RootNamespace"), Read(options, "ProjectDir"),
+        Read(options, "RootNamespace"), Read(options, "AssemblyName"), Read(options, "ProjectDir"),
         string.Equals(Read(options, "DesignTimeBuild"), "true", StringComparison.OrdinalIgnoreCase));
 
     private static string Read(AnalyzerConfigOptions options, string property) =>
         options.TryGetValue("build_property." + property, out var value) ? value : "";
 
     /// <summary>With forward slashes. A file from outside the project, such as a linked one, counts as at its root.</summary>
-    public string RelativePath(string path)
-    {
-        var directory = Directory.Replace('\\', '/').TrimEnd('/') + "/";
-        path = path.Replace('\\', '/');
-        return path.StartsWith(directory, StringComparison.OrdinalIgnoreCase)
-            ? path.Substring(directory.Length)
-            : path.Substring(path.LastIndexOf('/') + 1);
-    }
+    public string RelativePath(string path) => CssFiles.RelativePath(Directory, path);
 
     /// <summary>RootNamespace plus the folder path, as Razor does it.</summary>
     public string DefaultNamespace(string path)

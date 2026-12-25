@@ -59,7 +59,8 @@ internal sealed record Snapshot(
     {
         if (!Files.TryGetValue(path, out var file))
         {
-            var solution = Solution.GetDocumentIdsWithFilePath(path).Aggregate(Solution, (s, id) => s.WithDocumentText(id, text));
+            var solution = Solution.GetDocumentIdsWithFilePath(path).Aggregate(Solution, (s, id) =>
+                s.ContainsAdditionalDocument(id) ? s.WithAdditionalDocumentText(id, text) : s.WithDocumentText(id, text));
             return this with { Solution = solution };
         }
         var before = ProjectOf(file);

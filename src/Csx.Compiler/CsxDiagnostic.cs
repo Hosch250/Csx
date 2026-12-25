@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Csx.Compiler;
 
-/// <summary>An error or, for CSX0202, a warning in a .csxm file. The codes are listed in spec 9.5.</summary>
+/// <summary>An error or, for CSX0202, a warning in a .csxm or .module.css file. The codes are listed in spec 9.5.</summary>
 public sealed record CsxDiagnostic(string Id, string Message, TextSpan Span)
 {
     public bool IsWarning => Id == DiagnosticIds.RawHtml;
@@ -30,6 +30,9 @@ public static class DiagnosticIds
     public const string ReservedProp = "CSX0307";
     public const string NotAllowedAtTopLevel = "CSX0308";
     public const string LazyNotPublic = "CSX0312";
+
+    public const string CssNameClash = "CSX0401";
+    public const string BareCssGlobal = "CSX0402";
 
     public const string ContextWithoutDefault = "CSX1401";
 }

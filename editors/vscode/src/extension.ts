@@ -23,8 +23,8 @@ function serverOptions(context: vscode.ExtensionContext): ServerOptions {
 }
 
 function clientOptions(context: vscode.ExtensionContext): LanguageClientOptions {
-  // The server reads C# files from disk, so it needs to know when one is saved. The last pattern is for restored packages.
-  const watchers = ["**/*.{csxm,cs,csproj,props,targets}", "**/obj/project.assets.json"].map(pattern => vscode.workspace.createFileSystemWatcher(pattern));
+  // The server reads C# and CSS files from disk, so it needs to know when one is saved. The last pattern is for restored packages.
+  const watchers = ["**/*.{csxm,cs,module.css,csproj,props,targets}", "**/obj/project.assets.json"].map(pattern => vscode.workspace.createFileSystemWatcher(pattern));
   context.subscriptions.push(...watchers);
   return { documentSelector: [{ language: "csxm", scheme: "file" }], synchronize: { fileEvents: watchers } };
 }

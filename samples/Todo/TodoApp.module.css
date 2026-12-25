@@ -1,0 +1,14 @@
+.NewTodo { font: inherit; width: 100%; box-sizing: border-box; padding: .5rem; }
+
+.TodoList { list-style: none; padding: 0; }
+
+.Footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+
+  nav { display: flex; gap: .75rem; }
+  a[aria-current] { font-weight: bold; text-decoration: none; color: inherit; }
+}
