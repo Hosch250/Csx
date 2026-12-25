@@ -32,16 +32,31 @@ async function type(editor, marked, text) {
     editor.selection = new vscode.Selection(caret, caret);
     await until("the caret to move", () => editor.selection.active.isEqual(caret), 5);
   }
-  // The chat view takes the focus when VS Code starts.
-  await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
   for (const character of text) await vscode.commands.executeCommand("type", { text: character });
 }
 
-/** Takes the first suggestion, once there is one. */
-const accept = (editor, isDone) => until("the suggestion to be taken", async () => {
-  if (!isDone()) await vscode.commands.executeCommand("acceptSelectedSuggestion");
-  return isDone();
-}, 15);
+/** Asks for suggestions, and takes the first once there is one. */
+async function accept(isDone) {
+  let asked = 0;
+  await until("the suggestion to be taken", async () => {
+    if (isDone()) return true;
+    // Typing a letter only brings up suggestions while the window has the focus, and losing the focus closes them.
+    if (Date.now() - asked > 3000) {
+      await vscode.commands.executeCommand("editor.action.triggerSuggest");
+      asked = Date.now();
+    }
+    await vscode.commands.executeCommand("acceptSelectedSuggestion");
+    return isDone();
+  }, 15);
+}
+
+/** Drops every edit, so that a test that failed halfway doesn't break the next. */
+async function revertAll() {
+  for (const document of vscode.workspace.textDocuments.filter(d => d.isDirty)) {
+    await vscode.window.showTextDocument(document);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  }
+}
 
 const ask = (command, document, marked, ...more) => vscode.commands.executeCommand(command, document.uri, at(document, marked), ...more);
 const nameOf = uri => uri.path.split("/").at(-1);
@@ -125,7 +140,6 @@ const tests = {
     await vscode.workspace.applyEdit(edit);
     await vscode.commands.executeCommand("editor.action.formatDocument");
     await until("the formatted text", () => document.getText() === original, 10);
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 
   async "typing shows errors, and closes tags"() {
@@ -142,7 +156,6 @@ const tests = {
     const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length === 1 && vscode.languages.getDiagnostics(document.uri));
     assert.equal(error.code, "CS0103");
     assert.equal(document.getText(error.range), "compxleted");
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 
   async "quick fixes change the markup and the C#"() {
@@ -165,28 +178,25 @@ const tests = {
       await vscode.commands.executeCommand("workbench.action.files.revert");
       await until("the original text", () => document.getText() === original, 10);
     }
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 
   async "an Emmet abbreviation expands"() {
     const editor = await open("StatsPage.csxm");
     const { document } = editor;
     await type(editor, "|<h2>Statistics", "ul>li.x*2");
-    await accept(editor, () => /<ul>\r?\n +<li className="x"><\/li>\r?\n +<li className="x"><\/li>\r?\n *<\/ul>/.test(document.getText()));
+    await accept(() => /<ul>\r?\n +<li className="x"><\/li>\r?\n +<li className="x"><\/li>\r?\n *<\/ul>/.test(document.getText()));
     // The caret is at the first stop, and tab goes to the next.
     await type(editor, null, "a");
     await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder");
     await type(editor, null, "b");
     assert.match(document.getText(), /<li className="x">a<\/li>\s+<li className="x">b<\/li>/);
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 
   async "a type from another namespace is completed with its using directive"() {
     const editor = await open("StatsPage.csxm");
     const { document } = editor;
     await type(editor, "{completed|} of", " + StringBuilde");
-    await accept(editor, () => /^using System\.Text;\r?$/m.test(document.getText()) && document.getText().includes("{completed + StringBuilder}"));
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    await accept(() => /^using System\.Text;\r?$/m.test(document.getText()) && document.getText().includes("{completed + StringBuilder}"));
   },
 
   async "a quick fix adds a using directive"() {
@@ -198,7 +208,6 @@ const tests = {
     const fix = fixes.find(f => f.title === "using System.Text;");
     await vscode.workspace.applyEdit(fix.edit);
     await until("no errors", () => vscode.languages.getDiagnostics(document.uri).length === 0);
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 };
 
@@ -210,7 +219,7 @@ exports.run = async () => {
     if (!name.includes(process.env.CSX_TEST_FILTER ?? "")) continue;
     const start = Date.now();
     try {
-      await test();
+      try { await test(); } finally { await revertAll(); }
       report(`ok     ${name} (${Date.now() - start} ms)`);
     } catch (error) {
       failed.push(name);

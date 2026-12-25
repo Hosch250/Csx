@@ -17,6 +17,11 @@ if (status !== 0) process.exit(1);
 // Settings and extensions of its own, so that it doesn't touch the user's VS Code.
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "csx-vscode-"));
 const report = path.join(profile, "report.txt");
+// The chat view is in this side bar. It takes the focus at the start, and in a window in the background it keeps what the tests type.
+const settings = { "workbench.secondarySideBar.defaultVisibility": "hidden" };
+fs.mkdirSync(path.join(profile, "data/User"), { recursive: true });
+fs.writeFileSync(path.join(profile, "data/User/settings.json"), JSON.stringify(settings));
+
 let code = 0;
 try {
   await runTests({
