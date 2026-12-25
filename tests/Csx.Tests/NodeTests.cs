@@ -23,6 +23,30 @@ public class NodeTests
         Assert.Contains("item 1", Render(new List<Node> { "item 1", 2 }));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_null_element_or_text_is_a_null_node(bool shown)
+    {
+        Node? element = shown ? Html.p(null) : null;
+        Node? text = shown ? "text" : (string?)null;
+        Assert.All([element, text], node =>
+        {
+            Assert.Equal(shown, node != null);
+            Assert.Equal(shown, node is not null);
+            Assert.Equal(shown, node.HasValue);
+            Assert.Equal(shown ? node : "fallback", node ?? "fallback");
+        });
+    }
+
+    [Fact]
+    public void Text_and_elements_convert_to_a_node_that_is_not_null()
+    {
+        // The compiler would warn here if it thought that these could be null.
+        Node[] nodes = ["text", Html.p(null), (Node)"text", (Node)Html.p(null)];
+        Assert.All(nodes, node => Assert.NotNull(node.Value));
+    }
+
     [Fact]
     public void Lists_are_copied_when_the_element_is_created()
     {

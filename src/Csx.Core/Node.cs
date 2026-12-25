@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Csx;
 
 /// <summary>
@@ -6,4 +8,12 @@ namespace Csx;
 /// </summary>
 public union Node(
     string?, Element?, IEnumerable<Node>, IEnumerable<Node?>, IEnumerable<Element?>,
-    char, int, uint, long, ulong, float, double, decimal);
+    char, int, uint, long, ulong, float, double, decimal)
+{
+    // C#'s own conversion wraps a null in a Node. Then "badge != null" is true for a badge from "isNew ? <Star/> : null".
+    [return: NotNullIfNotNull(nameof(element))]
+    public static implicit operator Node?(Element? element) => element is null ? default(Node?) : new Node(element);
+
+    [return: NotNullIfNotNull(nameof(text))]
+    public static implicit operator Node?(string? text) => text is null ? default(Node?) : new Node(text);
+}

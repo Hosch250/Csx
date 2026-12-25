@@ -372,6 +372,7 @@ var theme = ThemeContext.Use();
   - **Why a union.** C# allows no user-defined conversion from an interface (CS0552), so an ordinary type couldn't accept `IEnumerable<Node>`. Union conversions come from the compiler and can.
   - A union is a struct, so `Node` is sealed. `Element` is one of its cases, not a subtype.
   - As a struct it isn't nullable by itself. The lowering gives a component's generated methods the return type `Node?`, so `return null;` works in a component declared as `Node`. A delegate that returns a bare `null` needs `Func<T, Node?>`.
+  - A null `Element?` or `string?` converts to a null `Node?`, through conversions of its own. The union's conversion would wrap the null in a `Node`, and then `badge != null` would be true for `badge={isNew ? <Star/> : null}`. A null list is still wrapped, because lists are interfaces, but C# warns about it (CS8604).
 - `Element`: an immutable record of `(ElementType type, object? key, object props, Ref? ref)`. `ElementType` is either an intrinsic tag (`string`) or a component type.
 - `IComponent<TProps>`: has `static abstract Node? Render(TProps props)` (C# 11). Rendering a component is a static generic call, so there is no reflection and trimming works.
 - `IDispatcher`: the hook implementation the renderer installs while it renders, like React's `ReactCurrentDispatcher`. `Csx.State.UseState` forwards to `Dispatcher.Current`.
