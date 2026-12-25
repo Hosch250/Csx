@@ -1,0 +1,209 @@
+---
+name: csx
+description: Write, change, review or test CSX components, which are React-style components in C# in .csxm files. Use for any work on .csxm files, .module.css files next to them, Csx.Testing tests, or hooks and contexts for CSX. CSX looks like React and is easily confused with Blazor or Razor, but differs from both.
+---
+
+# Writing CSX
+
+CSX is C# with JSX-like markup. Think React with hooks, not Blazor: there's no `@code`, `StateHasChanged`, `EventCallback` or `@onclick`. Everything outside the markup is ordinary C# 15 on .NET 11.
+
+This page has what differs from React. For details, read the matching section of `SPEC.md` in the [CSX repo](https://github.com/Hosch250/Csx) (search for its heading; don't read all of it), or copy from `samples/`. Parts of the spec that mention React (JS), React (WASM) or `ReactJs` describe targets that don't exist yet.
+
+## A component
+
+```csharp
+// Counter.csxm
+/// <summary>Counts clicks.</summary>
+Node Counter(string title, int start = 0, string? hint = null, Action<int>? onChange = null, Children children = default) {
+  var (count, setCount) = UseState(start);
+
+  void Add() {
+    setCount(count + 1);
+    onChange?.Invoke(count + 1);
+  }
+
+  return (
+    <section>
+      <h2>{title}</h2>
+      {hint is null ? null : <p>{hint}</p>}
+      <button onClick={Add} disabled={count >= 10}>Clicked {count} times</button>
+      {children}
+    </section>
+  );
+}
+
+Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter>;
+```
+
+- A component is a **top-level function that returns `Node`**, with an uppercase name. Its parameters are its props, in camelCase.
+- A prop is optional if it's nullable or has a default. `Children children` without `= default` is required.
+- Top-level functions that return anything else are errors. Put helpers and custom hooks in a static class, and records in the same file or a `.cs` file.
+- Components are `internal` unless marked `public`. The namespace is the project's root namespace plus the folder.
+- `Csx`, `Csx.Browser` and the hooks are global usings.
+- Classes that another source generator fills in, such as a `JsonSerializerContext` or a `[GeneratedRegex]`, go in `.cs` files, because generators don't see each other's output. Contexts (below) work in both.
+- Markup only works in `.csxm` files. In `.cs` files, such as `Program.cs`, a tag is a call: `Csx.Dom.CreateRoot("#app").Render(App.Create(title: "Todos"));`
+
+## Differences from React
+
+| React | CSX |
+|---|---|
+| `{ok && <X/>}` | `{ok ? <X/> : null}` |
+| `{flag}` renders nothing | a `bool` child is a compile error; so are `DateTime`, `Guid` and enums: use `.ToString(…)` |
+| `` `item ${id}` `` | `$"item {id}"` |
+| `style={{ color: "red" }}` | `style={new() { color = "red", marginTop = 8 }}` |
+| `items.map(i => <li key={i.id}>)` | `items.Select(i => <li key={i.Id}>…</li>)` |
+| `useEffect(f)`, `useEffect(f, [])` | `UseEffect(f, Deps.None)`, `UseEffect(f, Deps.Once)` |
+| `useRef(null)` | `UseRef<HtmlInputElement>()`, then `input.Current?.Focus()` |
+| `{...rest}` | a parameter `[Rest] Html.ButtonProps? rest`, then `<button {...rest}/>` |
+| `ref` prop | a parameter `Ref<HtmlInputElement>? @ref`; callers write `ref={r}` |
+| `React.memo(X)` | `[Memo]` on the component |
+| `React.lazy` | `[Lazy] public Node X()` in a separate project, inside `<Suspense>` |
+| `createContext`, `useContext` | a class, see below |
+| `createPortal` | `<Portal target={Document.Body}>` |
+| error boundary class | `<ErrorBoundary fallback={(error, reset) => <p>{error.Message}</p>}>` |
+| `import styles from` | generated constants, see Styles |
+
+Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong ones are compile errors. `UseTransition`, `UseDeferredValue`, `UseActionState`, `UseFormStatus`, `UseOptimistic` and `UseImperativeHandle` don't exist.
+
+## State
+
+- **Never change state in place.** Equality is C# equality, so use records and `ImmutableList<T>` or `ImmutableArray<T>`, not `List<T>` or arrays (CSX1301).
+- **The updater form** `setCount(c => c + 1)` works only on a name from `var (count, setCount) = UseState(…)` in a `.csxm` file. Everywhere else (`.cs` files, a setter that came in as a prop) write `setCount.Update(c => c + 1)`.
+- Use the updater after an `await`, in timers, and when setting twice in a row (CSX1303). It can't be `async`.
+- Give the type when the first value doesn't: `UseState<string?>(null)`, `UseState<ImmutableList<Order>>([])`.
+- `UseReducer<TState, TAction>(reduce, initial)`: records make good actions.
+
+## Effects and async
+
+```csharp
+// Order.cs
+using System.Collections.Immutable;
+using System.Text.Json.Serialization;
+
+namespace MyApp;
+
+public sealed record Order(int Id, string Name);
+
+[JsonSerializable(typeof(ImmutableList<Order>))]
+internal sealed partial class OrderJson : JsonSerializerContext;
+```
+
+```csharp
+// OrderList.csxm
+using System.Collections.Immutable;
+using System.Net.Http.Json;
+
+Node OrderList(HttpClient http, int customerId) {
+  var (orders, setOrders) = UseState<ImmutableList<Order>?>(null);
+  var (error, setError) = UseState<string?>(null);
+
+  UseEffect(async cancel => {
+    setOrders(null);
+    setError(null);
+    try {
+      setOrders(await http.GetFromJsonAsync($"api/orders/{customerId}", OrderJson.Default.ImmutableListOrder, cancel) ?? []);
+    } catch (HttpRequestException) {
+      setError("The orders couldn't be loaded.");
+    }
+  }, [http, customerId]);
+
+  if (error is not null) return <p role="alert">{error}</p>;
+  if (orders is null) return <p>Loading…</p>;
+  return <ul>{orders.Select(order => <li key={order.Id}>{order.Name}</li>)}</ul>;
+}
+```
+
+- **Load data in an async effect** and pass its token on: it's cancelled when the deps change or the component goes away. There's no Suspense for data; `<Suspense>` is only for `[Lazy]` code.
+- For JSON, use a source-generated `JsonSerializerContext` as above, because publishing trims away what reflection needs. It must be in a `.cs` file.
+- An effect with a cleanup returns an `Action`, or `null` for none. `Window.SetInterval`, `Window.SetTimeout` and `Window.Listen` return the action that stops them: `UseEffect(() => Window.SetInterval(Tick, 1000), Deps.Once)`.
+- List every captured prop and local in the deps (CSX1003). Setters and refs can be left out.
+- Hooks go at the top level of a component or another hook, before any early `return` (CSX1001, CSX1002).
+
+## Events and forms
+
+- Handlers are `() => …`, `e => …`, a method, or an `async` version of these. `e` is typed: `e.Target.Value`, `e.Target.Checked`, `e.Key`, `e.PreventDefault()`.
+- Declare handlers on your own components as `Action`, `Action<T>` or `Func<Task>`.
+- `<form action={Save}>` takes a function, with `FormData` as an optional parameter: `async Task Save(FormData data)`, `data.Get("name")`, `data.GetFile("photo")`.
+
+## Custom hooks
+
+```csharp
+// Toggles.csxm
+public static class Toggles {
+  public static (bool isOn, Action toggle) UseToggle(bool initial = false) {
+    var (isOn, setIsOn) = UseState(initial);
+    return (isOn, UseCallback(() => setIsOn.Update(on => !on), Deps.Once));
+  }
+}
+
+Node Details(string summary, Children children) {
+  var (isOpen, toggle) = Toggles.UseToggle();
+  return (
+    <div>
+      <button aria-expanded={isOpen} onClick={toggle}>{summary}</button>
+      {isOpen ? children : null}
+    </div>
+  );
+}
+```
+
+## Contexts
+
+```csharp
+// Theme.csxm
+public sealed record Theme(string Name);
+
+public sealed partial class ThemeContext : Context<Theme> {
+  public static Theme Default => new("light");
+}
+
+Node Toolbar() {
+  var theme = ThemeContext.Use();
+  return <p>The theme is {theme.Name}</p>;
+}
+
+Node ThemedPage() => <ThemeContext value={new Theme("dark")}><Toolbar/></ThemeContext>;
+```
+
+For shared state that changes, put the state in a provider component and give the context a record with the data and the functions that change it, wrapped in `UseMemo`. `samples/Notes` is a complete example, with a server.
+
+## Lists
+
+Each element in a list needs a `key` from its item, not its index. The analyzer (CSX1201) finds most missing ones. It doesn't look into a method that builds the element, as in `orders.Select(ToRow)`, so check those yourself.
+
+## Styles
+
+`Card.module.css` next to `Card.csxm` gives the constants `CardStyles.Card` and `CardStyles.IsOpen` for `.Card` and `.is-open`. There's no import. Join classes with a string: `className={isOpen ? $"{CardStyles.Card} {CardStyles.IsOpen}" : CardStyles.Card}`. `index.html` needs one `<link rel="stylesheet" href="{project name}.styles.css">`.
+
+## Markup details
+
+- After a cast, wrap markup in parentheses: `(Node)(<p/>)`.
+- A comment between tags is `{/* … */}`.
+- Lines of text are trimmed and joined as in JSX. Write `{" "}` for a space at a line's end.
+- Names that are C# keywords need no `@` in markup: `<input checked/>`, `<label htmlFor="a">`.
+
+## Check your work
+
+1. `dotnet build` reports errors at their place in the `.csxm` file. Fix warnings too: they're mostly real bugs, such as missing deps.
+2. Write tests with `Csx.Testing`, in a `.csxm` file of an xUnit project. They run the real renderer without a browser:
+
+```csharp
+// CounterTests.csxm
+public class CounterTests {
+  [Fact]
+  public void CountsClicks() {
+    var changes = new List<int>();
+    var screen = Render(<Counter title="Clicks" onChange={changes.Add}/>);
+    screen.GetByRole("button").Click();
+    Assert.Equal("Clicked 1 times", screen.GetByRole("button").Text);
+    Assert.Equal([1], changes);
+    Assert.Empty(screen.Warnings);
+  }
+}
+```
+
+- Prefer `GetByRole("button", "Save")`, `GetByLabelText` and `GetByText`. `QueryBy…` returns null when there's nothing, and `await screen.FindBy…` waits for something that comes later.
+- Actions: `Click`, `Type("Milk\n")`, `Clear`, `Press("Escape")`, `Select`, `Upload`.
+- `screen.Warnings` has the renderer's warnings, such as missing or duplicate keys. Printing `screen` shows the HTML.
+- Replace a server with an `HttpMessageHandler`, as `samples/Notes/Tests/FakeServer.cs` does.
+- Layout and CSS files aren't simulated. For those, `dotnet run` the app and look at it in a browser.
