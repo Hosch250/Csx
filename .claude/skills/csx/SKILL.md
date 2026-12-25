@@ -7,7 +7,7 @@ description: Write, change, review or test CSX components, which are React-style
 
 CSX is C# with JSX-like markup. Think React with hooks, not Blazor: there's no `@code`, `StateHasChanged`, `EventCallback` or `@onclick`. Everything outside the markup is ordinary C# 15 on .NET 11.
 
-This page has what differs from React. For details, read the matching section of `SPEC.md` in the [CSX repo](https://github.com/Hosch250/Csx) (search for its heading; don't read all of it), or copy from `samples/`. Parts of the spec that mention React (JS), React (WASM) or `ReactJs` describe targets that don't exist yet.
+This page has what differs from React. For details, read the matching section of `SPEC.md` in the [CSX repo](https://github.com/Hosch250/Csx) (search for its heading; don't read all of it), or copy from `samples/`.
 
 ## A component
 

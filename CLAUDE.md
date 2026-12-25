@@ -1,6 +1,6 @@
 # CSX
 
-React-style components in C#: a compiler for `.csxm` files, a renderer for the browser (.NET WebAssembly), and tools around them. `SPEC.md` is the design and `README.md` is for users. The spec is long, so search for the section you need. It also describes React targets that aren't built.
+React-style components in C#: a compiler for `.csxm` files, a renderer for the browser (.NET WebAssembly), and tools around them. `SPEC.md` is the design and `README.md` is for users. The spec is long, so search for the section you need.
 
 To write or change `.csxm` files, use the `csx` skill in `.claude/skills/csx`.
 

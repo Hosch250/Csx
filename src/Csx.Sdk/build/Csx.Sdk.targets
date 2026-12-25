@@ -1,7 +1,6 @@
 <Project>
   <!-- What every CSX project needs, however it gets the SDK: as Sdk="Csx.Sdk/…", as a PackageReference, or from source. -->
   <PropertyGroup>
-    <CsxTarget Condition="'$(CsxTarget)' == ''">Dom</CsxTarget>
     <!-- Whether the app has the renderer's warnings about mistakes such as missing keys. They only appear when the application
          environment is Development, the default for builds but not for publishing. -->
     <CsxDevelopmentWarnings Condition="'$(CsxDevelopmentWarnings)' == '' and '$(Configuration)' == 'Release' and '$(WasmApplicationEnvironmentName)' != 'Development'">false</CsxDevelopmentWarnings>
@@ -56,9 +55,5 @@
   <!-- For Csx.Logger, which rewords the C# compiler's errors with it (spec 9.4). Loggers can't read properties. -->
   <Target Name="TellLoggerAboutCsx" BeforeTargets="CoreCompile">
     <Message Code="CSXCOMPILER" File="$(CsxCompiler)" Importance="low" Text="The wording of errors in .csxm files" />
-  </Target>
-
-  <Target Name="CheckCsxTarget" BeforeTargets="CoreCompile" Condition="'$(CsxTarget)' != 'Dom'">
-    <Error Text="CsxTarget '$(CsxTarget)' isn't implemented yet. Use 'Dom'." />
   </Target>
 </Project>

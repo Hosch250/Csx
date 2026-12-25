@@ -7,21 +7,15 @@ Status: draft spec, v0.4 (2026-12-24)
 **Goals**
 
 1. Write UI components as C# functions with embedded markup, using the React model: function components, props, hooks, immutable element trees, keyed reconciliation, one-way data flow.
-2. Compile one source to two targets (section 7):
-   - **Dom (primary)**: a C# reconciler that runs in .NET WebAssembly and drives the browser DOM.
-   - **React (JS) (secondary)**: the C# is compiled to JavaScript, and real React renders it. Code that can't be translated fails the build.
-
-   **The React targets are a secondary goal.** Dom comes first. When the two conflict, in features, schedule or design, Dom wins. React (JS) must not hold back the language or the Dom target; it supports what it can translate, and the rest is a compile error there. Building React (JS) is a **stretch goal** for v1 (section 12).
-
-   A third target, **React (WASM)**, is optional and comes later: real React renders, and the C# component code runs in WebAssembly behind it.
-3. Component libraries ship as ordinary NuGet packages. You use one by adding a `PackageReference` and a `using`. Nothing gets registered. For React (JS), a package must also include a JavaScript build, its source, or a binding (7.3.5).
+2. Render with a C# reconciler that runs in .NET WebAssembly and drives the browser DOM (section 7).
+3. Component libraries ship as ordinary NuGet packages. You use one by adding a `PackageReference` and a `using`. Nothing gets registered.
 4. Editor support as good as plain C#: completion, hover, go to definition, find references, rename, and errors and warnings at the right spot in the `.csxm` file, in both the editor and `dotnet build`.
 
 **Non-goals**
 
 - Blazor or Razor patterns: no `@code`, no component classes holding state in fields, no `RenderTreeBuilder`, no `[Parameter]` properties, no `StateHasChanged`.
-- Server-side rendering, React Native and DevTools for the Dom target in v1. Section 12 lists them as later phases.
-- Compiling all of C# to JavaScript. React (JS) supports a defined subset (7.3.3), and anything outside it is a compile error.
+- Server-side rendering, React Native and DevTools in v1. Section 12 lists them as later phases.
+- Compiling to JavaScript, or rendering with React. The result would be a worse TSX: only part of C# and few NuGet packages would work, and TypeScript already does that job. What CSX adds is all of C# and .NET in the browser.
 
 ## 2. File format
 
@@ -50,8 +44,7 @@ A top-level function that returns anything other than `Node` is error **CSX0302*
 - **Parameters are props.** A parameter without a default value is a required prop; one with a default is optional.
 - **Default values must be C# compile-time constants**, as for any C# optional parameter. The lowering applies them **inside the component**, not at the call:
   - the generated `Props` records which props the caller left out, and `Render` fills those in from the component's own defaults;
-  - changing a default in a NuGet library therefore takes effect without consumers recompiling (C# normally copies defaults into each caller);
-  - JavaScript and TypeScript code that renders a React (JS) component gets the same defaults.
+  - changing a default in a NuGet library therefore takes effect without consumers recompiling (C# normally copies defaults into each caller).
 - **A nullable parameter is optional and defaults to `null`**, with no `= null` written. This covers `string?`, `Action?`, `int?` and unconstrained `T?`, where it means `default`. It's the counterpart of TypeScript's `subtitle?: string` and React's missing-prop `undefined`. To make a nullable prop required (the caller must pass it, even if only `null`), mark it `[RequiredProp]`. The name avoids clashing with `System.ComponentModel.DataAnnotations.RequiredAttribute`. `Csx.Sdk` turns on nullable reference types in `.csxm` files, so `string?` always means what it says.
 - Required and optional props can come in any order. Markup always passes props by name, so the lowering moves optional parameters to the end of the generated `Props` constructor, as C# requires.
 - A parameter named `children` of type `Children` takes the nested content.
@@ -137,8 +130,7 @@ Node Layout(Component<Header.Props> header, Children children) {
 - **Choosing a component at runtime:** `var Tag = isLink ? Link.Component : Button.Component;` then `<Tag href={url}>Go</Tag>`, if both take the same props type.
 - **Case decides, as in React.** A lowercase tag is always an HTML element, so `<header/>` is HTML's `<header>` even if a variable named `header` is in scope. Copy the value into a PascalCase local, as above, or call `Create` directly. A dotted tag such as `<Ui.Button>` is always a component (3.2).
 - **Equality.** Two `Component<TProps>` values are equal when they name the same component, so they work as deps and as `[Memo]` props.
-- **Not `typeof`.** A `System.Type` prop would lose props checking, need reflection, which trimming in WebAssembly breaks, and isn't fully available in React (JS). Use `X.Component`.
-- **On React (JS)**, a `Component<TProps>` value is the component's JavaScript function, so React code can pass its own components in, if their props match.
+- **Not `typeof`.** A `System.Type` prop would lose props checking and need reflection, which trimming in WebAssembly breaks. Use `X.Component`.
 
 ## 3. Markup syntax
 
@@ -362,11 +354,10 @@ var theme = ThemeContext.Use();
 - **A default is required.** `Default` is what `Use()` returns with no provider above. A context class without one is error **CSX1401**.
 - **What the generator adds:** the `value` and `children` props, the component code for the provider, and `static Theme Use()`. `Use()` is a hook (4.3), with the same rules as the others.
 - **Equality.** Consumers re-render when the provided value changes by C# equality (4.2). React compares by reference, so a provider that builds a new object on every render re-renders every consumer. Here, a new record with the same values re-renders nothing.
-- **On the React targets** each context class becomes a React context, so React code can read a CSX context and the other way round.
 
 ## 5. Runtime model
 
-### 5.1 Core types (`Csx.Core`, which doesn't depend on a target)
+### 5.1 Core types (`Csx.Core`, which doesn't know the browser)
 
 - `Node`: anything renderable. It's a C# 15 `union` of the types listed in 3.4, so building a CSX project requires the .NET 11 SDK.
   - **Why a union.** C# allows no user-defined conversion from an interface (CS0552), so an ordinary type couldn't accept `IEnumerable<Node>`. Union conversions come from the compiler and can.
@@ -435,13 +426,13 @@ return <form action={Save}><input name="name" defaultValue={name}/><button>Save<
 
 ### 5.4 Intrinsic element catalog
 
-This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly, and both targets share it. Unknown attributes on an intrinsic element are a compile error, **CSX0201**, which suggests the attribute that was probably meant (`className` for `class`). `data-*` and `aria-*` are always allowed.
+This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly. Unknown attributes on an intrinsic element are a compile error, **CSX0201**, which suggests the attribute that was probably meant (`className` for `class`). `data-*` and `aria-*` are always allowed.
 
 ### 5.5 HTML safety
 
 - **Text is always escaped.** Text children and attribute values are set as text and attributes, never parsed as HTML, so a string with `<script>` in it shows as those characters.
 - **Raw HTML** goes only through React's escape hatch, `dangerouslySetInnerHTML={new() { __html = html }}`. Each use is warning **CSX0202**, so it can be reviewed.
-- **`javascript:` URLs** in `href`, `src`, `action` and `formAction` are blocked at runtime, as React 19 does: the Dom target refuses the value and logs an error. A constant `javascript:` URL is compile error **CSX0203**.
+- **`javascript:` URLs** in `href`, `src`, `action` and `formAction` are blocked at runtime, as React 19 does: the renderer refuses the value and logs an error. A constant `javascript:` URL is compile error **CSX0203**.
 
 ### 5.6 Error boundaries
 
@@ -465,18 +456,17 @@ React only offers error boundaries as class components, and CSX has no classes, 
 
 - Typed C# bindings for the browser, generated from TypeScript's DOM type definitions (`lib.dom.d.ts`): `Window`, `Document`, `Location`, `History`, storage, the console, `Navigator`, timers, the clipboard, and observers such as `ResizeObserver` and `IntersectionObserver`.
 - C# naming: `Document.Title`, `Window.LocalStorage.GetItem("key")`.
-- **The same API on both targets.** On Dom, calls go through `[JSImport]`. On React (JS), they compile to direct JavaScript property access and calls.
+- Calls go through `[JSImport]`.
 - Element refs are typed: `UseRef<HtmlInputElement>()`, then `inputRef.Current?.Focus()`.
 - `Csx.Sdk` adds `Csx.Browser` to the global usings.
-- Anything the bindings don't cover goes through `[JsModule]` (7.5).
+- For anything the bindings don't cover, an app writes its own `[JSImport]`.
 
 ### 5.8 Culture
 
-- At startup, both targets set `CultureInfo.CurrentCulture` from the browser's `navigator.language`. An app can change it with `Csx.Culture.Set("de-DE")`, which re-renders the tree.
+- At startup, `Csx.Dom` sets `CultureInfo.CurrentCulture` from the browser's `navigator.language`. An app can change it with `Csx.Culture.Set("de-DE")`, which re-renders the tree.
 - Number formatting in text children (3.4) uses this culture.
-- On Dom, .NET downloads one file of ICU data at startup, chosen by the browser's language. `Set` with a culture outside that file succeeds, but formats like another culture. Apps that switch cultures set `BlazorWebAssemblyLoadAllGlobalizationData`, which downloads all of the data, for about 50 languages.
+- .NET downloads one file of ICU data at startup, chosen by the browser's language. `Set` with a culture outside that file succeeds, but formats like another culture. Apps that switch cultures set `BlazorWebAssemblyLoadAllGlobalizationData`, which downloads all of the data, for about 50 languages.
 - **Possible later: download a culture's data when switching to it.** A prototype worked for numbers, currencies and dates. Loading .NET's other ICU files after startup doesn't work, because each has its own `pool.res`, and ICU uses only the first. So a build step has to split the complete `icudt.dat` into a base file (`BlazorIcuDataFileName`) and one file per language, 16 KB for Polish. The host then passes a file to the runtime's `wasm_load_icu_data`, which isn't a documented API, before .NET first uses the culture.
-- **Dom and React (JS) must format the same way.** React (JS) formats through the browser's `Intl`. Dom uses .NET's hybrid globalization mode, which also formats through `Intl`, where the .NET version supports it; otherwise it loads ICU data for the culture. The cross-target tests (section 10) catch any differences between the two.
 
 ### 5.9 Async data and Suspense for data (later, not v1)
 
@@ -514,13 +504,12 @@ Modals, tooltips and dropdowns need to render into a different DOM node, such as
 - `target` is a `Csx.Browser` element (5.7).
 - The children stay in the component tree. They read contexts from their component ancestors, are caught by error boundaries above the portal, and their events bubble through the component tree, not the DOM tree, as in React.
 - When the portal unmounts, its children are removed from `target`.
-- On React (JS), it compiles to `createPortal`.
 
 ### 5.11 Lazy loading code: `[Lazy]` and `<Suspense>`
 
-**Built for Dom.**
+**Built.**
 
-Code splitting matters even more on Dom than in React: a .NET WebAssembly app downloads all its assemblies at startup unless some are loaded lazily.
+Code splitting matters even more than in React: a .NET WebAssembly app downloads all its assemblies at startup unless some are loaded lazily.
 
 ```csharp
 // In the Reports project
@@ -537,9 +526,7 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
   - The proxy's `Create` is in the app, so the component's prop types must come from assemblies that load at startup. A prop type defined in the lazy assembly itself is error **CSX0309**.
   - Using any other type from a lazy assembly in the app's code would load the assembly at startup. It's error **CSX0310**.
   - `Csx.Sdk` finds the lazy assemblies among an app's references and takes them out of the startup download. Assemblies that a lazy assembly itself references still load at startup.
-- **Loading:**
-  - On Dom, the first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time.
-  - On React (JS), each assembly is one ES module (7.3.2), so `[Lazy]` compiles to `React.lazy` with a dynamic `import()`.
+- **Loading.** The first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time.
 - **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the page stays as it was until the code arrives (empty, on the first render), and the runtime logs a warning during development (3.4).
 - **Failures.** If the code fails to load, the error goes to the nearest `ErrorBoundary` (5.6). Its `reset` tries the load again.
 - **Preloading.** Each lazy component gets a generated `ReportsPage.Preload()`, which starts the download early, for example when the pointer moves over a link.
@@ -547,7 +534,7 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 
 ### 5.12 Styles: CSS files next to components
 
-**Built for Dom.** The model is CSS Modules.
+**Built.** The model is CSS Modules.
 
 ```css
 /* TodoItem.module.css, next to TodoItem.csxm */
@@ -586,10 +573,9 @@ An optional package, released with the other CSX packages at the same version. T
                 (C# tokens from the Roslyn lexer,                       │
                  a markup parser that recovers from errors)             ▼
                                                     Roslyn compilation (with #line maps)
-                                                         │                  │
-                                                         IL           semantic tree (IOperation)
-                                                         │                  │
-                                           Dom / React (WASM)     Csx.JsCompiler ──► ES modules ──► React (JS)
+                                                         │
+                                                         ▼
+                                               IL, run by .NET WebAssembly
 ```
 
 - **The parser.** It doesn't fork Roslyn. It walks the file using Roslyn's own lexer (`SyntaxFactory.ParseToken` on each token), so string literals, raw strings, interpolated strings, comments and preprocessor lines are handled correctly. It switches to markup mode by the rules in 3.1, and back to C# for `{…}` holes by brace matching on Roslyn tokens.
@@ -604,14 +590,11 @@ An optional package, released with the other CSX packages at the same version. T
   - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
   - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`);
   - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
-  - embeds the `.csxm` files in the PDB, and packs the PDB with the library (8);
-  - sets `<CsxTarget>Dom|ReactJs|ReactWasm</CsxTarget>` for apps, or `<CsxTargets>` (a list) for libraries. This picks the runtime package and JavaScript assets, and turns on the analyzers for each target, such as CSX3xxx for `ReactJs`.
+  - embeds the `.csxm` files in the PDB, and packs the PDB with the library (8).
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:
   - `dotnet build` errors and warnings that point at the `.csxm` line and column;
   - breakpoints and stepping in `.csxm` files when debugging WebAssembly;
   - stack traces that name `.csxm` lines.
-
-  React (JS) gets the same through JavaScript source maps (7.3.2).
 
 ### 6.3 Lowering, worked example
 
@@ -712,202 +695,12 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
 | `<button` close tag | a synthesized span that maps to the open tag | rename updates both tags |
 | `setX(c => …)` on a tracked `UseState` setter (4.1) | `setX.Update(c => …)`, with `.Update` synthesized and the lambda an exact span | the lambda's parameter is typed as the state, with completion; go to definition on `setX` still lands on the deconstruction |
 
-## 7. Targets
-
-An app picks one target with `CsxTarget`. A library can build for several with `CsxTargets` (section 8).
-
-| Target | `CsxTarget` | What renders | What the C# runs as |
-|---|---|---|---|
-| Dom (primary) | `Dom` | the CSX reconciler | .NET WebAssembly |
-| React (JS) (secondary) | `ReactJs` | React | JavaScript compiled from the C# |
-| React (WASM), optional, later | `ReactWasm` | React | .NET WebAssembly |
-
-### 7.1 Dom target (`Csx.Dom`)
+## 7. The renderer (`Csx.Dom`)
 
 - A C# reconciler on the React design: a fiber tree, keyed diffing of children, hooks stored on each fiber, an update queue, and render and commit phases. v1 is synchronous with batched updates. Concurrent rendering comes later.
 - Runs on .NET `browser-wasm` and talks to the page through `System.Runtime.InteropServices.JavaScript` (`[JSImport]`/`[JSExport]`). **It doesn't use any Blazor package or Blazor's JavaScript.**
 - The commit phase writes DOM operations (create, set attribute, insert, remove, set text) into one binary buffer. A JavaScript host of about 300 lines applies the buffer in a single interop call per commit.
 - Events are delegated: one listener per event type on the root, sent to .NET by handler id, as React does.
-
-### 7.2 React (WASM) target (`Csx.React.Wasm`, plus the npm package `@csx/react-bridge`)
-
-**Optional, for later.** It's worth building only for apps that need a NuGet package with no JavaScript build (7.3.5).
-
-- Each CSX component gets a JavaScript function component stub. When React renders the stub, it calls into .NET **synchronously** through `JSExport`. The .NET runtime on the browser main thread allows that.
-- During that call, `Dispatcher.Current` is a bridge dispatcher:
-  - State values stay on the .NET side, in a table keyed by fiber. The stub gets a stable fiber id from `useRef`, frees the entry in a `useEffect` cleanup, and keeps a React `useReducer` version counter to trigger re-renders.
-  - Effects, memos and context go to the real React hooks. C# delegates are passed as handles, and a `FinalizationRegistry` on the JavaScript side releases them.
-- The element tree goes back to JavaScript as a compact description and becomes `React.createElement` calls.
-- What this gives you: React DevTools, React's concurrent features and Suspense, **npm React components used from C#** (7.5), and every NuGet package that runs in the browser.
-- What it costs: the download size of the .NET runtime, plus interop for every render.
-- How to pass the data is unknown, and both designs should be benchmarked before choosing:
-  1. **One round trip per component.** Simple, and React keeps control of each component, but each render pays for an interop call.
-  2. **Whole C# subtrees in one call.** C# renders a run of CSX components in one call and hands React the result. There are fewer calls, but React no longer sees those components on their own, which affects DevTools and Suspense boundaries.
-
-### 7.3 React (JS) target (`Csx.JsCompiler`, plus the npm package `@csx/runtime`)
-
-A secondary goal (section 1).
-
-#### 7.3.1 How it works
-
-- `Csx.JsCompiler` takes the Roslyn compilation the other targets build, after lowering, and translates its semantic tree (`IOperation` plus symbols) into JavaScript ES modules.
-- It translates **source, not IL**. Source keeps the structure that maps straight onto JavaScript: `async`, lambdas, iterators, LINQ, loops. In IL those have already been compiled into state machines and closure classes.
-- It runs as an MSBuild step after `CoreCompile`. Roslyn's errors come first, and only valid C# gets translated.
-- Precedents: Fable translates F# to JavaScript this way and is used for React apps through Feliz. Bridge.NET and its successor H5 do it for C#.
-
-#### 7.3.2 Output
-
-- **One ES module per assembly**, plus `.d.ts` typings. C# types in different files refer to each other freely. With a module per file, those cycles would break JavaScript's class initialization ("Cannot access X before initialization"). Source maps still point at each original file, and bundlers still drop unused exports.
-- Components become **plain React function components**, and the keys of their props objects are the C# parameter names. React and TypeScript code can import and render CSX components like any others, and a CSX library can be published to npm.
-- That only works for props whose types have a natural JavaScript form: `string`, `bool`, the number types except `long`, `ulong` and `decimal`, arrays, delegates, `Node`, and records made of these. A **public** component with any other prop type, such as `ImmutableArray<T>`, `decimal` or `Dictionary<,>`, gets warning **CSX3020**: JavaScript callers can't easily build that value. Components used only from C# can ignore it.
-- Elements compile to `react/jsx-runtime` calls. Hooks compile to thin `@csx/runtime` wrappers around React's hooks (7.3.4). This target has no `IDispatcher` layer.
-- Source maps go from the JavaScript straight to the `.csxm` file: the lowering's source map is composed with the translator's. Browser dev tools then set breakpoints and show stack traces in `.csxm` files.
-- `Csx.Sdk` bundles with esbuild by default. For an existing Vite React app, the `@csx/vite` plugin runs the build and serves the modules with hot reload.
-
-`Counter.csxm` from 6.3 becomes:
-
-```js
-import { jsx, jsxs } from "react/jsx-runtime";
-import { useState, text } from "@csx/runtime/react";
-
-export function Counter(props) {
-  const [count, setCount] = useState(0);
-  return jsxs("div", { children: [
-    jsx("h3", { children: "Counter" }),
-    jsxs("p", { children: ["Current count: ", text(count)] }),
-    jsx("button", { onClick: () => setCount((count + 1) | 0), children: "Click me" }),
-  ] });
-}
-Counter.displayName = "MyApp.Counter";
-```
-
-The `| 0` keeps C#'s `int` overflow behavior (7.3.3).
-
-#### 7.3.3 What compiles and what fails
-
-**Rule: every construct either translates with C# semantics, is a compile error, or is on the list of documented differences below.** Nothing translates with different behavior without saying so.
-
-Documented differences:
-
-| C# behavior | In React (JS) |
-|---|---|
-| a null dereference throws `NullReferenceException` | JavaScript throws `TypeError`, which C# code catches as `JsException`. Nullable reference types are on in CSX projects, so the compiler warns about most of these beforehand |
-| an `await` on a task that has already finished continues at once | JavaScript continues on the next microtask, which can change the order of effects within the same event |
-| static fields are initialized right before first use | they're initialized when the assembly's module loads (7.3.2) |
-
-Array and list indexing **is** bounds-checked, so out-of-range indexes throw `IndexOutOfRangeException` or `ArgumentOutOfRangeException` as in C#. JavaScript would quietly return `undefined`. The check costs some speed, and `<CsxJsBoundsChecks>false</CsxJsBoundsChecks>` turns it off for a project, which moves out-of-range reads onto the list above.
-
-These errors are **CSX3xxx**. An analyzer that is on whenever the project targets `ReactJs` reports them at the construct, so they show up as you type, not only at build time.
-
-| | Constructs |
-|---|---|
-| Supported | classes, records, structs (copied on assignment, as in C#), interfaces, generics, inheritance and `virtual`/`override`, properties, indexers, operators, extension methods, lambdas, local functions and closures, pattern matching and switch expressions, tuples and deconstruction, `async`/`await`, iterators (`yield`), exceptions with filters, `using`, nullable value types, string interpolation, `checked` arithmetic, enums and `[Flags]` |
-| Error | `dynamic`; `unsafe` and pointers; `ref struct` types such as `Span<T>` (in v1); `stackalloc`; blocking on a task (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`); threads and `Parallel`; reflection beyond `typeof`, `nameof` and `GetType()`; `System.Reflection.Emit`; P/Invoke |
-| Warning | `lock` (compiles to a plain block, since JavaScript is single-threaded); `ConfigureAwait` (ignored) |
-
-How C# semantics map to JavaScript:
-
-| C# | JavaScript |
-|---|---|
-| `int`, `short`, `byte` and the other small integers | `number`, wrapped after each operation (`\| 0`, `Math.imul`) so overflow behaves as unchecked C#. `checked` throws `OverflowException` |
-| `long`, `ulong` | `BigInt`, so values stay exact. Each use is warning **CSX3010**, because `BigInt` is slower than `number` and doesn't mix with it in JavaScript interop |
-| `float` / `double` | `number`, rounded with `Math.fround` for `float` |
-| `decimal` | a runtime decimal type |
-| `char` | `number` (a UTF-16 code unit). `string` maps directly, because both are UTF-16 |
-| integer `/` and `%` | truncating, and `DivideByZeroException` on zero |
-| generic methods | erased. A method that needs `T` at runtime (`default(T)`, `typeof(T)`, `is T`) gets a hidden type argument |
-| generic types | objects of generic classes carry their type arguments, so type tests such as `x is List<int>` behave as in C# |
-| overloads | mangled names derived from the signature, never from the overload's position, so adding an overload doesn't rename the others. `[JsName]` sets the public name |
-| interfaces | methods keyed by interface, so explicit implementations don't collide |
-| records, `Equals`, `GetHashCode`, `==` | generated methods. `EqualityComparer<T>.Default` becomes the runtime's `equals` |
-| `Task`, `Task<T>` | a Promise-backed runtime type. `async` methods become `async function`s |
-| `CancellationToken` | a runtime type backed by `AbortSignal` |
-| delegates | JavaScript functions. Multicast `+=` uses a runtime helper |
-| exceptions | runtime classes that extend `Error`. JavaScript errors are caught as `JsException` |
-
-**Base class library.** `@csx/runtime` implements a subset of the BCL, recorded in a support manifest that the analyzer checks against:
-
-- primitives and `Math`;
-- `string`, `StringBuilder`, and parsing and formatting, culture-aware through `Intl`;
-- `List`, `Dictionary`, `HashSet`, `Queue`, `Stack` and `System.Collections.Immutable`;
-- LINQ to objects;
-- `DateTime`, `DateOnly`, `TimeOnly`, `TimeSpan`, `Guid` and `Random`;
-- `Regex`, translated to JavaScript `RegExp`. A constant pattern that uses a feature `RegExp` lacks is a compile error; a pattern built at runtime throws instead;
-- `Task` combinators and `Task.Delay`;
-- `HttpClient` over `fetch` (a subset);
-- `System.Text.Json` for types the compiler can see, using metadata generated at compile time, like source-generated serialization.
-
-Calling a BCL member outside the manifest is **CSX3001**, reported at the call.
-
-#### 7.3.4 Hooks and equality
-
-React compares state and deps with `Object.is`. To keep C# equality (4.2) the same on every target, the runtime wrappers:
-
-- give React an updater for every set, and have it return `prev` itself when the result `equals` it: `setState(prev => { const next = update(prev); return equals(prev, next) ? prev : next; })`. For `.Update(f)`, `update` is `f`. For a plain value `v`, it's `_ => v`. React then skips the re-render on its own, because `Object.is` sees the same object. The comparison always uses the latest queued state, not the state from the last render;
-- keep the previous deps in a ref, compare them with `equals`, and give React a counter that changes only when the deps differ;
-- for the async `UseEffect` overload, create an `AbortController`, pass its token in, and abort it in the cleanup.
-
-#### 7.3.5 NuGet packages
-
-A referenced assembly can be used from `ReactJs` code when it has one of these:
-
-1. **A JavaScript build.** Libraries built with `Csx.Sdk` whose `CsxTargets` include `ReactJs` pack their ES modules and a manifest into the package (a `csxjs/` folder next to the DLL). The manifest lists any members the library's own build couldn't translate, with the reason.
-2. **Source.** Source-only packages (`contentFiles`) are compiled together with the app.
-3. **A binding.** `[JsModule]` declarations map C# signatures onto an npm package (7.5).
-
-Otherwise:
-
-- Using the package is **CSX3002**, reported at the first use: "Acme.Utils 1.2.0 has no JavaScript build, so `Acme.Utils.Slugify` can't be used with CsxTarget=ReactJs."
-- Calling a member the manifest lists as unsupported is **CSX3003**, with the manifest's reason.
-
-The analyzer reads the manifests, so both errors appear in the editor at the call.
-
-**Versioning.** A package's JavaScript build depends on the compiler that made it: its mangled names, its calls into `@csx/runtime`, and how its objects are laid out. Together these are the **JavaScript ABI**, which has its own version number:
-
-- the manifest records the ABI version each package was built with;
-- the ABI changes only with a major version of `Csx.Sdk`, and `@csx/runtime` supports every build made with the same major ABI;
-- a package built with a different major ABI is error **CSX3004**, which names the package and the versions involved, instead of failing in the browser.
-
-Packages without a JavaScript build could later be decompiled (ICSharpCode.Decompiler gives C# back) and translated. That's not in v1: the result is hard to debug, and its errors would point at code the user has never seen.
-
-#### 7.3.6 Entry point
-
-```csharp
-// Program.cs
-Csx.React.CreateRoot("#app").Render(App.Create());
-```
-
-compiles to `createRoot(document.querySelector("#app")).render(jsx(App, {}))`.
-
-### 7.4 Choosing a target
-
-React (WASM) is optional and comes later (7.2). It's in this table for comparison.
-
-| | Dom | React (JS) | React (WASM) |
-|---|---|---|---|
-| Download | the .NET runtime (several MB) | React, your code, and the parts of `@csx/runtime` you use | the .NET runtime and React |
-| NuGet packages | any that run in the browser | only those with a JavaScript build, source or a binding (7.3.5) | any that run in the browser |
-| C# language | all of it | the subset in 7.3.3 | all of it |
-| React DevTools, npm React components | no | yes | yes |
-| Inside an existing React app | no | yes: plain ES modules | possible, but it loads .NET |
-| Extra cost per render | none | none | an interop round trip per component |
-| Debugging `.csxm` files | .NET WebAssembly debugger | browser dev tools with source maps | .NET WebAssembly debugger |
-
-### 7.5 npm components and modules (React targets)
-
-```csharp
-[JsComponent("@mui/material", "Button")]
-partial Node MuiButton(string variant = "text", Action? onClick, Children children = default);
-
-[JsModule("date-fns")]
-public static partial class DateFns {
-  [JsName("format")] public static partial string Format(DateTime date, string pattern);
-}
-```
-
-- **React (JS)**: both become direct imports.
-- **React (WASM)**: `Csx.Sdk` adds the imports to the bridge bundle, and `[JsModule]` members lower to `[JSImport]`, with marshalling.
-- Using a `[JsComponent]` with `CsxTarget=Dom` is error **CSX2001**. `[JsModule]` works on every target.
 
 ## 8. NuGet component libraries
 
@@ -921,9 +714,8 @@ public static partial class DateFns {
   Node Page() => <Card title="Hi"><Button onClick={Save}>Save</Button></Card>;
   ```
   Lookup is ordinary C# lookup, so aliases (`using Ui = Acme.Ui;` then `<Ui.Card>`), name conflicts and ambiguities behave and are reported as they are in C#.
-- Libraries that work with every target reference only `Csx.Core` and list the targets they support in `<CsxTargets>`. The analyzers check the library against each one, so a library that lists `ReactJs` can't use C# that doesn't translate. CSS next to the components reaches the app's bundle by itself (5.12). Other CSS and JavaScript ship as static web assets.
-- With `ReactJs` in `CsxTargets`, the package also carries its JavaScript build and manifest (7.3.5).
-- On the WebAssembly targets, packages that aren't UI (JSON, validation, HTTP clients) just work, within the limits of WebAssembly: trimming, threads, sockets. `Csx.Sdk` passes on the trim analyzer's warnings for packages that aren't trim-safe. On `ReactJs` they need a JavaScript build, their source or a binding (7.3.5).
+- CSS next to the components reaches the app's bundle by itself (5.12). Other CSS and JavaScript ship as static web assets.
+- Packages that aren't UI (JSON, validation, HTTP clients) just work, within the limits of WebAssembly: trimming, threads, sockets. `Csx.Sdk` passes on the trim analyzer's warnings for packages that aren't trim-safe.
 - Go to definition on a package component opens the original `.csxm` file. `Csx.Sdk` embeds the library's `.csxm` files in its PDB and packs the PDB next to the DLL, so this needs no symbol server. The language server tries, in this order:
   1. the file itself, on the computer that built the package;
   2. the source embedded in the PDB;
@@ -969,8 +761,7 @@ Editor ──LSP──► Csx.LanguageServer
 | Diagnostics | parser errors (CSX0xxx) + mapped Roslyn errors (CSxxxx) + analyzers (CSX1xxx and up) |
 | Semantic coloring | the Roslyn classifier for C# spans, the server for markup |
 | Formatting | the server formats markup; C# goes through Roslyn's formatter, with a placeholder for each element (9.6) |
-| Target-specific errors | analyzers for the project's targets, such as CSX3xxx for `ReactJs`, as you type |
-| Debugging | `#line` maps (6.2) for the WebAssembly targets; source maps (7.3.2) for `ReactJs` |
+| Debugging | `#line` maps (6.2) |
 
 #### 9.2.1 Emmet abbreviations
 
@@ -1016,8 +807,6 @@ Editor ──LSP──► Csx.LanguageServer
 | CSX1200–1299 | keys and lists |
 | CSX1300–1399 | state and immutability |
 | CSX1400–1499 | contexts |
-| CSX2000–2099 | target compatibility |
-| CSX3000–3999 | JavaScript translation (`ReactJs`): unsupported construct, BCL member or package |
 
 ### 9.6 Formatting
 
@@ -1047,18 +836,6 @@ Tests are `.csxm` files in any xUnit, NUnit or MSTest project that uses `Csx.Sdk
 - **Each screen is a page of its own**, so tests can run in parallel. The exception is `Culture.Set`, which is for the whole process.
 - **Not simulated:** layout (every size is 0) and CSS files. HTML from `dangerouslySetInnerHTML` is kept as text, and queries don't look into it. A browser function that the page lacks throws `NotSupportedException`; `screen.Stub("navigator.share", …)` adds it.
 
-The rest of this section comes with the React (JS) target.
-
-With `CsxTarget=ReactJs`, `dotnet test` also compiles the test project to JavaScript and runs the same tests under Node, with React and jsdom. Any difference between C# and the translation then shows up as a failing test.
-
-**Tests use ordinary xUnit.** xUnit has no JavaScript build, so for the Node run `Csx.Testing` supplies its own JavaScript versions of the xUnit pieces tests use:
-
-- the attributes `[Fact]`, `[Theory]`, `[InlineData]` and `[MemberData]`;
-- `Assert`, covering equality, collections, exceptions (including async), null checks and strings;
-- `IAsyncLifetime`, and test-class constructors and `Dispose` for setup and teardown.
-
-The same tests run unchanged on .NET with real xUnit. A test that uses an xUnit feature outside this subset is error **CSX3005** in the Node run, naming the feature. NUnit and MSTest work on .NET only.
-
 ## 11. Repository layout
 
 ```
@@ -1072,17 +849,11 @@ src/
   Csx.Analyzers/       CSX1xxx rules
   Csx.CodeFixes/       fixes for them, apart because the compiler can't load Roslyn's Workspaces
   Csx.Dom/             reconciler and WebAssembly DOM host (+ js/host.ts)
-  Csx.JsCompiler/      C# to JavaScript translator, source maps, CSX3xxx analyzers
-  Csx.React/           React root and shared React interop ([JsComponent], [JsModule])
-  Csx.React.Wasm/      bridge dispatcher (+ npm/@csx/react-bridge); optional, later
   Csx.Testing/         in-memory renderer and queries
   Csx.Sdk/             MSBuild SDK: props, targets
   Csx.Logger/          MSBuild logger with the CSX wording (9.4)
   Csx.Templates/       templates for dotnet new
   Csx.LanguageServer/
-npm/
-  @csx/runtime/        BCL subset, equality, hook wrappers for React (JS)
-  @csx/vite/           Vite plugin
 tools/
   catalog/             generates Csx.Html and Csx.Browser from the TypeScript definitions
 editors/
@@ -1095,15 +866,14 @@ samples/  tests/  docs/
 
 | Phase | What it delivers | Done when |
 |---|---|---|
-| 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, Dom target with no diffing | the counter works in a browser |
+| 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, a renderer with no diffing | the counter works in a browser |
 | 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
-| 2. Dom reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
+| 2. Reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server (built) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
-| Testing (built for Dom) | `Csx.Testing`: rendering in memory, queries, user actions (10). Its Node run comes with React (JS) | the example in section 10 passes; the Todo sample has tests |
-| 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
-| Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
-| 6. Later | the optional React (WASM) target (benchmark both designs in 7.2 first), Suspense for data (5.9), `Csx.Router` (5.13), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, Dom DevTools, more of the BCL for React (JS), translating decompiled packages | |
+| Testing (built) | `Csx.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
+| Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render |
+| 5. Later | Suspense for data (5.9), `Csx.Router` (5.13), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, DevTools | |
 
 ## 13. Decisions
 
@@ -1112,10 +882,7 @@ samples/  tests/  docs/
 | File extension | `.csxm` | 2.1 |
 | Number formatting in text children | current culture; a project can switch to invariant | 3.4 |
 | Where hooks live | static methods in classes, recognized by duck typing on the `Use` prefix; no interface | 4.4 |
-| React (WASM) data passing | unknown; benchmark both designs | 7.2 |
 | Conditional rendering | the ternary; no `&&` extension | 3.4 |
-| React (WASM) | optional target for later | 7.2, 12 |
-| `long` in React (JS) | exact `BigInt`, with build warning CSX3010 | 7.3.3 |
 | Top-level functions that don't return `Node` | error CSX0302 | 2.2 |
 | State setters | a value or an updater: `Setter<T>` takes a value, `.Update(…)` takes an updater, and the lowering rewrites `setX(lambda)` on tracked `UseState` names; no async updaters; analyzer CSX1303 for stale values in three risky shapes | 4.1 |
 | Children | `Node` is a C# 15 union; a child lowers to `Html.Child(expr)`, so lists convert and ternaries can mix kinds | 3.4, 5.1 |
@@ -1124,10 +891,9 @@ samples/  tests/  docs/
 | Async data and Suspense for data | later, with concurrent rendering; a `UseTask` hook preferred over async components | 5.9 |
 | Components as values | `X.Component`, a `Component<TProps>`; uppercase tags lower to `X.Create(…)` for both types and values; not `typeof` | 2.4 |
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
-| `[Lazy]` and `<Suspense>` for code | built for Dom; React (JS) comes with its phase | 5.11 |
+| `[Lazy]` and `<Suspense>` for code | built | 5.11 |
 | Styles | CSS Modules: `X.module.css` becomes the class `XStyles` with constants; not Blazor's scope attributes, which can't be passed to a child component | 5.12 |
 | Routing | later; an optional package, `Csx.Router`, that the app template includes; not part of Core or Dom | 5.13 |
-| Tests under Node (React (JS)) | ordinary xUnit; `Csx.Testing` supplies JavaScript versions of the xUnit subset tests use | 10 |
 | A lambda as children | allowed when the `children` parameter is a delegate type; lowers to the `children:` argument | 2.3 |
 | How tags lower | a generated static `Create` method per component, so generic type arguments are inferred | 6.3 |
 | Forwarding remaining props | a typed `[Rest]` parameter; spreads follow JSX's source order | 2.3, 3.3 |
@@ -1140,19 +906,13 @@ samples/  tests/  docs/
 | Markup after `)` and in initializers | a cast needs parentheses, `(Node)(<div/>)`, and CSX0009 says so; initializers allow markup | 3.1 |
 | HTML safety | text always escaped; raw HTML warns; `javascript:` URLs blocked | 5.5 |
 | Error boundaries | built-in `ErrorBoundary`; also catches async effects | 5.6 |
-| Browser APIs | `Csx.Browser`, generated from `lib.dom.d.ts`, the same on both targets | 5.7 |
-| Culture | from `navigator.language`; Dom formats through `Intl` where .NET allows | 5.8 |
+| Browser APIs | `Csx.Browser`, generated from `lib.dom.d.ts` | 5.7 |
+| Culture | from `navigator.language` | 5.8 |
 | Duplicate diagnostics in the IDE | signatures only in design-time builds | 9.3 |
 | Refactoring started in `.cs` files | known limitation | 9.3 |
 | MSBuild logger | turned on by a `Directory.Build.rsp` from the templates | 9.4 |
-| React (JS) | stretch goal for v1 | 1, 12 |
 | Refs into components | a `Ref<T>? @ref` parameter, as in React 19 | 2.3 |
-| Priority of targets | Dom is primary; the React targets are a secondary goal | 1 |
-| Behavior that differs in React (JS) | documented list; bounds checks on by default | 7.3.3 |
-| JavaScript modules | one per assembly | 7.3.2 |
-| Package compatibility in React (JS) | versioned JavaScript ABI; mismatch is error CSX3004 | 7.3.5 |
-| Generic type tests in React (JS) | objects carry their type arguments | 7.3.3 |
-| Public props that JavaScript can't build | warning CSX3020 | 7.3.2 |
+| Rendering with React, or compiling to JavaScript | no; it would be a worse TSX | 1 |
 | Prop defaults | C# compile-time constants, applied inside the component | 2.3 |
 | What counts as a hook | `Use[A-Z]*`, static, not an extension method, in an assembly that references `Csx.Core` | 4.3 |
 | `async` effects without a token | a `Func<Task>` overload | 4.1 |

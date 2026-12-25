@@ -2,7 +2,7 @@ using Csx.Browser;
 
 namespace Csx;
 
-/// <summary>A tree of components in one place on the page: schedules rendering, commits and effects (spec 7.1).</summary>
+/// <summary>A tree of components in one place on the page: schedules rendering, commits and effects (spec 7).</summary>
 public sealed class Root
 {
     private const int MaxNestedUpdates = 50;
