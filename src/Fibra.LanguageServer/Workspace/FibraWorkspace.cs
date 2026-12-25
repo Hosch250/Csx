@@ -8,7 +8,7 @@ namespace Fibra.LanguageServer;
 /// The current state of the editor's folders: the projects on disk, plus the text of the files that are open. Changes are
 /// recorded at once and applied when someone asks for a snapshot, so fast typing doesn't pile up work.
 /// </summary>
-internal sealed class CsxWorkspace(Func<CancellationToken, Task<Solution>> load)
+internal sealed class FibraWorkspace(Func<CancellationToken, Task<Solution>> load)
 {
     private readonly object _lock = new();
     private readonly Dictionary<string, SourceText> _open = new(Snapshot.PathComparer);

@@ -11,12 +11,12 @@ namespace Fibra.LanguageServer;
 /// request keeps seeing the same code while the user types on.
 /// </summary>
 internal sealed record Snapshot(
-    Solution Solution, ImmutableDictionary<string, CsxFile> Files, ImmutableDictionary<ProjectId, CsxProject> Projects)
+    Solution Solution, ImmutableDictionary<string, CsxFile> Files, ImmutableDictionary<ProjectId, FibraProject> Projects)
 {
     public static readonly StringComparer PathComparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
     public CsxFile? FileOf(DocumentId id) => Files.Values.FirstOrDefault(file => file.Id == id);
-    public CsxProject ProjectOf(CsxFile file) => Projects[file.Id.ProjectId];
+    public FibraProject ProjectOf(CsxFile file) => Projects[file.Id.ProjectId];
     public Document DocumentOf(CsxFile file) => Solution.GetDocument(file.Id)!;
 
     /// <summary>The document as it would be with another version of the file.</summary>
@@ -24,7 +24,7 @@ internal sealed record Snapshot(
 
     public static async Task<Snapshot> CreateAsync(Solution solution, CancellationToken cancel)
     {
-        var snapshot = new Snapshot(solution, ImmutableDictionary.Create<string, CsxFile>(PathComparer), ImmutableDictionary<ProjectId, CsxProject>.Empty);
+        var snapshot = new Snapshot(solution, ImmutableDictionary.Create<string, CsxFile>(PathComparer), ImmutableDictionary<ProjectId, FibraProject>.Empty);
         // Libraries first, because the projects that use them need to know their components.
         foreach (var id in solution.GetProjectDependencyGraph().GetTopologicallySortedProjects(cancel))
             snapshot = await snapshot.AddProjectAsync(id, cancel);
@@ -33,13 +33,13 @@ internal sealed record Snapshot(
 
     private async Task<Snapshot> AddProjectAsync(ProjectId id, CancellationToken cancel)
     {
-        var project = CsxTooling.UseOwn(Solution.GetProject(id)!);
+        var project = FibraTooling.UseOwn(Solution.GetProject(id)!);
         var files = project.AdditionalDocuments.Where(d => d.FilePath is { } path && IsCsxm(path) && !Files.ContainsKey(path)).ToList();
         if (files.Count == 0) return this with { Solution = project.Solution };
 
         var lazyDocument = DocumentId.CreateNewId(id);
-        var state = new CsxProject(
-            id, ProjectSettings.Read(project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions), CsxTooling.ParseOptions(project), lazyDocument,
+        var state = new FibraProject(
+            id, ProjectSettings.Read(project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions), FibraTooling.ParseOptions(project), lazyDocument,
             ImmutableSortedDictionary<string, FileDeclarations>.Empty, await FindLibraryComponentsAsync(project, cancel));
 
         var solution = project.Solution.AddDocument(lazyDocument, "LazyAssembly.g.cs", "");
@@ -85,10 +85,10 @@ internal sealed record Snapshot(
         return snapshot;
     }
 
-    private Snapshot LowerAll(CsxProject project) =>
+    private Snapshot LowerAll(FibraProject project) =>
         Files.Values.Where(file => file.Id.ProjectId == project.Id).Aggregate(this, (snapshot, file) => snapshot.Lower(project, file));
 
-    private Snapshot Lower(CsxProject project, CsxFile file)
+    private Snapshot Lower(FibraProject project, CsxFile file)
     {
         var lowered = file.WithText(file.Text, project.OptionsFor(file.Path));
         var solution = Solution.WithDocumentText(file.Id, SourceText.From(lowered.Code.Text))

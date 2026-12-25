@@ -1,13 +1,13 @@
 ---
-name: csx
-description: Write, change, review or test CSX, the markup syntax of Fibra: React-style components in C# in .csxm files. Use for any work on .csxm files, .module.css files next to them, Fibra.Testing tests, or hooks and contexts for CSX. CSX looks like React and is easily confused with Blazor or Razor, but differs from both.
+name: fibra
+description: Write, change, review or test Fibra components, which are React-style components in C#, written in CSX markup in .csxm files. Use for any work on .csxm files, .module.css files next to them, Fibra.Testing tests, Fibra.Router pages, or hooks and contexts for Fibra. Fibra looks like React and is easily confused with Blazor or Razor, but differs from both.
 ---
 
-# Writing CSX
+# Writing Fibra components
 
-CSX is C# with JSX-like markup, and Fibra is the framework that compiles and renders it. Think React with hooks, not Blazor: there's no `@code`, `StateHasChanged`, `EventCallback` or `@onclick`. Everything outside the markup is ordinary C# 15 on .NET 11.
+Fibra is React-style components in C#. The syntax is called CSX: C# with JSX-like markup, in `.csxm` files. Think React with hooks, not Blazor: there's no `@code`, `StateHasChanged`, `EventCallback` or `@onclick`. Everything outside the markup is ordinary C# 15 on .NET 11.
 
-This page has what differs from React. For details, read the matching section of `SPEC.md` in the [Fibra repo](https://github.com/Hosch250/Csx) (search for its heading; don't read all of it), or copy from `samples/`.
+This page has what differs from React. For details, read the matching section of `SPEC.md` in the [Fibra repo](https://github.com/Hosch250/Fibra) (search for its heading; don't read all of it), or copy from `samples/`.
 
 ## A component
 
@@ -45,7 +45,7 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 
 ## Differences from React
 
-| React | CSX |
+| React | Fibra |
 |---|---|
 | `{ok && <X/>}` | `{ok ? <X/> : null}` |
 | `{flag}` renders nothing | a `bool` child is a compile error; so are `DateTime`, `Guid` and enums: use `.ToString(…)` |

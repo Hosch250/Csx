@@ -141,7 +141,7 @@ public class QuickFixTests
         var workspace = await TestWorkspace.CreateAsync(("Test.csxm", ""), ("Hooks.cs", Hooks(before)));
         var document = workspace.Snapshot.Solution.Projects.SelectMany(p => p.Documents).Single(d => d.Name == "Hooks.cs");
         var compilation = await document.Project.GetCompilationAsync();
-        var found = Assert.Single(await compilation!.WithAnalyzers(CsxTooling.Analyzers).GetAnalyzerDiagnosticsAsync());
+        var found = Assert.Single(await compilation!.WithAnalyzers(FibraTooling.Analyzers).GetAnalyzerDiagnosticsAsync());
         CodeFixProvider provider = new CodeFixProvider[] { new UseUpdaterFix(), new ImmutableStateFix() }.Single(p => p.FixableDiagnosticIds.Contains(found.Id));
 
         var actions = new List<CodeAction>();

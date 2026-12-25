@@ -47,5 +47,5 @@ internal static class HookCall
 
     public static string WithoutTrivia(SyntaxNode node) => string.Concat(node.DescendantTokens().Select(t => t.Text));
 
-    public static bool IsInCsx(ITypeSymbol? type, string name) => type is { ContainingNamespace: { Name: "Fibra", ContainingNamespace.IsGlobalNamespace: true } } && type.Name == name;
+    public static bool IsInFibra(ITypeSymbol? type, string name) => type is { ContainingNamespace: { Name: "Fibra", ContainingNamespace.IsGlobalNamespace: true } } && type.Name == name;
 }

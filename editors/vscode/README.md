@@ -1,6 +1,6 @@
 # Fibra for VS Code
 
-Support for `.csxm` files: [Fibra](https://github.com/Hosch250/Csx), React-style components in C#.
+Support for `.csxm` files: [Fibra](https://github.com/Hosch250/Fibra), React-style components in C#.
 
 - Completion of tags, props, HTML attributes and C#. It adds the using directive that a component or type needs, and there's a quick fix for one that's missing
 - Emmet abbreviations: `ul.list>li*3` expands to CSX, with constants for the classes in the component's CSS file

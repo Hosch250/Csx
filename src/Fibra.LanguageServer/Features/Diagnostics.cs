@@ -41,7 +41,7 @@ internal static class Diagnostics
         var fromCompiler = model.GetDeclarationDiagnostics(cancellationToken: cancel).Concat(model.GetMethodBodyDiagnostics(cancellationToken: cancel));
 
         var options = new CompilationWithAnalyzersOptions(document.Project.AnalyzerOptions, onAnalyzerException: null, concurrentAnalysis: true, logAnalyzerExecutionTime: false);
-        var fromAnalyzers = await model.Compilation.WithAnalyzers(CsxTooling.Analyzers, options).GetAnalyzerSemanticDiagnosticsAsync(model, null, cancel);
+        var fromAnalyzers = await model.Compilation.WithAnalyzers(FibraTooling.Analyzers, options).GetAnalyzerSemanticDiagnosticsAsync(model, null, cancel);
         return fromCompiler.Concat(fromAnalyzers).Where(d => !d.IsSuppressed && (d.Severity >= RoslynSeverity.Warning || (d.Severity == RoslynSeverity.Info && IsCsx(d.Id))));
     }
 

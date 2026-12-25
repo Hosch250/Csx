@@ -84,8 +84,8 @@ public void CountsClicks() {
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download). Run a sample, and open the address it prints:
 
 ```
-git clone https://github.com/Hosch250/Csx.git
-cd Csx
+git clone https://github.com/Hosch250/Fibra.git
+cd Fibra
 dotnet run --project samples/Counter
 ```
 
@@ -128,6 +128,6 @@ Fibra is version 0.1. It's ready to try and to build side projects with, but exp
 - [The spec](SPEC.md): how everything works, and why.
 - [Contributing](CONTRIBUTING.md): how to test and change Fibra itself.
 
-If you try it, [open an issue](https://github.com/Hosch250/Csx/issues) and say what you'd need to use it for real.
+If you try it, [open an issue](https://github.com/Hosch250/Fibra/issues) and say what you'd need to use it for real.
 
 Fibra has the [Apache 2.0 license](LICENSE).

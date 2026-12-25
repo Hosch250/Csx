@@ -43,7 +43,7 @@ public sealed class SetterAnalyzer : DiagnosticAnalyzer
     /// <summary>"setCount" for "setCount.Update(…)". By type, because the call doesn't bind when the updater is wrong.</summary>
     private static string? UpdatedSetter(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancel) =>
         call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Update", Expression: var setter }
-        && HookCall.IsInCsx(model.GetTypeInfo(setter, cancel).Type, "Setter") ? setter.ToString() : null;
+        && HookCall.IsInFibra(model.GetTypeInfo(setter, cancel).Type, "Setter") ? setter.ToString() : null;
 
     private static string? WhyStale(StateSet set, SemanticModel model, CancellationToken cancel)
     {

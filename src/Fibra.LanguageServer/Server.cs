@@ -11,7 +11,7 @@ internal sealed class Server
     private static readonly TimeSpan DiagnosticsDelay = TimeSpan.FromMilliseconds(250);
 
     private readonly JsonRpc _rpc;
-    private readonly CsxWorkspace _workspace;
+    private readonly FibraWorkspace _workspace;
     private readonly CSharpCompletion _csharpCompletion = new();
     private IReadOnlyList<string> _folders = [];
     private CancellationTokenSource _diagnosing = new();

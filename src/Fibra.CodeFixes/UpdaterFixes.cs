@@ -40,5 +40,5 @@ public sealed class CallUpdateFix : TextFixProvider
     /// <summary>What's called, when the node is in a lambda that is passed to a Setter.</summary>
     public static ExpressionSyntax? SetterCalledWith(SyntaxNode node, SemanticModel model, CancellationToken cancel) =>
         node.FirstAncestorOrSelf<AnonymousFunctionExpressionSyntax>()?.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Arguments.Count: 1, Parent: InvocationExpressionSyntax call } }
-        && HookCall.IsInCsx(model.GetTypeInfo(call.Expression, cancel).Type, "Setter") ? call.Expression : null;
+        && HookCall.IsInFibra(model.GetTypeInfo(call.Expression, cancel).Type, "Setter") ? call.Expression : null;
 }

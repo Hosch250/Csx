@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.MSBuild;
 
 namespace Fibra.LanguageServer;
 
-/// <summary>Opens the CSX projects below the editor's folders, along with the projects they refer to.</summary>
+/// <summary>Opens the Fibra projects below the editor's folders, along with the projects they refer to.</summary>
 internal sealed class ProjectLoader(Action<string> log)
 {
     private static readonly string[] SkippedFolders = ["bin", "obj", "node_modules"];

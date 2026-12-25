@@ -28,7 +28,7 @@ internal static class BuildView
         return (file, solution.GetDocument(file.Id)!);
     }
 
-    private static async Task<NameClashes> FindClashesAsync(Snapshot snapshot, CsxProject project, CancellationToken cancel)
+    private static async Task<NameClashes> FindClashesAsync(Snapshot snapshot, FibraProject project, CancellationToken cancel)
     {
         var types = project.Declarations.Values.SelectMany(d => d.Types).ToList();
         var components = types.Where(t => t.Kind == DeclaredType.Component).Select(t => t.Name).ToHashSet();
