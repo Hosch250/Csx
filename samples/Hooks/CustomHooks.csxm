@@ -1,0 +1,26 @@
+/// <summary>Hooks made of other hooks. A hook is a static method whose name starts with "Use".</summary>
+public static class CustomHooks {
+  public static (bool isOn, Action toggle) UseToggle() {
+    var (isOn, setIsOn) = UseState(false);
+    return (isOn, UseCallback(() => setIsOn(on => !on), Deps.Once));
+  }
+
+  /// <summary>State that's kept in the browser's local storage.</summary>
+  public static (string value, Setter<string> set) UseStored(string key) {
+    var (value, setValue) = UseState(() => Window.LocalStorage.GetItem(key) ?? "");
+    UseEffect(() => Window.LocalStorage.SetItem(key, value), [key, value]);
+    return (value, setValue);
+  }
+}
+
+Node CustomHookDemo() {
+  var (isOn, toggle) = CustomHooks.UseToggle();
+  var (note, setNote) = CustomHooks.UseStored("csx-hooks-note");
+
+  return (
+    <Demo hook="Custom hooks" about="Hooks of your own share logic between components. The note is still here after a reload.">
+      <button aria-pressed={isOn} onClick={toggle}>{isOn ? "On" : "Off"}</button>
+      <input aria-label="Note" placeholder="Note" value={note} onChange={e => setNote(e.Target.Value)}/>
+    </Demo>
+  );
+}

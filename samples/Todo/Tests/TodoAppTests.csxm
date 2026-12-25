@@ -2,7 +2,7 @@ using TodoSample;
 
 public class TodoAppTests {
   private static TestScreen RenderWith(params string[] todos) {
-    var screen = Render(<TodoApp title="Todos"/>);
+    var screen = Render(<TodoApp/>);
     foreach (var text in todos) screen.GetByPlaceholderText("What needs to be done?").Type(text + "\n");
     return screen;
   }
@@ -21,11 +21,11 @@ public class TodoAppTests {
   public void FiltersByState() {
     var screen = RenderWith("Milk", "Bread");
     screen.GetByRole("checkbox", "Milk").Click();
-    screen.GetByRole("link", "Active").Click();
+    screen.GetByRole("button", "Active").Click();
     Assert.Equal(["Bread"], Shown(screen));
-    screen.GetByRole("link", "Completed").Click();
+    screen.GetByRole("button", "Completed").Click();
     Assert.Equal(["Milk"], Shown(screen));
-    Assert.Equal("page", screen.GetByRole("link", "Completed").Attribute("aria-current"));
+    Assert.Equal("true", screen.GetByRole("button", "Completed").Attribute("aria-pressed"));
   }
 
   [Fact]
@@ -48,23 +48,13 @@ public class TodoAppTests {
   }
 
   [Fact]
-  public async Task ShowsTheLazyStatistics() {
-    var screen = RenderWith("Milk");
-    screen.GetByRole("link", "Statistics").Click();
-    var heading = await screen.FindByRole("heading", "Statistics");
-    Assert.Equal("h2", heading.TagName);
-    Assert.NotNull(screen.QueryByText(t => t.StartsWith("0 of 1 done")));
-    Assert.Empty(Shown(screen));
-  }
-
-  [Fact]
   public void RemembersTodos() {
     var screen = new TestScreen();
-    screen.Render(<TodoApp title="Todos"/>);
+    screen.Render(<TodoApp/>);
     screen.GetByRole("textbox").Type("Milk\n");
     screen.Render(null);
     Assert.Empty(Shown(screen));
-    screen.Render(<TodoApp title="Todos"/>);
+    screen.Render(<TodoApp/>);
     Assert.Equal(["Milk"], Shown(screen));
   }
 }

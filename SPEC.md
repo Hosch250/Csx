@@ -930,7 +930,7 @@ samples/  tests/  docs/
 | Concurrent rendering (built) | `UseTransition`, `UseDeferredValue`, interruptible rendering (4.6, 7) | randomly interrupted transitions end up like updates that were never interrupted |
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | Testing (built) | `Csx.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
-| Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render |
+| Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy component in `samples/Lazy` loads its assembly on first render |
 | 5. Later | Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), server-side rendering, DevTools | |
 
 ## 13. Decisions

@@ -3,7 +3,7 @@
 /// <param name="children">The content.</param>
 /// <param name="rest">Goes to the section element.</param>
 public Node Card(string title, Children children, [Rest] Html.HtmlProps? rest) => (
-  <section {...rest} className="acme-card">
+  <section {...rest} className={CardStyles.Card}>
     <h2>{title}</h2>
     {children}
   </section>

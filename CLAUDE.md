@@ -38,7 +38,7 @@ dotnet test tests/Csx.LanguageServer.Tests   # editor features and code fixes
 dotnet test tests/Csx.Tests                  # renderer, hooks, build targets
 dotnet test tests/Csx.Testing.Tests          # the test library
 dotnet test tests/Csx.Router.Tests           # the router
-dotnet test samples/TodoTests
+dotnet test samples/Todo/Tests
 dotnet test samples/Notes/Tests
 ```
 

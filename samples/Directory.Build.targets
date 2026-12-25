@@ -1,3 +1,4 @@
 <Project>
-  <Import Project="../src/Csx.Sdk/FromSource.targets" />
+  <!-- Servers, and the types that they share with their apps, are ordinary .NET projects. -->
+  <Import Project="../src/Csx.Sdk/FromSource.targets" Condition="'$(UsingMicrosoftNETSdkWeb)' != 'true' and !$(MSBuildProjectName.EndsWith('Shared'))" />
 </Project>

@@ -1,6 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Only for wwwroot: it's served to apps as _content/Acme.Ui/. -->
-  <Sdk Name="Microsoft.NET.Sdk.StaticWebAssets" />
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>

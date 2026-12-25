@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <ItemGroup>
-    <ProjectReference Include="../TodoStats/TodoStats.csproj" />
     <!-- Components are internal unless they say otherwise. -->
     <InternalsVisibleTo Include="TodoTests" />
   </ItemGroup>

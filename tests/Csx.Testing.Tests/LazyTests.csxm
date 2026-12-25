@@ -1,0 +1,8 @@
+public class LazyTests {
+  [Fact]
+  public async Task LoadsALazyComponent() {
+    var screen = Render(<Suspense fallback={<p>Loading…</p>}><LazyHelp.HelpText/></Suspense>);
+    await screen.FindByText(t => t.StartsWith("The code for this text"));
+    Assert.Null(screen.QueryByText("Loading…"));
+  }
+}

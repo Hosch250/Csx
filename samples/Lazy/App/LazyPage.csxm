@@ -1,4 +1,4 @@
-/// <summary>Neither library below is downloaded when the page opens. Watch the network tab for LazyCharts and LazyNotes.</summary>
+/// <summary>Neither library is downloaded with the page. Watch the browser's network tab for LazyCharts and LazyHelp.</summary>
 Node LazyPage() => (
   <>
     <h1>Lazy loading</h1>
@@ -7,56 +7,36 @@ Node LazyPage() => (
   </>
 );
 
-/// <summary>Loads when it's first shown, with a fallback in the meantime.</summary>
+/// <summary>Loads when it's first shown.</summary>
 Node OnDemand() {
   var (isOpen, setIsOpen) = UseState(false);
 
   return (
-    <section id="on-demand">
+    <section>
       <h2>On demand</h2>
-      <p>The chart's code is downloaded when you first show it. Go offline before that to see the error, then online again to retry.</p>
-      <button onClick={() => setIsOpen(open => !open)}>{isOpen ? "Hide" : "Show"} the chart</button>
-      {isOpen ? (
-        <Loading>
-          <LazyCharts.BarChart title="Coffee per day" bars={[("Mon", 3), ("Tue", 2), ("Wed", 5), ("Thu", 4), ("Fri", 1)]}/>
-        </Loading>
-      ) : null}
+      <button onClick={() => setIsOpen(!isOpen)}>{isOpen ? "Hide" : "Show"} the chart</button>
+      {isOpen ? <Loading><LazyCharts.BarChart title="Coffee per day" bars={[("Mon", 3), ("Tue", 2), ("Wed", 5)]}/></Loading> : null}
     </section>
   );
 }
 
-/// <summary>Starts the download when the user is about to click, so that the fallback hardly ever shows.</summary>
+/// <summary>Loads when the pointer or the focus reaches the button, so that the fallback hardly ever shows.</summary>
 Node Preloaded() {
   var (isOpen, setIsOpen) = UseState(false);
 
   return (
-    <section id="preloaded">
+    <section>
       <h2>Preloaded</h2>
-      <p>The notes start to download when the pointer or the focus reaches the button.</p>
-      <button onPointerEnter={() => Preload.Start(LazyNotes.NoteList.Preload)} onFocus={() => Preload.Start(LazyNotes.NoteList.Preload)}
-              onClick={() => setIsOpen(open => !open)}>{isOpen ? "Hide" : "Show"} the notes</button>
-      {isOpen ? (
-        <Loading>
-          <LazyNotes.NoteList first="Written before the code for it was here."/>
-        </Loading>
-      ) : null}
+      <button onPointerEnter={LazyHelp.HelpText.Preload} onFocus={LazyHelp.HelpText.Preload}
+              onClick={() => setIsOpen(!isOpen)}>{isOpen ? "Hide" : "Show"} the help</button>
+      {isOpen ? <Loading><LazyHelp.HelpText/></Loading> : null}
     </section>
   );
 }
 
-/// <summary>What to show while code is on its way, and when it doesn't arrive.</summary>
+/// <summary>What to show while code is on its way, and when it doesn't arrive. Go offline to see the error.</summary>
 Node Loading(Children children) => (
   <ErrorBoundary fallback={(_, retry) => <p role="alert">This part couldn't be loaded. <button onClick={retry}>Try again</button></p>}>
-    <Suspense fallback={<p className="loading">Loading…</p>}>{children}</Suspense>
+    <Suspense fallback={<p>Loading…</p>}>{children}</Suspense>
   </ErrorBoundary>
 );
-
-public static class Preload {
-  /// <summary>If it fails, nothing is lost: showing the component tries again, and reports the error.</summary>
-  public static async Task Start(Func<Task> load) {
-    try {
-      await load();
-    } catch (Exception) {
-    }
-  }
-}

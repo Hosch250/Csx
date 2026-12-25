@@ -11,9 +11,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Todo/TodoSample.csproj" />
-    <ProjectReference Include="../../src/Csx.Testing/Csx.Testing.csproj" />
+    <ProjectReference Include="../App/TodoSample.csproj" />
+    <ProjectReference Include="../../../src/Csx.Testing/Csx.Testing.csproj" />
   </ItemGroup>
   <!-- What the package of Csx.Testing adds to a project. -->
-  <Import Project="../../src/Csx.Testing/build/Csx.Testing.props" />
+  <Import Project="../../../src/Csx.Testing/build/Csx.Testing.props" />
 </Project>

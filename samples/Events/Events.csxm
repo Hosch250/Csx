@@ -1,31 +1,28 @@
-using static Csx.State;
-
-// One handler of each shape (spec 5.3).
+/// <summary>A handler can be a lambda or a method, take the event or not, and be async.</summary>
 Node Events() {
-  var (last, setLast) = UseState("nothing yet");
+  var (last, setLast) = UseState("none yet");
 
-  void Report(KeyboardEvent e) => setLast($"released {e.Key}");
+  void ShowKey(KeyboardEvent e) => setLast($"pressed {e.Key}");
+
+  async Task Wait() {
+    setLast("waiting…");
+    await Task.Delay(500);
+    setLast("done waiting");
+  }
+
+  void Stop(MouseEvent e) {
+    e.PreventDefault();
+    setLast("stopped a link");
+  }
 
   return (
-    <div>
-      <p id="last">Last event: {last}</p>
-      <button id="plain" onClick={() => setLast("clicked")}>No event</button>
-      <button id="event" onClick={e => setLast($"clicked with shift: {e.ShiftKey}, inside the page: {e.ClientX > 0}")}>With the event</button>
-      <button id="async" onClick={async () => {
-        setLast("waiting");
-        await Task.Delay(500);
-        setLast("done waiting");
-      }}>Async</button>
-      <button id="fail" onClick={async e => {
-        await Task.Yield();
-        throw new InvalidOperationException($"button {e.Button} failed");
-      }}>Async, fails</button>
-      <button id="double" onDoubleClick={() => setLast("double-clicked")}>Double-click</button>
-      <button id="key" onKeyDown={e => setLast($"pressed {e.Key}")}>Press a key</button>
-      <button id="group" onKeyUp={Report}>Release a key</button>
-      <ErrorBoundary fallback={(error, retry) => <p id="error">{error.Message} <button onClick={retry}>Try again</button></p>}>
-        <ProfileForm/>
-      </ErrorBoundary>
-    </div>
+    <>
+      <p>Last event: <output>{last}</output></p>
+      <button onClick={() => setLast("clicked")}>Without the event</button>
+      <button onClick={e => setLast(e.ShiftKey ? "clicked with Shift" : "clicked without Shift")}>With the event</button>
+      <button onClick={Wait}>Async</button>
+      <input aria-label="Press a key" placeholder="Press a key" onKeyDown={ShowKey}/>
+      <a href="https://example.com" onClick={Stop}>A link that goes nowhere</a>
+    </>
   );
 }

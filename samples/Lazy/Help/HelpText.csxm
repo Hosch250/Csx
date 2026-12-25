@@ -1,0 +1,2 @@
+[Lazy]
+public Node HelpText() => <p>The code for this text was downloaded before you clicked.</p>;

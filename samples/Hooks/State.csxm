@@ -20,34 +20,31 @@ Node StateDemo() {
   );
 }
 
-/// <summary>What's drawn now, and what undo and redo go to.</summary>
-public sealed record Drawing(ImmutableStack<string> Done, ImmutableStack<string> Undone) {
-  public static readonly Drawing Empty = new([], []);
+public abstract record DrawingAction {
+  public sealed record Draw(string Shape) : DrawingAction;
+  public sealed record Undo : DrawingAction;
+  public sealed record Clear : DrawingAction;
+}
 
-  public static Drawing Reduce(Drawing drawing, DrawingAction action) => action switch {
-    DrawingAction.Add add => new(drawing.Done.Push(add.Shape), []),
-    DrawingAction.Undo when !drawing.Done.IsEmpty => new(drawing.Done.Pop(out var last), drawing.Undone.Push(last)),
-    DrawingAction.Redo when !drawing.Undone.IsEmpty => new(drawing.Done.Push(drawing.Undone.Peek()), drawing.Undone.Pop()),
-    _ => drawing,
+public static class Drawing {
+  public static ImmutableList<string> Reduce(ImmutableList<string> shapes, DrawingAction action) => action switch {
+    DrawingAction.Draw draw => shapes.Add(draw.Shape),
+    DrawingAction.Undo => shapes.RemoveAt(shapes.Count - 1),
+    DrawingAction.Clear => [],
+    _ => shapes,
   };
 }
 
-public abstract record DrawingAction {
-  public sealed record Add(string Shape) : DrawingAction;
-  public sealed record Undo : DrawingAction;
-  public sealed record Redo : DrawingAction;
-}
-
 Node ReducerDemo() {
-  var (drawing, dispatch) = UseReducer<Drawing, DrawingAction>(Drawing.Reduce, Drawing.Empty);
+  var (shapes, dispatch) = UseReducer<ImmutableList<string>, DrawingAction>(Drawing.Reduce, []);
 
   return (
     <Demo hook="UseReducer" about="State that changes in several ways, with all of them in one function.">
-      <button onClick={() => dispatch(new DrawingAction.Add("●"))}>Circle</button>
-      <button onClick={() => dispatch(new DrawingAction.Add("■"))}>Square</button>
-      <button disabled={drawing.Done.IsEmpty} onClick={() => dispatch(new DrawingAction.Undo())}>Undo</button>
-      <button disabled={drawing.Undone.IsEmpty} onClick={() => dispatch(new DrawingAction.Redo())}>Redo</button>
-      <output>{string.Concat(drawing.Done.Reverse())}</output>
+      <button onClick={() => dispatch(new DrawingAction.Draw("●"))}>Circle</button>
+      <button onClick={() => dispatch(new DrawingAction.Draw("■"))}>Square</button>
+      <button disabled={shapes.IsEmpty} onClick={() => dispatch(new DrawingAction.Undo())}>Undo</button>
+      <button disabled={shapes.IsEmpty} onClick={() => dispatch(new DrawingAction.Clear())}>Clear</button>
+      <output>{string.Concat(shapes)}</output>
     </Demo>
   );
 }

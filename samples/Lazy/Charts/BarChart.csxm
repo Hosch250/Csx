@@ -1,22 +1,13 @@
 /// <summary>The prop types come from .NET, because types from this library aren't there before it's loaded.</summary>
 [Lazy]
-public Node BarChart(string title, IReadOnlyList<(string Label, double Value)> bars) {
-  var highest = bars.Max(b => b.Value);
-
-  return (
-    <figure>
-      <figcaption>{title}</figcaption>
-      <svg viewBox={$"0 0 {bars.Count * 40} 100"} role="img" aria-label={string.Join(", ", bars.Select(b => $"{b.Label} {b.Value}"))}>
-        {bars.Select((bar, i) => <Bar key={bar.Label} label={bar.Label} left={i * 40} height={80 * bar.Value / highest}/>)}
-      </svg>
-    </figure>
-  );
-}
+public Node BarChart(string title, IReadOnlyList<(string Label, int Value)> bars) => (
+  <figure>
+    <figcaption>{title}</figcaption>
+    {bars.Select(bar => <Bar key={bar.Label} label={bar.Label} value={bar.Value}/>)}
+  </figure>
+);
 
 /// <summary>Only the components that apps use need [Lazy].</summary>
-Node Bar(string label, double left, double height) => (
-  <g>
-    <rect x={left + 4} y={84 - height} width={32} height={height} fill="#2e7d32"/>
-    <text x={left + 20} y={97} fontSize={11} textAnchor="middle" fill="currentColor">{label}</text>
-  </g>
+Node Bar(string label, int value) => (
+  <div className={BarChartStyles.Bar} style={new() { width = value * 40 }}>{label} {value}</div>
 );

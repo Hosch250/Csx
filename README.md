@@ -89,7 +89,7 @@ cd Csx
 dotnet run --project samples/Counter
 ```
 
-[The other samples](docs/guide.md#samples) include TodoMVC, an app with several pages, and a guestbook with an ASP.NET Core server.
+[The other samples](docs/guide.md#samples) each teach one thing, such as forms, pages and links, lazy loading, or an ASP.NET Core server.
 
 ### Start your own app
 

@@ -1,0 +1,14 @@
+Node ExternalStoreDemo() {
+  var width = UseSyncExternalStore(WindowSize.Subscribe, () => Window.InnerWidth);
+
+  return (
+    <Demo hook="UseSyncExternalStore" about="Follows a value that lives somewhere else. Resize the window.">
+      <output>{width} pixels wide</output>
+    </Demo>
+  );
+}
+
+public static class WindowSize {
+  /// <summary>Returns the action that unsubscribes.</summary>
+  public static Action Subscribe(Action changed) => Window.Listen("resize", _ => changed());
+}

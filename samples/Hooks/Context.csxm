@@ -1,0 +1,32 @@
+public sealed record Theme(string Name, string Background, string Color) {
+  public static readonly Theme Light = new("light", "#ffffff", "#1a1a1a");
+  public static readonly Theme Dark = new("dark", "#1e1e1e", "#eeeeee");
+}
+
+/// <summary>A context is a class. Where nothing provides a value, it has its Default.</summary>
+public sealed partial class ThemeContext : Context<Theme> {
+  public static Theme Default => Theme.Light;
+}
+
+/// <summary>Provides the theme to the whole page.</summary>
+Node ThemeSwitch(Children children) {
+  var (theme, setTheme) = UseState(Theme.Light);
+
+  return (
+    <ThemeContext value={theme}>
+      <div className="page" style={new() { background = theme.Background, color = theme.Color }}>
+        <label><input type="checkbox" checked={theme == Theme.Dark} onChange={e => setTheme(e.Target.Checked ? Theme.Dark : Theme.Light)}/> Dark theme</label>
+        {children}
+      </div>
+    </ThemeContext>
+  );
+}
+
+Node ContextDemo() => (
+  <Demo hook="Context.Use" about="Reads a value from any component above, without passing it through the ones between.">
+    <p>The page: <ThemeName/></p>
+    <ThemeContext value={Theme.Dark}><p>Always dark: <ThemeName/></p></ThemeContext>
+  </Demo>
+);
+
+Node ThemeName() => <output>{ThemeContext.Use().Name}</output>;

@@ -77,9 +77,9 @@ const tests = {
   },
 
   async "go to definition crosses files and projects"() {
-    const { document } = await open("TodoApp.csxm");
-    const targets = [["<Todo|Item key", "TodoItem.csxm"], ["<TodoStats.Stats|Page active", "StatsPage.csxm"], ["TodoHooks.Use|Todos", "Todos.cs"]];
-    for (const [from, to] of targets) {
+    const targets = [["TodoApp.csxm", "<Todo|Item key", "TodoItem.csxm"], ["TodoApp.csxm", "TodoHooks.Use|Todos", "TodoHooks.cs"], ["LazyPage.csxm", "<LazyCharts.Bar|Chart title", "BarChart.csxm"]];
+    for (const [file, from, to] of targets) {
+      const { document } = await open(file);
       const found = await ask("vscode.executeDefinitionProvider", document, from);
       assert.deepEqual(found.map(f => nameOf(f.uri ?? f.targetUri)), [to], from);
     }
@@ -143,19 +143,19 @@ const tests = {
   },
 
   async "typing shows errors, and closes tags"() {
-    const editor = await open("StatsPage.csxm");
+    const editor = await open("Counter.csxm");
     const { document } = editor;
-    await type(editor, "|<h2>Statistics", "<div");
+    await type(editor, "|<p>Current", "<div");
     await until("an error", () => vscode.languages.getDiagnostics(document.uri).length > 0);
     await type(editor, null, ">");
-    await until("the close tag", () => document.getText().includes("<div></div><h2>"), 10);
+    await until("the close tag", () => document.getText().includes("<div></div><p>"), 10);
     await until("no errors", () => vscode.languages.getDiagnostics(document.uri).length === 0);
     await until("the caret between the tags", () => editor.selection.active.isEqual(at(document, "<div>|</div>")), 5);
 
-    await type(editor, "{comp|leted} of", "x");
+    await type(editor, "{co|unt}</p>", "x");
     const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length === 1 && vscode.languages.getDiagnostics(document.uri));
     assert.equal(error.code, "CS0103");
-    assert.equal(document.getText(error.range), "compxleted");
+    assert.equal(document.getText(error.range), "coxunt");
   },
 
   async "quick fixes change the markup and the C#"() {
@@ -181,9 +181,9 @@ const tests = {
   },
 
   async "an Emmet abbreviation expands"() {
-    const editor = await open("StatsPage.csxm");
+    const editor = await open("Counter.csxm");
     const { document } = editor;
-    await type(editor, "|<h2>Statistics", "ul>li.x*2");
+    await type(editor, "|<p>Current", "ul>li.x*2");
     await accept(() => /<ul>\r?\n +<li className="x"><\/li>\r?\n +<li className="x"><\/li>\r?\n *<\/ul>/.test(document.getText()));
     // The caret is at the first stop, and tab goes to the next.
     await type(editor, null, "a");
@@ -193,16 +193,16 @@ const tests = {
   },
 
   async "a type from another namespace is completed with its using directive"() {
-    const editor = await open("StatsPage.csxm");
+    const editor = await open("Counter.csxm");
     const { document } = editor;
-    await type(editor, "{completed|} of", " + StringBuilde");
-    await accept(() => /^using System\.Text;\r?$/m.test(document.getText()) && document.getText().includes("{completed + StringBuilder}"));
+    await type(editor, "{count|}</p>", " + StringBuilde");
+    await accept(() => /^using System\.Text;\r?$/m.test(document.getText()) && document.getText().includes("{count + StringBuilder}"));
   },
 
   async "a quick fix adds a using directive"() {
-    const editor = await open("StatsPage.csxm");
+    const editor = await open("Counter.csxm");
     const { document } = editor;
-    await editor.edit(edit => edit.insert(at(document, "{|completed} of"), "new StringBuilder().Length + "));
+    await editor.edit(edit => edit.insert(at(document, "{|count}</p>"), "new StringBuilder().Length + "));
     const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length > 0 && vscode.languages.getDiagnostics(document.uri));
     const fixes = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", document.uri, error.range, "quickfix");
     const fix = fixes.find(f => f.title === "using System.Text;");

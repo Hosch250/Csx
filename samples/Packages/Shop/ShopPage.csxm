@@ -11,7 +11,7 @@ Node ShopPage() {
   return (
     <>
       <h1>Shop</h1>
-      <Card title="Products" id="products">
+      <Card title="Products">
         <DataList items={Catalog.Products} itemKey={p => p.Id}>
           {product => (
             <>
@@ -21,7 +21,7 @@ Node ShopPage() {
           )}
         </DataList>
       </Card>
-      <Card title={$"Cart ({cart.Count})"} id="cart">
+      <Card title={$"Cart ({cart.Count})"}>
         <DataList items={cart} itemKey={p => p.Id} empty="Your cart is empty.">
           {product => product.Name}
         </DataList>

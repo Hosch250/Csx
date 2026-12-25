@@ -10,20 +10,28 @@ Requires the .NET 11 SDK. The `wasm-tools` workload isn't needed.
 dotnet run --project samples/Counter
 ```
 
-- `samples/Todo` is TodoMVC. Its statistics page is the `[Lazy]` component in `samples/TodoStats`, which is downloaded when it's first shown, or when its link gets the focus.
-- `samples/TodoTests` has the tests of TodoMVC. Run them with `dotnet test samples/TodoTests`.
-- `samples/Hooks` has a small demo of each hook.
-- `samples/Lazy/App` shows lazy loading: a fallback while code downloads, preloading, and trying again after a failed download.
-- `samples/Routes` has several pages, with links, a layout that some of them share, a search box that's kept in the address, and a page for unknown addresses.
-- `samples/Events` shows every shape of event handler, and a form with functions as its actions.
-- `samples/Guestbook` is a form that submits text and a photo to an ASP.NET Core server, which also serves the app. They share the message types. Start it with `dotnet run --project samples/Guestbook/Server` and open the address it prints.
-- `samples/Notes` keeps its state in a context: a provider component downloads the notes, uploads new ones, and takes one back if the server refuses it. Start it with `dotnet run --project samples/Notes/Server`. Its tests, in `samples/Notes/Tests`, show how to stand in for a server: `dotnet test samples/Notes/Tests`.
-- `samples/Packages` has a component library, `Acme.Ui`, and an app that gets it from a NuGet package, `Shop`. They use the CSX packages instead of this repo's projects, so they aren't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
+Each sample teaches one thing. This is a good order to read them in:
 
-  ```
-  dotnet build samples/Packages/pack.proj
-  dotnet run --project samples/Packages/Shop
-  ```
+| Project to run | Teaches |
+|---|---|
+| `samples/Counter` | a component with state |
+| `samples/Events` | the shapes of an event handler |
+| `samples/Forms` | functions as a form's actions |
+| `samples/Hooks` | each hook, in a small demo |
+| `samples/Todo/App` | an app of several components, with a reducer, styles and [tests](../samples/Todo/Tests) |
+| `samples/Routes` | pages, links, a shared layout, and state in the address |
+| `samples/Lazy/App` | code that is downloaded when it's needed, and what to show until then |
+| `samples/Notes/Server` | shared state in a context, and an ASP.NET Core server, with [tests](../samples/Notes/Tests) that stand in for it |
+| `samples/Packages/Shop` | a component library, `Acme.Ui`, that an app gets from a NuGet package |
+
+For `Notes`, open the address that the server prints. Run the tests with `dotnet test samples/Todo/Tests` and `dotnet test samples/Notes/Tests`.
+
+`Packages` uses the CSX packages instead of this repo's projects, so it isn't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
+
+```
+dotnet build samples/Packages/pack.proj
+dotnet run --project samples/Packages/Shop
+```
 
 Changes to a `.csxm` or `.css` file are picked up by the next build.
 
@@ -87,8 +95,8 @@ public class CounterTests {
 Tests that render something are `.csxm` files because they contain markup, which only the CSX compiler understands. Use `.cs` for the rest, such as [a stand-in for a server](../samples/Notes/Tests/FakeServer.cs). A `.cs` file can render too, by calling the method that a tag compiles to, but that gets clumsy once there are children:
 
 ```csharp
-var screen = Render(<TodoApp title="Todos"/>);            // .csxm
-var screen = Render(TodoApp.Create(title: "Todos"));      // .cs
+var screen = Render(<Greeting name="Ann"/>);            // .csxm
+var screen = Render(Greeting.Create(name: "Ann"));      // .cs
 ```
 
 `dotnet test` runs both kinds. So does the Test Explorer of C# Dev Kit in VS Code, where clicking a test opens it in its `.csxm` file.

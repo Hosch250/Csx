@@ -5,10 +5,9 @@
 .Footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: .5rem;
   align-items: center;
   margin-top: 1rem;
 
-  nav { display: flex; gap: .75rem; }
-  a[aria-current] { font-weight: bold; text-decoration: none; color: inherit; }
+  button[aria-pressed=true] { font-weight: bold; }
 }

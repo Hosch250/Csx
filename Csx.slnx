@@ -2,21 +2,18 @@
   <Folder Name="/samples/">
     <Project Path="samples/Counter/CounterSample.csproj" />
     <Project Path="samples/Events/EventsSample.csproj" />
-    <Project Path="samples/Guestbook/App/GuestbookSample.csproj" />
-    <Project Path="samples/Guestbook/Server/GuestbookServer.csproj" />
-    <Project Path="samples/Guestbook/Shared/GuestbookShared.csproj" />
+    <Project Path="samples/Forms/FormsSample.csproj" />
     <Project Path="samples/Hooks/HooksSample.csproj" />
     <Project Path="samples/Lazy/App/LazySample.csproj" />
     <Project Path="samples/Lazy/Charts/LazyCharts.csproj" />
-    <Project Path="samples/Lazy/Notes/LazyNotes.csproj" />
+    <Project Path="samples/Lazy/Help/LazyHelp.csproj" />
     <Project Path="samples/Notes/App/NotesSample.csproj" />
     <Project Path="samples/Notes/Server/NotesServer.csproj" />
     <Project Path="samples/Notes/Shared/NotesShared.csproj" />
     <Project Path="samples/Notes/Tests/NotesTests.csproj" />
     <Project Path="samples/Routes/RoutesSample.csproj" />
-    <Project Path="samples/Todo/TodoSample.csproj" />
-    <Project Path="samples/TodoStats/TodoStats.csproj" />
-    <Project Path="samples/TodoTests/TodoTests.csproj" />
+    <Project Path="samples/Todo/App/TodoSample.csproj" />
+    <Project Path="samples/Todo/Tests/TodoTests.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Csx.Analyzers/Csx.Analyzers.csproj" />

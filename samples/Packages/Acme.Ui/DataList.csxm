@@ -1,8 +1,8 @@
 /// <summary>A list of items of any type. The function in its content renders one item.</summary>
 public Node DataList<T>(IReadOnlyList<T> items, Func<T, object> itemKey, Func<T, Node?> children, string empty = "Nothing here.") {
-  if (items.Count == 0) return <p className="acme-empty">{empty}</p>;
+  if (items.Count == 0) return <p className={DataListStyles.Empty}>{empty}</p>;
   return (
-    <ul className="acme-list">
+    <ul className={DataListStyles.DataList}>
       {items.Select(item => <li key={itemKey(item)}>{children(item)}</li>)}
     </ul>
   );

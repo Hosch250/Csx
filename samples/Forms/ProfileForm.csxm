@@ -1,0 +1,29 @@
+public sealed record Profile(string Name, string Size, string? Photo);
+
+/// <summary>Passes functions as the form's action. The fields keep what's typed, and the functions read them.</summary>
+Node ProfileForm() {
+  var (saved, setSaved) = UseState(new Profile("Ann", "M", Photo: null));
+  var (status, setStatus) = UseState("");
+
+  async Task Save(FormData data) {
+    setStatus("Saving…");
+    await Task.Delay(500); // stands for a request to a server
+    setSaved(old => new(data.Get("name")!, data.Get("size")!, data.GetFile("photo")?.Name ?? old.Photo));
+    setStatus("Saved.");
+  }
+
+  void Preview(FormData data) => setStatus($"{data.Get("name")} wears size {data.Get("size")}.");
+
+  // After an action, the fields go back to their defaults. By then, those are the saved values.
+  return (
+    <form action={Save}>
+      <label>Name <input name="name" defaultValue={saved.Name} required/></label>
+      <label>Size <select name="size" defaultValue={saved.Size}><option>S</option><option>M</option><option>L</option></select></label>
+      <label>Photo <input name="photo" type="file" accept="image/*"/> {saved.Photo}</label>
+      <button>Save</button>
+      <button formAction={Preview}>Preview</button>
+      <button type="reset">Undo</button>
+      <output>{status}</output>
+    </form>
+  );
+}

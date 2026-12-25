@@ -1,0 +1,57 @@
+/// <summary>Owns the state, and passes it down with the function that changes it.</summary>
+Node TodoApp() {
+  var (todos, dispatch) = TodoHooks.UseTodos();
+  var (filter, setFilter) = UseState(Filter.All);
+
+  var active = todos.Count(t => !t.IsDone);
+  var shown = filter switch {
+    Filter.Active => todos.FindAll(t => !t.IsDone),
+    Filter.Completed => todos.FindAll(t => t.IsDone),
+    _ => todos,
+  };
+
+  return (
+    <>
+      <h1>Todos</h1>
+      <NewTodo onAdd={text => dispatch(new TodoAction.Add(text))}/>
+      <TodoList todos={shown} allDone={active == 0} dispatch={dispatch}/>
+      <Footer active={active} completed={todos.Count - active} filter={filter} setFilter={setFilter} dispatch={dispatch}/>
+    </>
+  );
+}
+
+Node NewTodo(Action<string> onAdd) {
+  var (text, setText) = UseState("");
+
+  void Add(KeyboardEvent e) {
+    if (e.Key != "Enter" || e.IsComposing || text.Trim() == "") return;
+    onAdd(text.Trim());
+    setText("");
+  }
+
+  return (
+    <input className={TodoAppStyles.NewTodo} placeholder="What needs to be done?" autoFocus
+           value={text} onChange={e => setText(e.Target.Value)} onKeyDown={Add}/>
+  );
+}
+
+Node TodoList(IReadOnlyList<Todo> todos, bool allDone, Action<TodoAction> dispatch) => todos.Count == 0 ? null : (
+  <main>
+    <label>
+      <input type="checkbox" checked={allDone} onChange={e => dispatch(new TodoAction.MarkAll(e.Target.Checked))}/> Mark all
+    </label>
+    <ul className={TodoAppStyles.TodoList}>
+      {todos.Select(todo => <TodoItem key={todo.Id} todo={todo} dispatch={dispatch}/>)}
+    </ul>
+  </main>
+);
+
+Node Footer(int active, int completed, Filter filter, Setter<Filter> setFilter, Action<TodoAction> dispatch) => (
+  <footer className={TodoAppStyles.Footer}>
+    <span>{active} {active == 1 ? "item" : "items"} left</span>
+    {Enum.GetValues<Filter>().Select(f => (
+      <button key={f} aria-pressed={f == filter} onClick={() => setFilter(f)}>{f.ToString()}</button>
+    ))}
+    {completed > 0 ? <button onClick={() => dispatch(new TodoAction.ClearCompleted())}>Clear completed</button> : null}
+  </footer>
+);

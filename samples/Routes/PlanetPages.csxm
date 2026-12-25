@@ -24,7 +24,7 @@ Node PlanetsPage() {
       <input type="search" aria-label="Search" placeholder="Name or kind" value={search} onChange={e => Search(e.Target.Value)}/>
       <ul>
         {Planet.All.Where(planet => planet.Matches(search)).Select(planet => (
-          <li key={planet.Id}><Link to={$"/planets/{planet.Id}"}>{planet.Name}</Link>, a {planet.Kind}</li>
+          <li key={planet.Id}><Link to={$"/planets/{planet.Id}"}>{planet.Name}</Link> ({planet.Kind})</li>
         ))}
       </ul>
     </>
@@ -38,8 +38,7 @@ Node PlanetPage(string id) {
   return (
     <>
       <PageTitle text={planet.Name}/>
-      <p>{planet.Name} is a {planet.Kind}. <Link to="#moons">Moons</Link></p>
-      <div style={new() { height = 900 }}/>
+      <p>Kind: {planet.Kind}. <Link to="#moons">Moons</Link></p>
       <h2 id="moons">Moons</h2>
       <p>{planet.Name} has {planet.Moons} known moons.</p>
       <button onClick={navigation.Back}>Back</button>
