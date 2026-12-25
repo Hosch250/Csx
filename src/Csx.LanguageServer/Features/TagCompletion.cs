@@ -21,13 +21,11 @@ internal static class TagCompletion
         }
 
         var inScope = model.LookupNamespacesAndTypes(position).Concat(model.LookupSymbols(position).Where(IsComponentValue)).ToList();
-        var html = model.Compilation.GetTypeByMetadataName("Csx.Html")?.GetMembers().OfType<IMethodSymbol>()
-            .Where(m => m.ReturnType.Name == "Element" && char.IsLower(m.Name[0])).DistinctBy(m => m.Name) ?? [];
         return
         [
             .. Items(request, inScope, "1"),
-            .. html.Select(m => Item(request, m.Name, CompletionItemKind.Property, "HTML", "2")),
-            .. OtherComponents(model, inScope, position).Select(type => Item(request, type.ToDisplayString(NameOnly), CompletionItemKind.Class, type.ContainingNamespace.ToDisplayString(), "3")),
+            .. TagSymbols.HtmlTags(model.Compilation).Select(m => Item(request, m.Name, CompletionItemKind.Property, "HTML", "2")),
+            .. OtherComponents(model, inScope, position).Select(type => request.Import(model, position, type, new(type.Name, CompletionItemKind.Class) { SortText = "3" + type.Name })),
         ];
     }
 
@@ -60,7 +58,7 @@ internal static class TagCompletion
     private static bool HasComponents(INamespaceSymbol space) =>
         space.GetTypeMembers().Any(RelatedSymbols.IsComponent) || space.GetNamespaceMembers().Any(HasComponents);
 
-    /// <summary>Those that need a using directive or, as offered here, their full name.</summary>
+    /// <summary>Those that need a using directive.</summary>
     private static IEnumerable<INamedTypeSymbol> OtherComponents(SemanticModel model, List<ISymbol> inScope, int position)
     {
         var known = inScope.OfType<INamedTypeSymbol>().ToHashSet<ISymbol>(SymbolEqualityComparer.Default);
@@ -68,7 +66,7 @@ internal static class TagCompletion
             .Where(a => a.Modules.Any(m => m.ReferencedAssemblies.Any(r => r.Name == "Csx.Core")))
             .Append(model.Compilation.Assembly)
             .SelectMany(a => TypesIn(a.GlobalNamespace))
-            .Where(type => RelatedSymbols.IsComponent(type) && !known.Contains(type) && model.IsAccessible(position, type))
+            .Where(type => RelatedSymbols.IsComponent(type) && !type.ContainingNamespace.IsGlobalNamespace && !known.Contains(type) && model.IsAccessible(position, type))
             .DistinctBy(type => type.ToDisplayString(NameOnly));
     }
 

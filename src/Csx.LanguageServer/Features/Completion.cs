@@ -13,10 +13,35 @@ internal static class Completion
     /// <summary>What a kind of completion works with.</summary>
     /// <param name="File">With the placeholder in it, if it was needed.</param>
     /// <param name="Name">What's being completed, in the original text. It ends at the caret, or after it within a name.</param>
-    public sealed record Request(Snapshot Snapshot, CsxFile File, int Position, Document Document, Protocol.Range Name);
+    public sealed record Request(Snapshot Snapshot, CsxFile File, int Position, Document Document, Protocol.Range Name)
+    {
+        /// <summary>Completes an item for a type that needs a using directive.</summary>
+        public CompletionItem Import(SemanticModel model, int position, INamedTypeSymbol type, CompletionItem item)
+        {
+            var (text, space) = Imports.Reference(model, position, type);
+            return item with
+            {
+                LabelDetails = new(type.ContainingNamespace.ToDisplayString()),
+                Detail = space is null ? text : $"using {space};",
+                TextEdit = new(Name, text),
+                // What the placeholder changed is after the using directives.
+                AdditionalTextEdits = space is null ? null : [UsingDirectives.Add(File.Text, space)],
+            };
+        }
+    }
 
     /// <param name="trigger">The character that was typed, when that's what asked for completion.</param>
-    public static async Task<IReadOnlyList<CompletionItem>> GetAsync(
+    public static async Task<CompletionList> GetAsync(
+        Snapshot snapshot, CsxFile file, int position, char? trigger, CSharpCompletion csharp, CancellationToken cancel)
+    {
+        var emmet = await EmmetCompletion.GetAsync(snapshot, file, position, cancel);
+        var others = trigger is { } typed && EmmetCompletion.IsTrigger(typed) ? [] : await GetNamesAsync(snapshot, file, position, trigger, csharp, cancel);
+        // The editor has to ask again as more is typed: an abbreviation expands to something else, and types need a first letter.
+        var isIncomplete = emmet is not null || (Rename.NameAt(file.Text, position).IsEmpty && TypeCompletion.TakesTypes(others));
+        return new(isIncomplete, emmet is null ? [.. others] : [emmet, .. others]);
+    }
+
+    private static async Task<IReadOnlyList<CompletionItem>> GetNamesAsync(
         Snapshot snapshot, CsxFile file, int position, char? trigger, CSharpCompletion csharp, CancellationToken cancel)
     {
         var name = Rename.NameAt(file.Text, position);

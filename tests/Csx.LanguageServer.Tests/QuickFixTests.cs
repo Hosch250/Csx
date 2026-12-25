@@ -19,7 +19,7 @@ public class QuickFixTests
         Assert.Equal(after, workspace.Apply(fix));
 
         await workspace.ChangeAsync("Test.csxm", after);
-        Assert.DoesNotContain(await workspace.DiagnosticsAsync(), d => d.StartsWith(fix.Diagnostics[0].Code + " ") || d.StartsWith("CS0") || d.StartsWith("CS1"));
+        Assert.DoesNotContain(await workspace.DiagnosticsAsync(), d => d.StartsWith(fix.Diagnostics[0].GetProperty("code").GetString() + " ") || d.StartsWith("CS0") || d.StartsWith("CS1"));
     }
 
     private static Task ExpectInBody(string before, string after) => Expect(
@@ -60,9 +60,9 @@ public class QuickFixTests
         $"Node A() {{\n  {before}\n  return <p/>;\n}}", $"using System.Collections.Immutable;\n\nNode A() {{\n  {after}\n  return <p/>;\n}}");
 
     [Fact]
-    public Task An_import_goes_after_the_others() => Expect(
+    public Task An_import_goes_among_the_others() => Expect(
         "using System.Text;\r\n\r\nNode A() { var (a, _) = Use$$State<List<int>>([]); return <p/>; }",
-        "using System.Text;\r\nusing System.Collections.Immutable;\r\n\r\nNode A() { var (a, _) = UseState<ImmutableList<int>>([]); return <p/>; }");
+        "using System.Collections.Immutable;\r\nusing System.Text;\r\n\r\nNode A() { var (a, _) = UseState<ImmutableList<int>>([]); return <p/>; }");
 
     [Fact]
     public Task An_updater_for_a_setter_from_a_prop() => Expect(

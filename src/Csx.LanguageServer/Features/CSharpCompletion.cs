@@ -28,7 +28,7 @@ internal sealed class CSharpCompletion
         var found = await service.GetCompletionsAsync(request.Document, position, trigger, cancellationToken: cancel);
         var items = found.ItemsList.Where(item => !item.DisplayText.StartsWith("__", StringComparison.Ordinal)).ToList();
         var offer = _last = new(Interlocked.Increment(ref _lastId), request.Document, items);
-        return await Task.WhenAll(items.Select(async (item, index) => new CompletionItem(item.DisplayTextPrefix + item.DisplayText + item.DisplayTextSuffix, KindOf(item.Tags))
+        CompletionItem[] offered = await Task.WhenAll(items.Select(async (item, index) => new CompletionItem(item.DisplayTextPrefix + item.DisplayText + item.DisplayTextSuffix, KindOf(item.Tags))
         {
             Detail = item.InlineDescription is "" ? null : item.InlineDescription,
             FilterText = item.FilterText,
@@ -37,6 +37,7 @@ internal sealed class CSharpCompletion
             TextEdit = new(request.Name, await InsertionAsync(service, request.Document, item, cancel)),
             Data = JsonSerializer.SerializeToElement(new ItemData(offer.Id, index)),
         }));
+        return [.. offered, .. await TypeCompletion.GetAsync(request, offered, cancel)];
     }
 
     private static async Task<string> InsertionAsync(CompletionService service, Document document, RoslynItem item, CancellationToken cancel) =>

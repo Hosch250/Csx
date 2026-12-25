@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Csx.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -106,15 +107,27 @@ internal sealed class TestWorkspace
         if (caret is not null) (File, Caret) = (Snapshot.Files[path], caret.Value);
     }
 
-    public async Task<IReadOnlyList<CompletionItem>> CompleteAsync(char? trigger = null) =>
+    public async Task<IReadOnlyList<CompletionItem>> CompleteAsync(char? trigger = null) => (await CompletionListAsync(trigger)).Items;
+
+    public async Task<CompletionList> CompletionListAsync(char? trigger = null) =>
         await Completion.GetAsync(Snapshot, File, Caret, trigger, _csharp, default);
 
     /// <summary>The file's text after choosing an item, with "$1" and "$0" where a snippet has them.</summary>
     public async Task<string> CompleteWithAsync(string label)
     {
         var item = (await CompleteAsync()).First(i => i.Label == label);
-        return File.Text.Replace(File.Text.ToSpan(item.TextEdit!.Range), item.TextEdit.NewText).ToString();
+        return Apply([item.TextEdit!, .. item.AdditionalTextEdits ?? []]);
     }
+
+    /// <summary>The file's text after each quick fix that is offered for its errors, by title.</summary>
+    public async Task<Dictionary<string, string>> FixAsync()
+    {
+        var errors = (await Diagnostics.GetAsync(Snapshot, File, default)).Select(d => JsonSerializer.SerializeToElement(d, JsonSerializerOptions.Web));
+        return (await UsingFixes.GetAsync(Snapshot, File, errors, default)).ToDictionary(fix => fix.Title, fix => Apply(Assert.Single(fix.Edit.Changes).Value));
+    }
+
+    public string Apply(IEnumerable<TextEdit> edits) =>
+        File.Text.WithChanges(edits.Select(e => new TextChange(File.Text.ToSpan(e.Range), e.NewText)).OrderBy(c => c.Span.Start)).ToString();
 
     public async Task<List<string>> DiagnosticsAsync() =>
         [.. (await Diagnostics.GetAsync(Snapshot, File, default)).Select(d => $"{d.Code} '{File.Text.ToString(File.Text.ToSpan(d.Range))}' {d.Message}")];

@@ -37,17 +37,21 @@ public sealed record Diagnostic(Range Range, DiagnosticSeverity Severity, string
 public enum DiagnosticSeverity { Error = 1, Warning = 2, Information = 3 }
 public sealed record PublishDiagnosticsParams(string Uri, List<Diagnostic> Diagnostics);
 
-public sealed record CodeActionParams(DocumentId TextDocument, Range Range, CodeActionContext Context);
-/// <param name="Diagnostics">Of other extensions too, so nothing is known about their form.</param>
-public sealed record CodeActionContext(JsonElement[] Diagnostics, string[]? Only);
-public sealed record CodeAction(string Title, string Kind, List<Diagnostic> Diagnostics, WorkspaceEdit Edit, bool IsPreferred);
-
 public sealed record MarkupContent(string Value, string Kind = "markdown");
 public sealed record Hover(MarkupContent Contents, Range Range);
 public sealed record PrepareRename(Range Range, string Placeholder);
 public sealed record DocumentHighlight(Range Range);
 public sealed record LinkedEditingRanges(Range[] Ranges);
 public sealed record SemanticTokens(List<int> Data);
+
+/// <param name="Diagnostics">As JSON, because those from other extensions can have other kinds of codes.</param>
+public sealed record CodeActionContext(JsonElement[] Diagnostics, string[]? Only);
+public sealed record CodeActionParams(DocumentId TextDocument, Range Range, CodeActionContext Context);
+public sealed record CodeAction(string Title, string Kind, List<JsonElement> Diagnostics, WorkspaceEdit Edit)
+{
+    public const string QuickFix = "quickfix";
+    public bool IsPreferred { get; init; }
+}
 
 public sealed record CompletionList(bool IsIncomplete, List<CompletionItem> Items);
 public sealed record CompletionItem(string Label, CompletionItemKind Kind)
@@ -57,11 +61,15 @@ public sealed record CompletionItem(string Label, CompletionItemKind Kind)
     public string? SortText { get; init; }
     public bool? Preselect { get; init; }
     public InsertTextFormat? InsertTextFormat { get; init; }
+    public CompletionLabelDetails? LabelDetails { get; init; }
     public TextEdit? TextEdit { get; init; }
+    public List<TextEdit>? AdditionalTextEdits { get; init; }
     public MarkupContent? Documentation { get; init; }
     /// <summary>Comes back in completionItem/resolve.</summary>
     public JsonElement? Data { get; init; }
 }
+/// <param name="Description">Shown next to the label.</param>
+public sealed record CompletionLabelDetails(string Description);
 public enum InsertTextFormat { PlainText = 1, Snippet = 2 }
 public enum CompletionItemKind
 {

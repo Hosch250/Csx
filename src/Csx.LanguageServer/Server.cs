@@ -32,17 +32,20 @@ internal sealed class Server
         return new { capabilities = Capabilities, serverInfo = new { name = "CSX" } };
     }
 
+    private static readonly string[] TriggerCharacters =
+        [".", "<", "/", " ", "{", .. Enumerable.Range(0, 128).Where(c => EmmetCompletion.IsTrigger((char)c)).Select(c => ((char)c).ToString())];
+
     private static object Capabilities => new
     {
         textDocumentSync = new { openClose = true, change = 2 },
-        completionProvider = new { triggerCharacters = new[] { ".", "<", "/", " ", "{" }, resolveProvider = true },
+        completionProvider = new { triggerCharacters = TriggerCharacters, resolveProvider = true },
         hoverProvider = true,
         definitionProvider = true,
         referencesProvider = true,
         documentHighlightProvider = true,
+        codeActionProvider = new { codeActionKinds = new[] { CodeAction.QuickFix } },
         renameProvider = new { prepareProvider = true },
         linkedEditingRangeProvider = true,
-        codeActionProvider = new { codeActionKinds = new[] { QuickFixes.Kind } },
         documentFormattingProvider = true,
         documentRangeFormattingProvider = true,
         semanticTokensProvider = new { legend = new { tokenTypes = Coloring.TokenTypes, tokenModifiers = Array.Empty<string>() }, full = true },
@@ -125,7 +128,7 @@ internal sealed class Server
     public Task<CompletionList?> Completion(CompletionParams parameters, CancellationToken cancel) => OnFile<CompletionList>(parameters.TextDocument, async (snapshot, file) =>
     {
         var trigger = parameters.Context is { TriggerKind: 2, TriggerCharacter: [var typed] } ? typed : (char?)null;
-        return new(false, [.. await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel)]);
+        return await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel);
     }, cancel);
 
     [JsonRpcMethod("completionItem/resolve", UseSingleObjectParameterDeserialization = true)]
@@ -175,8 +178,8 @@ internal sealed class Server
     public Task<List<CodeAction>?> CodeActions(CodeActionParams parameters, CancellationToken cancel) => OnFile<List<CodeAction>>(parameters.TextDocument, async (snapshot, file) =>
     {
         // The editor asks at every move of the caret.
-        if (parameters.Context is not { Diagnostics.Length: > 0, Only: var only } || only?.Contains(QuickFixes.Kind) == false) return [];
-        return await QuickFixes.GetAsync(snapshot, file, file.Text.ToSpan(parameters.Range), cancel);
+        if (parameters.Context is not { Diagnostics: { Length: > 0 } errors, Only: var only } || only?.Contains(CodeAction.QuickFix) == false) return [];
+        return [.. await QuickFixes.GetAsync(snapshot, file, file.Text.ToSpan(parameters.Range), cancel), .. await UsingFixes.GetAsync(snapshot, file, errors, cancel)];
     }, cancel);
 
     [JsonRpcMethod("textDocument/formatting", UseSingleObjectParameterDeserialization = true)]

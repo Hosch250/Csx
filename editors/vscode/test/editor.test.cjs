@@ -37,6 +37,12 @@ async function type(editor, marked, text) {
   for (const character of text) await vscode.commands.executeCommand("type", { text: character });
 }
 
+/** Takes the first suggestion, once there is one. */
+const accept = (editor, isDone) => until("the suggestion to be taken", async () => {
+  if (!isDone()) await vscode.commands.executeCommand("acceptSelectedSuggestion");
+  return isDone();
+}, 15);
+
 const ask = (command, document, marked, ...more) => vscode.commands.executeCommand(command, document.uri, at(document, marked), ...more);
 const nameOf = uri => uri.path.split("/").at(-1);
 
@@ -62,6 +68,16 @@ const tests = {
       const found = await ask("vscode.executeDefinitionProvider", document, from);
       assert.deepEqual(found.map(f => nameOf(f.uri ?? f.targetUri)), [to], from);
     }
+  },
+
+  async "styles: completion, and go to definition in the CSS file"() {
+    const { document } = await open("TodoItem.csxm");
+    const { items } = await ask("vscode.executeCompletionItemProvider", document, "TodoItemStyles.|Remove", ".");
+    assert.ok(items.some(i => (i.label.label ?? i.label) === "IsDone"));
+    const [found] = await ask("vscode.executeDefinitionProvider", document, "TodoItemStyles.Is|Done");
+    const opened = await vscode.workspace.openTextDocument(found.uri ?? found.targetUri);
+    assert.equal(nameOf(opened.uri), "TodoItem.module.css");
+    assert.equal(opened.getText(found.range ?? found.targetSelectionRange), "is-done");
   },
 
   async "go to definition opens decompiled code"() {
@@ -149,6 +165,39 @@ const tests = {
       await vscode.commands.executeCommand("workbench.action.files.revert");
       await until("the original text", () => document.getText() === original, 10);
     }
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
+  async "an Emmet abbreviation expands"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await type(editor, "|<h2>Statistics", "ul>li.x*2");
+    await accept(editor, () => /<ul>\r?\n +<li className="x"><\/li>\r?\n +<li className="x"><\/li>\r?\n *<\/ul>/.test(document.getText()));
+    // The caret is at the first stop, and tab goes to the next.
+    await type(editor, null, "a");
+    await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder");
+    await type(editor, null, "b");
+    assert.match(document.getText(), /<li className="x">a<\/li>\s+<li className="x">b<\/li>/);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
+  async "a type from another namespace is completed with its using directive"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await type(editor, "{completed|} of", " + StringBuilde");
+    await accept(editor, () => /^using System\.Text;\r?$/m.test(document.getText()) && document.getText().includes("{completed + StringBuilder}"));
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
+  async "a quick fix adds a using directive"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await editor.edit(edit => edit.insert(at(document, "{|completed} of"), "new StringBuilder().Length + "));
+    const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length > 0 && vscode.languages.getDiagnostics(document.uri));
+    const fixes = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", document.uri, error.range, "quickfix");
+    const fix = fixes.find(f => f.title === "using System.Text;");
+    await vscode.workspace.applyEdit(fix.edit);
+    await until("no errors", () => vscode.languages.getDiagnostics(document.uri).length === 0);
     await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 };

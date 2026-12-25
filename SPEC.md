@@ -894,7 +894,7 @@ Editor ──LSP──► Csx.LanguageServer
 - Requests at a `.csxm` position are mapped to the generated position, answered with Roslyn's feature APIs (`CompletionService`, `QuickInfoService`, `SymbolFinder`, `Renamer`, `Classifier`, code fixes), and the results are mapped back. Generated locations that come from another `.csxm` file map back to that file.
 - Questions only about markup, which Roslyn can't answer, are handled by the server itself:
   - tag-name completion after `<`: intrinsic elements plus the `IComponent` types in scope, found through Roslyn's `LookupSymbols`;
-  - auto-closing tags, matching-tag highlighting, Emmet-like expansion, and folding of markup.
+  - auto-closing tags, matching-tag highlighting, Emmet expansion (9.2.1), and folding of markup.
 
 ### 9.2 Feature matrix
 
@@ -903,14 +903,26 @@ Editor ──LSP──► Csx.LanguageServer
 | Completion in C# code | mapped to Roslyn |
 | Completion of prop names | the server: the parameters of the component's `Create`, or the properties of the HTML element's props type, that the tag doesn't have yet |
 | Completion of tags | the server (9.1) |
+| Using directives | the server. Completion also offers components and C# types from namespaces that aren't imported, and adds the directive. If the short name means something else there, it writes the full name instead. Types are offered from the first letter on |
+| Quick fix | the server: "using X;" for a component, type, attribute or extension method that isn't found (CS0103, CS0246, CS1061), one for each namespace that has it |
+| Emmet | the server (9.2.1) |
 | Hover | Roslyn quick info. On a tag, the component signature and XML docs |
-| Go to definition and find references | Roslyn, mapped back to `.csxm`; for packages, see section 8 |
+| Go to definition and find references | Roslyn, mapped back to `.csxm`; for packages, see section 8. The definition of a style constant (5.12) is the first use of its class in the CSS file |
 | Rename | the server, from Roslyn's references. A component or prop is several C# symbols (6.3), which are renamed as one; both tags of an element are renamed |
 | Diagnostics | parser errors (CSX0xxx) + mapped Roslyn errors (CSxxxx) + analyzers (CSX1xxx and up) |
 | Semantic coloring | the Roslyn classifier for C# spans, the server for markup |
 | Formatting | the server formats markup; C# goes through Roslyn's formatter, with a placeholder for each element (9.6) |
 | Target-specific errors | analyzers for the project's targets, such as CSX3xxx for `ReactJs`, as you type |
 | Debugging | `#line` maps (6.2) for the WebAssembly targets; source maps (7.3.2) for `ReactJs` |
+
+#### 9.2.1 Emmet abbreviations
+
+`ul.list>li*3` is offered as a completion that expands to the elements, with stops to fill in. The syntax is Emmet's: `>`, `+`, `^`, `*`, `(…)`, `.class`, `#id`, `[attributes]`, `{text}`, `$` for numbers, and names that are left out (`ul>.x` is an `li`). There's no `lorem`, and there are no shorthands such as `input:email`.
+
+- What comes out is CSX: `className` and `htmlFor`, `<br/>`, and `[onClick={Save}]` for an expression. Components work like elements: `Card[title=x]>p`.
+- A class that's in the component's CSS file (5.12) becomes its constant: `li.is-done` in `TodoItem.csxm` is `<li className={TodoItemStyles.IsDone}>`.
+- Every name has to be an HTML or SVG element, or a component in scope. Otherwise nothing is offered.
+- Between tags, the abbreviation has to be the only text on its line, so that words in a sentence don't expand. In C#, it has to be where a value goes, and be more than a name: `return ul>li`, not `return ul`. Nothing is offered if it starts with a variable, as in `a>b`. Several elements get a fragment there.
 
 ### 9.3 Editors
 
@@ -933,7 +945,7 @@ Editor ──LSP──► Csx.LanguageServer
   - the lowering is shaped so Roslyn's own messages already read well (6.4);
   - the language server shows a CSX wording for the most common ones, for example CS7036 becomes "`<Greeting>` is missing the required prop `name`", with the Roslyn code still visible;
   - `Csx.Sdk` ships an MSBuild logger that gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on. Projects not made from a template get Roslyn's wording on the command line, plus the CSX wording in the editor.
-- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0201, CSX0311, CSX1201 and casts).
+- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0201, CSX0311, CSX1201 and casts), and for missing using directives.
 
 ### 9.5 Diagnostic codes
 

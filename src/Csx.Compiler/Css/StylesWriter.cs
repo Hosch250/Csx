@@ -12,13 +12,13 @@ public static class StylesWriter
         var module = new CssModule(css);
         var relativePath = project.RelativePath(path);
         var fileName = relativePath.Substring(relativePath.LastIndexOf('/') + 1);
-        var className = ToPascalCase(fileName.Substring(0, fileName.Length - CssFiles.ModuleExtension.Length)) + "Styles";
+        var className = ClassName(path);
 
         var constants = new Dictionary<string, string>();
         var diagnostics = module.BareGlobals.Select(BareGlobal).ToList();
         foreach (var use in module.Classes)
         {
-            var name = ToPascalCase(use.Name);
+            var name = ConstantName(use);
             if (name == className) diagnostics.Add(NameClash(use, $"its constant would have the name of its class, '{className}'"));
             else if (!constants.TryGetValue(name, out var other)) constants.Add(name, use.Name);
             else if (other != use.Name) diagnostics.Add(NameClash(use, $"'.{other}' already has the constant '{className}.{name}'"));
@@ -26,6 +26,15 @@ public static class StylesWriter
         var space = project.DefaultNamespace(path);
         return (WriteClass(space, className, fileName, constants, CssFiles.Suffix(project.AssemblyName, relativePath)), diagnostics);
     }
+
+    /// <summary>The class that has the constants of a .module.css file.</summary>
+    public static string ClassName(string path)
+    {
+        var fileName = path.Substring(path.LastIndexOfAny(['/', '\\']) + 1);
+        return ToPascalCase(fileName.Substring(0, fileName.Length - CssFiles.ModuleExtension.Length)) + "Styles";
+    }
+
+    public static string ConstantName(CssClass use) => ToPascalCase(use.Name);
 
     private static string WriteClass(string space, string className, string fileName, Dictionary<string, string> constants, string suffix)
     {
