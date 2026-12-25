@@ -36,6 +36,28 @@ Put `Card.module.css` next to `Card.csxm`, and its class names become constants:
 
 See [the spec](SPEC.md#512-styles-css-files-next-to-components) for global styles and the details.
 
+## Languages
+
+Numbers, dates and currencies are formatted for the browser's language. `Csx.Culture.Set("pl-PL")` switches to another one and renders everything again.
+
+**If your app lets people switch languages, add this to its project file:**
+
+```xml
+<PropertyGroup>
+  <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+</PropertyGroup>
+```
+
+Without it, .NET downloads only one file of formats, chosen by the browser's language at startup:
+
+| Browser's language | Languages with the right formats |
+|---|---|
+| English, or French, Italian, German or Spanish as spoken in the main country (`fr`, `fr-FR`) | English, French, Italian, German, Spanish |
+| Chinese, Japanese, Korean | English, Chinese, Japanese, Korean |
+| any other | about 45 languages: all that .NET has for the browser, except Chinese, Japanese and Korean |
+
+Switching to a language outside that file gives no error, but the formats stay those of another language: `PLN9.50` instead of `9,50 zł`. With the setting, all of these languages work at once, about 50 in total, and the download is 1.6 MB instead of 0.6 to 1.2 MB, before compression.
+
 ## Edit in VS Code
 
 [editors/vscode](editors/vscode) is an extension for `.csxm` files, with completion, errors, navigation, rename and formatting. To build it and install it (needs Node):
@@ -94,7 +116,7 @@ Without the templates:
 - **Checks:** the renderer doesn't warn about missing keys, so only lists that the analyzer recognizes (CSX1201) are checked. A `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
-- **Culture:** switching at runtime to a culture whose data the browser didn't download at startup hasn't been tested.
+- **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).
 - **Editors:** `lorem` and shorthands such as `input:email` in Emmet abbreviations, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem

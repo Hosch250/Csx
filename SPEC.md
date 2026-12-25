@@ -448,6 +448,8 @@ React only offers error boundaries as class components, and CSX has no classes, 
 
 - At startup, both targets set `CultureInfo.CurrentCulture` from the browser's `navigator.language`. An app can change it with `Csx.Culture.Set("de-DE")`, which re-renders the tree.
 - Number formatting in text children (3.4) uses this culture.
+- On Dom, .NET downloads one file of ICU data at startup, chosen by the browser's language. `Set` with a culture outside that file succeeds, but formats like another culture. Apps that switch cultures set `BlazorWebAssemblyLoadAllGlobalizationData`, which downloads all of the data, for about 50 languages.
+- **Possible later: download a culture's data when switching to it.** A prototype worked for numbers, currencies and dates. Loading .NET's other ICU files after startup doesn't work, because each has its own `pool.res`, and ICU uses only the first. So a build step has to split the complete `icudt.dat` into a base file (`BlazorIcuDataFileName`) and one file per language, 16 KB for Polish. The host then passes a file to the runtime's `wasm_load_icu_data`, which isn't a documented API, before .NET first uses the culture.
 - **Dom and React (JS) must format the same way.** React (JS) formats through the browser's `Intl`. Dom uses .NET's hybrid globalization mode, which also formats through `Intl`, where the .NET version supports it; otherwise it loads ICU data for the culture. The cross-target tests (section 10) catch any differences between the two.
 
 ### 5.9 Async data and Suspense for data (later, not v1)
