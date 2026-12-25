@@ -17,6 +17,7 @@ dotnet run --project samples/Counter
 - `samples/Lazy/App` shows lazy loading: a fallback while code downloads, preloading, and trying again after a failed download.
 - `samples/Events` shows every shape of event handler, and a form with functions as its actions.
 - `samples/Guestbook` is a form that submits text and a photo to an ASP.NET Core server, which also serves the app. They share the message types. Start it with `dotnet run --project samples/Guestbook/Server` and open the address it prints.
+- `samples/Notes` keeps its state in a context: a provider component downloads the notes, uploads new ones, and takes one back if the server refuses it. Start it with `dotnet run --project samples/Notes/Server`.
 - `samples/Packages` has a component library, `Acme.Ui`, and an app that gets it from a NuGet package, `Shop`. They use the CSX packages instead of this repo's projects, so they aren't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
 
   ```

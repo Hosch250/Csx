@@ -1,0 +1,39 @@
+using NotesShared;
+
+/// <summary>None of the components in the provider gets the notes as a prop.</summary>
+Node NotesApp(HttpClient http) =>
+  <NotesProvider http={http}>
+    <NoteCount/>
+    <NoteList/>
+    <NewNote/>
+  </NotesProvider>;
+
+Node NoteCount() => <h1>Notes ({NotesContext.Use().Notes.Count})</h1>;
+
+Node NoteList() {
+  var store = NotesContext.Use();
+  if (store.IsLoading) return <p>Loading…</p>;
+  return (
+    <>
+      {store.Error is { } error ? <p role="alert">{error} <button onClick={store.Reload}>Reload</button></p> : null}
+      <ul>{store.Notes.Select(note => <li key={note.Id}>{note.Text}</li>)}</ul>
+    </>
+  );
+}
+
+Node NewNote() {
+  var store = NotesContext.Use();
+  var (text, setText) = UseState("");
+
+  async Task Save() {
+    setText("");
+    await store.Add(text);
+  }
+
+  return (
+    <p>
+      <input aria-label="New note" placeholder={$"New note, up to {Note.MaxLength} characters"} value={text} onChange={e => setText(e.Target.Value)}/>
+      <button disabled={text.Trim() == ""} onClick={Save}>Add</button>
+    </p>
+  );
+}

@@ -1,0 +1,42 @@
+using System.Collections.Immutable;
+using System.Net.Http.Json;
+using NotesShared;
+
+/// <summary>Owns the notes: keeps them, downloads them, and uploads new ones. The components inside it use them.</summary>
+Node NotesProvider(HttpClient http, Children children) {
+  var (notes, setNotes) = UseState<ImmutableList<Note>>([]);
+  var (isLoading, setIsLoading) = UseState(true);
+  var (error, setError) = UseState<string?>(null);
+  var (loads, setLoads) = UseState(0);
+
+  // Download: at the start, and again after Reload.
+  UseEffect(async cancel => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      setNotes(await http.GetFromJsonAsync("api/notes", NotesJson.Default.ImmutableListNote, cancel) ?? []);
+    } catch (HttpRequestException) {
+      setError("The notes couldn't be loaded.");
+    }
+    setIsLoading(false);
+  }, [http, loads]);
+
+  // Upload: show the note at once, and take it back if the server refuses it.
+  async Task Add(string text) {
+    var note = new Note(Guid.NewGuid(), text);
+    setError(null);
+    setNotes(all => all.Add(note));
+    try {
+      using var response = await http.PostAsJsonAsync("api/notes", note, NotesJson.Default.Note);
+      response.EnsureSuccessStatusCode();
+    } catch (HttpRequestException) {
+      setNotes(all => all.Remove(note));
+      setError($"'{text}' couldn't be saved.");
+    }
+  }
+
+  // The same object until something changes, so that components don't render for nothing.
+  var store = UseMemo(() => new NotesStore(notes, isLoading, error, Add, () => setLoads(n => n + 1)), [notes, isLoading, error, http]);
+
+  return <NotesContext value={store}>{children}</NotesContext>;
+}

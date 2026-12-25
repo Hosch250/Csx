@@ -1,0 +1,2 @@
+<!-- Keeps CSX out: ../../Directory.Build.targets adds it to every project below. -->
+<Project />

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <!-- The app's files become the server's static files. -->
+    <ProjectReference Include="../App/NotesSample.csproj" />
+    <ProjectReference Include="../Shared/NotesShared.csproj" />
+  </ItemGroup>
+</Project>
