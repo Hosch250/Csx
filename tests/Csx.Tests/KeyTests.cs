@@ -135,6 +135,35 @@ public class KeyTests
         Assert.Contains("same key, \"1\"", Assert.Single(_host.Warnings));
     }
 
+    private static Element Row(string text) => Html.li(null, text);
+
+    [Fact]
+    public void A_list_without_keys_is_reported_once()
+    {
+        Element List(params string[] items) => Probe.Create(() => Fragment.Create([Html.Child(items.Select(Row))]));
+        _host.Render(Html.div(null, List("a", "b"), List("c")));
+        _host.Render(Html.div(null, List("a", "b", "c"), List("c")));
+        Assert.Contains("A list in <Probe> has a <li> without a key", Assert.Single(_host.Warnings));
+
+        _host.Render(Probe.Create(() => Html.Child(new[] { Item.Create("a", key: 1), Item.Create("b") })));
+        Assert.Contains("has a <Item> without a key", _host.Warnings.Last());
+        Assert.Equal(2, _host.Warnings.Count);
+    }
+
+    [Fact]
+    public void Content_that_needs_no_keys_is_not_reported()
+    {
+        Children children = [Row("a"), Row("b")];
+        _host.Render(Html.div(null,
+            Row("c"),
+            Html.Child(children),
+            Fragment.Create(children),
+            Html.Child(new[] { "d", "e" }.Select(text => (Node)text)),
+            Html.Child(new Node?[] { null, Html.li(new() { key = 1 }) }),
+            Html.Child(Array.Empty<Element>())));
+        Assert.Empty(_host.Warnings);
+    }
+
     [Fact]
     public void Unmounting_cleans_up_everything()
     {

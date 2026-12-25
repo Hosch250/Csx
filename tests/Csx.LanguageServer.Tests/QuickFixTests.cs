@@ -75,10 +75,17 @@ public class QuickFixTests
     [InlineData("all.Select(o => <R$$ow order={o}/>)", "all.Select(o => <Row key={o.Id} order={o}/>)")]
     [InlineData("all.Select(o => o.Name).Select(n => <l$$i>{n}</li>)", "all.Select(o => o.Name).Select(n => <li key={n}>{n}</li>)")]
     [InlineData("all.GroupBy(o => o.Name).Select(g => <l$$i/>)", "all.GroupBy(o => o.Name).Select(g => <li key={g.Key}/>)")]
+    [InlineData("from o in all where o.Id > 1 select <l$$i/>", "from o in all where o.Id > 1 select <li key={o.Id}/>")]
     public Task A_missing_key(string before, string after) => Expect(
         $"{Types}Node Row(Order order) => <p/>;\nNode A(Order[] all) => <ul>{{{before}}}</ul>;", $"{Types}Node Row(Order order) => <p/>;\nNode A(Order[] all) => <ul>{{{after}}}</ul>;");
 
+    [Fact]
+    public Task A_missing_key_in_a_loop() => Expect(
+        Types + "Node A(Order[] all) { var rows = new List<Node>(); foreach (var o in all) rows.Add(<l$$i/>); return <ul>{rows}</ul>; }",
+        Types + "Node A(Order[] all) { var rows = new List<Node>(); foreach (var o in all) rows.Add(<li key={o.Id}/>); return <ul>{rows}</ul>; }");
+
     [Theory]
+    [InlineData("Node A(Order[] all) => <ul>{from o in all from n in o.Name select <l$$i/>}</ul>;")]
     [InlineData("Node A(Named[] all) => <ul>{all.Select(o => <l$$i/>)}</ul>;")]
     [InlineData("Node A(Order[] all) => <ul>{all.Select(_ => <l$$i/>)}</ul>;")]
     [InlineData("Node A(Order[] all) => <ul>{all.SelectMany(o => new Node[] { <l$$i/> })}</ul>;")]

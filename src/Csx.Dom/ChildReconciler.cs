@@ -8,7 +8,7 @@ internal static class ChildReconciler
     public static void Reconcile(Fiber parent, IReadOnlyList<Node?> nodes)
     {
         var values = new object?[nodes.Count];
-        for (var i = 0; i < values.Length; i++) values[i] = Normalize(nodes[i]);
+        for (var i = 0; i < values.Length; i++) values[i] = Normalize(parent, nodes[i]);
         new Pass(parent, values).Run();
     }
 
@@ -27,17 +27,25 @@ internal static class ChildReconciler
     }
 
     /// <summary>Null for nothing, a string, an Element, or a list.</summary>
-    private static object? Normalize(Node? node) => node?.Value switch
+    private static object? Normalize(Fiber parent, Node? node) => node?.Value switch
     {
         null or "" => null,
         string or Element => node.Value.Value,
         char character => character.ToString(),
         IFormattable number => number.ToString(null, CultureInfo.CurrentCulture),
-        IEnumerable<Node> list => list.Select(item => (Node?)item).ToArray(),
-        IEnumerable<Node?> list => list.ToArray(),
-        IEnumerable<Element?> list => list.Select(item => (Node?)item).ToArray(),
+        Children children => children.ToArray(), // written in a tag, so their order is fixed
+        IEnumerable<Node> list => CheckKeys(parent, list.Select(item => (Node?)item)),
+        IEnumerable<Node?> list => CheckKeys(parent, list),
+        IEnumerable<Element?> list => CheckKeys(parent, list.Select(item => (Node?)item)),
         var other => throw new InvalidOperationException($"Can't render a {other.GetType()}."),
     };
+
+    private static Node?[] CheckKeys(Fiber parent, IEnumerable<Node?> list)
+    {
+        var nodes = list.ToArray();
+        parent.Root.MissingKeys.Check(parent, nodes);
+        return nodes;
+    }
 
     private static (FiberKind Kind, object? Type) Identify(object value) => value switch
     {

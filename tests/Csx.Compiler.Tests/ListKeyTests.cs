@@ -21,6 +21,38 @@ public class ListKeyTests
     [InlineData("{new Node[] { <[|li|]/>, \"text\" }}")]
     public Task Reports_elements_without_a_key(string child) => Expect(child, "CSX1201");
 
+    private static Task ExpectInBody(string body, params string[] ids) => Harness.Expect($$"""
+        Node A(IReadOnlyList<int> all, bool on) {
+          var rows = new List<Node>();
+          var cells = new Node?[5];
+          {{body}}
+          return <ul>{rows}{cells}</ul>;
+        }
+        """, ids);
+
+    [Theory]
+    [InlineData("foreach (var i in all) rows.Add(<[|li|]/>);")]
+    [InlineData("for (var i = 0; i < 5; i++) { if (on) rows.Insert(0, <[|li|]/>); }")]
+    [InlineData("for (var i = 0; i < 5; i++) cells[i] = on ? <[|li|]/> : null;")]
+    [InlineData("var more = rows.Append(<[|li|]/>);")]
+    [InlineData("var list = System.Collections.Immutable.ImmutableList<Node>.Empty; list = list.Add(<[|li|]/>);")]
+    [InlineData("var q = from i in all select <[|li|]/>;")]
+    [InlineData("var q = from i in all where i > 1 orderby i select i > 2 ? <li key={i}/> : <[|li|]/>;")]
+    [InlineData("var q = from i in all group i by i % 2 into g select <[|li|]/>;")]
+    [InlineData("IEnumerable<Node> More() { foreach (var i in all) yield return <[|li|]/>; } rows.AddRange(More());")]
+    public Task Reports_loops_and_queries(string body) => ExpectInBody(body, "CSX1201");
+
+    [Theory]
+    [InlineData("foreach (var i in all) rows.Add(<li key={i}/>);")]
+    [InlineData("rows.Add(\"text\");")]
+    [InlineData("cells[0] = <li key=\"a\"/>;")]
+    [InlineData("var names = new Dictionary<string, Node>(); names[\"a\"] = <li/>; names.Add(\"b\", <li/>);")]
+    [InlineData("var q = from i in all select <li key={i}/>;")]
+    [InlineData("var q = from i in all select new { i, Icon = <b/> };")]
+    [InlineData("var q = from i in all let icon = <b/> select <li key={i}>{icon}</li>;")]
+    [InlineData("IEnumerable<Node> More() { foreach (var i in all) yield return <li key={i}/>; } rows.AddRange(More());")]
+    public Task Accepts_keys_in_loops_and_queries(string body) => ExpectInBody(body);
+
     [Theory]
     [InlineData("{all.Select(i => <li key={i}>{i}</li>)}")]
     [InlineData("{all.Select(i => <Card key={i} title=\"a\"><li/><li/></Card>)}")]

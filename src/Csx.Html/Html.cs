@@ -9,9 +9,11 @@ public static partial class Html
     /// <summary>
     /// What a child hole lowers to: Child(expr). A call and not a cast to Node, because a cast from object would compile
     /// and then fail at runtime. Lists are copied, so a lazy query runs here and not later, in the renderer.
+    /// Children stay as they are, because the renderer only expects keys in other lists.
     /// </summary>
     public static Node? Child(Node? child) => child?.Value switch
     {
+        Children => child,
         IEnumerable<Node> list => list.ToArray(),
         IEnumerable<Node?> list => list.ToArray(),
         IEnumerable<Element?> list => list.ToArray(),

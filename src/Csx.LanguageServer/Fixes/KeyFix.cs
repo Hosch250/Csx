@@ -30,23 +30,47 @@ internal static class KeyFix
         return new(title, new TextChange(new(at, 0), attribute));
     }
 
-    /// <summary>For "orders.Select(o => …)", "o.Id" or "o".</summary>
+    /// <summary>For an item "o", "o.Id" or "o".</summary>
     private static string? KeyFor(SyntaxNode node, SemanticModel model, CancellationToken cancel)
     {
-        // An element in a list that the function returns belongs to that list.
-        var function = node.Ancestors().FirstOrDefault(n => n is AnonymousFunctionExpressionSyntax or CollectionExpressionSyntax or InitializerExpressionSyntax { RawKind: (int)SyntaxKind.ArrayInitializerExpression });
-        var item = function switch
-        {
-            SimpleLambdaExpressionSyntax simple => simple.Parameter,
-            ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: [var first, ..] } => first,
-            _ => null,
-        };
-        if (item is null || item.Identifier.Text == "_" || model.GetDeclaredSymbol(item, cancel) is not { Type: var type }) return null;
-        if (IsSimple(type)) return item.Identifier.Text;
+        if (ItemOf(node, model, cancel) is not var (item, type) || item == "_") return null;
+        if (IsSimple(type)) return item;
         var name = Names.FirstOrDefault(name => model.LookupSymbols(node.SpanStart, type as INamespaceOrTypeSymbol, name)
             .Any(member => member is IPropertySymbol { IsStatic: false, GetMethod: not null } or IFieldSymbol { IsStatic: false }));
-        return name is null ? null : $"{item.Identifier.Text}.{name}";
+        return name is null ? null : $"{item}.{name}";
     }
+
+    /// <summary>The "o" in "orders.Select(o => …)", "foreach (var o in orders)" and "from o in orders".</summary>
+    private static (string Name, ITypeSymbol Type)? ItemOf(SyntaxNode node, SemanticModel model, CancellationToken cancel)
+    {
+        foreach (var around in node.Ancestors())
+            switch (around)
+            {
+                case SimpleLambdaExpressionSyntax { Parameter: var item }:
+                    return Item(item.Identifier, model.GetDeclaredSymbol(item, cancel)?.Type);
+                case ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: [var item, ..] }:
+                    return Item(item.Identifier, model.GetDeclaredSymbol(item, cancel)?.Type);
+                case ForEachStatementSyntax each:
+                    return Item(each.Identifier, model.GetDeclaredSymbol(each, cancel)?.Type);
+                case QueryExpressionSyntax query:
+                    // With a second "from" or an "into", the first item isn't unique or isn't there.
+                    if (query.Body.Continuation is not null || query.Body.Clauses.Any(c => c is FromClauseSyntax or JoinClauseSyntax)) return null;
+                    return Item(query.FromClause.Identifier, ItemTypeOf(model.GetTypeInfo(query.FromClause.Expression, cancel).Type));
+                // An element in a list that the function returns belongs to that list.
+                case AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or CollectionExpressionSyntax or InitializerExpressionSyntax { RawKind: (int)SyntaxKind.ArrayInitializerExpression }:
+                    return null;
+            }
+        return null;
+
+        static (string, ITypeSymbol)? Item(SyntaxToken name, ITypeSymbol? type) => type is null ? null : (name.Text, type);
+    }
+
+    private static ITypeSymbol? ItemTypeOf(ITypeSymbol? list) => list switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol named => named.AllInterfaces.Prepend(named).FirstOrDefault(i => i is { Name: "IEnumerable", TypeArguments.Length: 1 })?.TypeArguments[0],
+        _ => null,
+    };
 
     private static bool IsSimple(ITypeSymbol type) => type.TypeKind == TypeKind.Enum
         || type.SpecialType is SpecialType.System_String or SpecialType.System_Char or (>= SpecialType.System_SByte and <= SpecialType.System_Double);

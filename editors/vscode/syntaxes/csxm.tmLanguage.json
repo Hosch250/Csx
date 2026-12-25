@@ -8,9 +8,9 @@
   },
   "repository": {
     "element-in-csharp": {
-      "comment": "Markup starts where a C# expression can: after these characters, a return, or at the start of a line. Otherwise the same as #element.",
+      "comment": "Markup starts where a C# expression can: after these characters, a return or select, or at the start of a line. Otherwise the same as #element.",
       "name": "meta.element.csxm",
-      "begin": "(?<=[(\\[{,=>?:]|[(\\[{,=>?:]\\s|\\breturn|\\breturn\\s|^)\\s*(<)(?:((?:[\\p{L}_]\\w*\\.)*\\p{Lu}\\w*)|([\\p{Ll}_][\\w-]*)|(?=>))",
+      "begin": "(?<=[(\\[{,=>?:]|[(\\[{,=>?:]\\s|\\breturn|\\breturn\\s|\\bselect|\\bselect\\s|^)\\s*(<)(?:((?:[\\p{L}_]\\w*\\.)*\\p{Lu}\\w*)|([\\p{Ll}_][\\w-]*)|(?=>))",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.tag.begin.csxm" },
         "2": { "name": "support.class.component.csxm entity.name.type.csxm" },
@@ -80,7 +80,28 @@
       "beginCaptures": { "1": { "name": "punctuation.section.embedded.begin.csxm" }, "2": { "name": "keyword.operator.spread.csxm" } },
       "end": "\\}",
       "endCaptures": { "0": { "name": "punctuation.section.embedded.end.csxm" } },
-      "patterns": [{ "include": "#element" }, { "include": "source.cs#comment" }, { "include": "source.cs#expression" }]
+      "patterns": [{ "include": "#element" }, { "include": "source.cs#comment" }, { "include": "#query" }, { "include": "source.cs#expression" }]
+    },
+    "query": {
+      "comment": "The C# grammar's queries end only at ; or ), and not at the } of a hole.",
+      "begin": "\\b(from)\\b(?=\\s+[\\p{L}_@])",
+      "beginCaptures": { "1": { "name": "keyword.operator.expression.query.from.cs" } },
+      "end": "(?=[;)}])",
+      "patterns": [
+        { "include": "source.cs#comment" },
+        { "include": "#query" },
+        {
+          "comment": "With the = here, because the C# grammar takes all that follows one as an assignment.",
+          "match": "\\b(let)\\s+(@?[\\p{L}_]\\w*)\\s*(=)",
+          "captures": {
+            "1": { "name": "keyword.operator.expression.query.let.cs" },
+            "2": { "name": "entity.name.variable.range-variable.cs" },
+            "3": { "name": "keyword.operator.assignment.cs" }
+          }
+        },
+        { "name": "keyword.operator.expression.query.$1.cs", "match": "\\b(where|join|in|on|equals|orderby|ascending|descending|select|group|by|into)\\b" },
+        { "include": "source.cs#expression" }
+      ]
     },
     "entity": { "name": "constant.character.entity.csxm", "match": "&(?:\\w+|#\\d+|#[xX][0-9a-fA-F]+);" },
     "comment": { "include": "source.cs#comment" }

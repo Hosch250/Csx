@@ -22,6 +22,10 @@ public sealed class ListKeyAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
         context.RegisterSyntaxNodeAction(AnalyzeFunction, SyntaxKind.SimpleLambdaExpression, SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression);
         context.RegisterSyntaxNodeAction(AnalyzeList, SyntaxKind.CollectionExpression, SyntaxKind.ArrayCreationExpression, SyntaxKind.ImplicitArrayCreationExpression);
+        context.RegisterSyntaxNodeAction(AnalyzeQuery, SyntaxKind.QueryExpression);
+        context.RegisterSyntaxNodeAction(AnalyzeAdd, SyntaxKind.InvocationExpression);
+        context.RegisterSyntaxNodeAction(AnalyzeSet, SyntaxKind.SimpleAssignmentExpression);
+        context.RegisterSyntaxNodeAction(AnalyzeYield, SyntaxKind.YieldReturnStatement);
     }
 
     /// <summary>A function whose results become a list, as in "orders.Select(o => …)".</summary>
@@ -47,6 +51,46 @@ public sealed class ListKeyAnalyzer : DiagnosticAnalyzer
         if (!values.Any(v => v is InvocationExpressionSyntax)) return;
         var type = context.SemanticModel.GetTypeInfo(context.Node, context.CancellationToken);
         if (IsList(type.Type ?? type.ConvertedType)) Check(values, context);
+    }
+
+    /// <summary>"from o in orders select …"</summary>
+    private static void AnalyzeQuery(SyntaxNodeAnalysisContext context)
+    {
+        var body = ((QueryExpressionSyntax)context.Node).Body;
+        while (body.Continuation is { } next) body = next.Body;
+        if (body.SelectOrGroup is SelectClauseSyntax select) CheckItem(select.Expression, () => TypeOf((ExpressionSyntax)context.Node, context), context);
+    }
+
+    /// <summary>"rows.Add(…)", in a loop for example.</summary>
+    private static void AnalyzeAdd(SyntaxNodeAnalysisContext context)
+    {
+        var call = (InvocationExpressionSyntax)context.Node;
+        if (HookCall.NameOf(call.Expression)?.Identifier.ValueText is not ("Add" or "Insert" or "Append" or "Prepend") || call.ArgumentList.Arguments.LastOrDefault() is not { } item) return;
+        // A list is changed, or one is returned.
+        CheckItem(item.Expression, () => context.SemanticModel.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol method ? null
+            : IsList(method.ContainingType) ? method.ContainingType : method.ReturnType, context);
+    }
+
+    /// <summary>"rows[i] = …"</summary>
+    private static void AnalyzeSet(SyntaxNodeAnalysisContext context)
+    {
+        if (context.Node is AssignmentExpressionSyntax { Left: ElementAccessExpressionSyntax place, Right: var item }) CheckItem(item, () => TypeOf(place.Expression, context), context);
+    }
+
+    private static void AnalyzeYield(SyntaxNodeAnalysisContext context)
+    {
+        if (context.Node is YieldStatementSyntax { Expression: { } item })
+            CheckItem(item, () => (context.SemanticModel.GetEnclosingSymbol(context.Node.SpanStart, context.CancellationToken) as IMethodSymbol)?.ReturnType, context);
+    }
+
+    private static ITypeSymbol? TypeOf(ExpressionSyntax expression, SyntaxNodeAnalysisContext context) =>
+        context.SemanticModel.GetTypeInfo(expression, context.CancellationToken).Type;
+
+    /// <param name="listType">Only asked for when the item can be an element, because that's cheaper to see.</param>
+    private static void CheckItem(ExpressionSyntax item, Func<ITypeSymbol?> listType, SyntaxNodeAnalysisContext context)
+    {
+        var values = Values(item).ToList();
+        if (values.Any(v => v is InvocationExpressionSyntax) && IsList(listType())) Check(values, context);
     }
 
     private static IEnumerable<ExpressionSyntax> ResultsOf(AnonymousFunctionExpressionSyntax function) => function.ExpressionBody is { } result ? [result]

@@ -2,7 +2,7 @@
 
 React-style components in C#. See [SPEC.md](SPEC.md) for the design.
 
-The repo has phases 0 to 4 of the [plan](SPEC.md#12-phases), plus lazy loading and a test library, for the Dom target: the compiler, the reconciler, every hook except the concurrent ones, typed HTML, SVG and browser APIs, VS Code support, and component libraries as NuGet packages.
+The repo has phases 0 to 4 of the [plan](SPEC.md#12-phases), plus lazy loading and a test library, for the Dom target: the compiler, the reconciler, React's hooks except [a few](#whats-missing), typed HTML, SVG and browser APIs, CSS modules, VS Code support, component libraries as NuGet packages, and templates for `dotnet new`.
 
 ## Run a sample
 
@@ -93,7 +93,7 @@ Switching to a language outside that file gives no error, but the formats stay t
 
 ## Edit in VS Code
 
-[editors/vscode](editors/vscode) is an extension for `.csxm` files, with completion, errors, navigation, rename and formatting. To build it and install it (needs Node):
+[editors/vscode](editors/vscode) is an extension for `.csxm` files, with completion, errors and quick fixes, navigation, rename, formatting and Emmet abbreviations. [Its readme](editors/vscode/README.md) has the details. To build it and install it (needs Node):
 
 ```
 cd editors/vscode
@@ -147,8 +147,8 @@ Without the templates:
 ## What's missing
 
 - **Targets:** only Dom. The React targets aren't started.
-- **Hooks:** `UseTransition` and `UseDeferredValue`, which need concurrent rendering, and `UseActionState`, `UseFormStatus` and `UseOptimistic`.
-- **Checks:** the renderer doesn't warn about missing keys, so only lists that the analyzer recognizes (CSX1201) are checked. A `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
+- **Hooks:** `UseTransition` and `UseDeferredValue`, which need concurrent rendering, React 19's `UseActionState`, `UseFormStatus` and `UseOptimistic`, and the rarely needed `UseImperativeHandle`, `UseInsertionEffect`, `UseDebugValue` and `UseEffectEvent`.
+- **Checks:** a `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).

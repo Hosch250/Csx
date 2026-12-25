@@ -34,6 +34,7 @@ public sealed class Root
         _committer = new(this, _buffer, _effects);
         _events = new(this);
         _forms = new(this);
+        MissingKeys = new(this);
         _tree = new(this, FiberKind.Root, null, null, null) { Pending = Array.Empty<Node?>() };
         Culture.Changed += OnCultureChanged;
     }
@@ -43,6 +44,7 @@ public sealed class Root
 
     /// <summary>For lazy components outside every Suspense.</summary>
     internal SuspenseState Suspense { get; } = new();
+    internal MissingKeyWarnings MissingKeys { get; }
 
     public void Render(Node? tree)
     {

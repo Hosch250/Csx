@@ -218,3 +218,22 @@ C# #if NEVER return <div>; #endif return
 <p>
 C# ;
 
+=== markup after select, only in a query
+var a = from i in all let b = <b/> where i > 1 select <li key={i}>{b}</li>;
+var c = (from int i in all select i into j select j > 2 ? <i/> : null).ToList();
+var select = 1; var from = 2; var d = select <e || from <f;
+Use((from g in all select g), select <h);
+---
+C# var a = from i in all let b =
+<b>
+C# where i > 1 select
+<li>
+  @key
+    {}
+      C# i
+  {}
+    C# b
+C# ; var c = (from int i in all select i into j select j > 2 ?
+<i>
+C# : null).ToList(); var select = 1; var from = 2; var d = select <e || from <f; Use((from g in all select g), select <h);
+

@@ -146,7 +146,7 @@ Node Layout(Component<Header.Props> header, Children children) {
 
 C# never has `<` at the start of an expression, so markup can be told apart from C# without guessing. An element starts at `<` when both of these hold:
 
-1. The previous significant token puts us at the start of an expression: `(` `[` `,` `=` `=>` `return` `?` `:` `??`, a `{` that opens an attribute value hole, a markup child hole, or an initializer (`new List<Node> { <li/> }`, `new() { header = <h1/> }`, an array initializer after `=`); **and**
+1. The previous significant token puts us at the start of an expression: `(` `[` `,` `=` `=>` `return` `?` `:` `??`, `select` in a query, a `{` that opens an attribute value hole, a markup child hole, or an initializer (`new List<Node> { <li/> }`, `new() { header = <h1/> }`, an array initializer after `=`); **and**
 2. The next character is a letter, `_` or `>` (a fragment).
 
 The scanner tells an initializer `{` from a block `{` by what comes before it: `new T`, `new T(…)`, `new()`, `new[]` or `=` start an initializer. A statement can't start with `<`, so a block `{` never needs to allow markup.
@@ -211,7 +211,7 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 - **Anything else is a compile error**, not React's runtime "Objects are not valid as a React child".
 - Because the child is an argument of type `Node?`, a ternary can mix kinds: `{isLoading ? "Loading…" : <Table rows={rows}/>}`. C# gives the conditional the target type `Node?`.
 - Conditionals use the ternary: `{isOpen ? <Panel/> : null}`. C# has no truthy `&&`, so `{isOpen && <Panel/>}` doesn't compile, and CSX doesn't add one.
-- Lists: `{orders.Select(o => <Row key={o.Id} order={o}/>)}`. Analyzer **CSX1201** warns when an element in a list has no `key`. Its code fix adds one if the item has an `Id` or `Key`, or is a string, number or enum itself.
+- Lists: `{orders.Select(o => <Row key={o.Id} order={o}/>)}`. Analyzer **CSX1201** warns when an element in a list has no `key`: in a lambda such as this one, a query expression, a collection expression, a list that a loop fills with `Add`, `Insert` or `rows[i] = …`, or a `yield return`. It doesn't look into a method that only returns the element, as in `orders.Select(ToRow)`, so the renderer also warns, in the browser's console, once for each kind of element in each component. The renderer's warning only appears when .NET's application environment is `Development`: the default for builds, but not for `dotnet publish`. `<WasmApplicationEnvironmentName>` in the project sets the environment, and so does `withApplicationEnvironment` in main.js. Release builds for other environments leave the code out, unless the project sets `<CsxMissingKeyWarnings>true</CsxMissingKeyWarnings>`. Neither warns about the content of a tag, whose order is fixed. The code fix of CSX1201 adds a key if the item has an `Id` or `Key`, or is a string, number or enum itself.
 
 ## 4. Hooks
 

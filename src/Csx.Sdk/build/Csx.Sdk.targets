@@ -2,6 +2,10 @@
   <!-- What every CSX project needs, however it gets the SDK: as Sdk="Csx.Sdk/…", as a PackageReference, or from source. -->
   <PropertyGroup>
     <CsxTarget Condition="'$(CsxTarget)' == ''">Dom</CsxTarget>
+    <!-- Whether the app has the renderer's warnings about lists without keys. They only appear when the application
+         environment is Development, the default for builds but not for publishing. -->
+    <CsxMissingKeyWarnings Condition="'$(CsxMissingKeyWarnings)' == '' and '$(Configuration)' == 'Release' and '$(WasmApplicationEnvironmentName)' != 'Development'">false</CsxMissingKeyWarnings>
+    <CsxMissingKeyWarnings Condition="'$(CsxMissingKeyWarnings)' == ''">true</CsxMissingKeyWarnings>
     <CsxBuildTasks Condition="'$(CsxBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tasks/Csx.Build.dll</CsxBuildTasks>
     <CsxCompiler Condition="'$(CsxCompiler)' == ''">$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/Csx.Compiler.dll</CsxCompiler>
     <!-- Next to the DLL in the package, where an editor finds the PDB without a symbol server. -->
@@ -29,11 +33,13 @@
     </PropertyGroup>
   </Target>
 
-  <!-- Csx.Dom only runs in a browser. Without this, calling it is warning CA1416. -->
+  <!-- For apps. Csx.Dom only runs in a browser: without the attribute, calling it is warning CA1416. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
     <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">
       <_Parameter1>browser</_Parameter1>
     </AssemblyAttribute>
+    <!-- Read by MissingKeyWarnings.cs. Trim makes publishing remove the code when it's off. -->
+    <RuntimeHostConfigurationOption Include="Csx.MissingKeyWarnings" Value="$(CsxMissingKeyWarnings)" Trim="true" />
   </ItemGroup>
 
   <!-- Leaves assemblies with [Lazy] components out of the startup download. A process of its own, so that a running

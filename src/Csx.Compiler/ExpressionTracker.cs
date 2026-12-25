@@ -12,6 +12,8 @@ internal sealed class ExpressionTracker(bool markupAllowed)
     private SyntaxToken _previous;
     // The bracket depth of a "new" whose type and arguments we're still reading. A "{" there is an initializer.
     private int? _newDepth;
+    // The bracket depths of the queries we're in. Only there is "select" a keyword.
+    private readonly Stack<int> _queryDepths = new();
 
     public bool MarkupAllowed { get; private set; } = markupAllowed;
     public int Depth => _open.Count;
@@ -21,6 +23,7 @@ internal sealed class ExpressionTracker(bool markupAllowed)
     public void Next(SyntaxToken token)
     {
         MarkupAllowed = false;
+        if (StartsQuery(token)) _queryDepths.Push(_open.Count);
         switch (token.Kind())
         {
             case SyntaxKind.OpenParenToken:
@@ -35,12 +38,14 @@ internal sealed class ExpressionTracker(bool markupAllowed)
             case SyntaxKind.CloseParenToken or SyntaxKind.CloseBracketToken or SyntaxKind.CloseBraceToken:
                 if (_open.Count > 0) _open.Pop();
                 if (_newDepth > _open.Count) _newDepth = null;
+                EndQueries(_open.Count + 1);
                 break;
             case SyntaxKind.NewKeyword:
                 _newDepth = _open.Count;
                 break;
             case SyntaxKind.SemicolonToken:
                 _newDepth = null;
+                EndQueries(_open.Count);
                 break;
             case SyntaxKind.EqualsToken or SyntaxKind.EqualsGreaterThanToken:
                 _newDepth = null;
@@ -54,8 +59,20 @@ internal sealed class ExpressionTracker(bool markupAllowed)
                 SyntaxKind.QuestionQuestionToken or SyntaxKind.QuestionQuestionEqualsToken:
                 MarkupAllowed = true;
                 break;
+            case SyntaxKind.IdentifierToken when token.Text == "select":
+                MarkupAllowed = _queryDepths.Count > 0 && _queryDepths.Peek() == _open.Count;
+                break;
         }
         _previous = token;
+    }
+
+    /// <summary>Whether it's the name or the type after "from". A variable called "from" never has one of those after it.</summary>
+    private bool StartsQuery(SyntaxToken token) =>
+        _previous.Text == "from" && (token.IsKind(SyntaxKind.IdentifierToken) || SyntaxFacts.IsPredefinedType(token.Kind()));
+
+    private void EndQueries(int depth)
+    {
+        while (_queryDepths.Count > 0 && _queryDepths.Peek() >= depth) _queryDepths.Pop();
     }
 
     private void Open(Bracket bracket)

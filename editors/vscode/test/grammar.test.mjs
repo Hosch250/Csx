@@ -17,7 +17,14 @@ test("markup starts where an expression can", () => {
   assert.deepEqual(tags("Node A() => ok ? <a/> : <Ui.Button>x</Ui.Button>;"), ["a", "C:Ui.Button", "C:Ui.Button"]);
   assert.deepEqual(tags("Node A() => <ul>{items.Select(i => <li key={i}>{i}</li>)}</ul>;"), ["ul", "li", "li", "ul"]);
   assert.deepEqual(tags("Node A() => <X fallback={<p>…</p>}><b/></X>;"), ["C:X", "p", "p", "b", "C:X"]);
+  assert.deepEqual(tags("Node A() => <ul>{from i in items select <li key={i}/>}</ul>;"), ["ul", "li", "ul"]);
   assert.deepEqual(tags("Node A() => <Table<Order> rows={rows}><b/></Table>;"), ["C:Table", "b", "C:Table"]);
+});
+
+test("a query ends with its hole", () => {
+  const tokens = tokenize(grammar, "Node A() => <ul>{from i in all let s = new { i } where i > 1 from j in s select <li key={j}>{j}</li>}</ul>; int select;");
+  const queryWords = tokens.filter(([, scopes]) => scopes.some(s => s.startsWith("keyword.operator.expression.query"))).map(([text]) => text.trim());
+  assert.deepEqual(queryWords, ["from", "in", "let", "where", "from", "in", "select"]);
 });
 
 test("a comparison and type arguments aren't markup", () => {

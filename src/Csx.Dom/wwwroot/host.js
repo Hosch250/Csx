@@ -29,7 +29,7 @@ export async function connect(runtime) {
     },
   });
   dotnetDom = (await runtime.getAssemblyExports("Csx.Dom")).Csx.Dom;
-  dotnetDom.Start(navigator.language);
+  dotnetDom.Start(navigator.language, runtime.getConfig().applicationEnvironment);
 }
 
 class Root {

@@ -59,8 +59,9 @@ public static partial class Dom
 
     /// <summary>Runs before Main.</summary>
     [JSExport]
-    internal static void Start(string language)
+    internal static void Start(string language, string environment)
     {
+        MissingKeyWarnings.IsDevelopment = environment == "Development";
         Js.Runtime = new JsRuntime();
         LazyAssembly.Loader = JsLoadAssembly;
         try { Culture.Set(language); }
