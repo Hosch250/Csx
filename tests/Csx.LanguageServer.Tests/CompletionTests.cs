@@ -32,14 +32,14 @@ public class CompletionTests
     }
 
     [Fact]
-    public async Task Components_in_other_namespaces_are_offered_with_their_full_name()
+    public async Task Components_in_other_namespaces_come_with_a_using_directive()
     {
         var workspace = await TestWorkspace.CreateAsync(("Test.csxm", "Node A() => <$$;"), ("Lib/Button.csxm", "public Node Button() => <p/>;"), ("Lib/Hidden.csxm", "Node Hidden() => <p/>;"));
         var labels = (await workspace.CompleteAsync()).Select(i => i.Label).ToList();
-        Assert.Contains("Lib.Button", labels);
+        Assert.Contains("Button", labels);
         Assert.Contains("Lib", labels);
-        Assert.DoesNotContain("Lib.Hidden", labels);
-        Assert.Equal("Node A() => <Lib.Button;", await workspace.CompleteWithAsync("Lib.Button"));
+        Assert.DoesNotContain("Hidden", labels);
+        Assert.Equal("using Lib;\n\nNode A() => <Button;", await workspace.CompleteWithAsync("Button"));
 
         await workspace.ChangeAsync("Test.csxm", "Node A() => <Lib.$$;");
         Assert.Equal(["Button"], (await workspace.CompleteAsync('.')).Select(i => i.Label));

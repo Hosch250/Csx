@@ -32,14 +32,18 @@ internal sealed class Server
         return new { capabilities = Capabilities, serverInfo = new { name = "CSX" } };
     }
 
+    private static readonly string[] TriggerCharacters =
+        [".", "<", "/", " ", "{", .. Enumerable.Range(0, 128).Where(c => EmmetCompletion.IsTrigger((char)c)).Select(c => ((char)c).ToString())];
+
     private static object Capabilities => new
     {
         textDocumentSync = new { openClose = true, change = 2 },
-        completionProvider = new { triggerCharacters = new[] { ".", "<", "/", " ", "{" }, resolveProvider = true },
+        completionProvider = new { triggerCharacters = TriggerCharacters, resolveProvider = true },
         hoverProvider = true,
         definitionProvider = true,
         referencesProvider = true,
         documentHighlightProvider = true,
+        codeActionProvider = new { codeActionKinds = new[] { CodeAction.QuickFix } },
         renameProvider = new { prepareProvider = true },
         linkedEditingRangeProvider = true,
         documentFormattingProvider = true,
@@ -124,7 +128,7 @@ internal sealed class Server
     public Task<CompletionList?> Completion(CompletionParams parameters, CancellationToken cancel) => OnFile<CompletionList>(parameters.TextDocument, async (snapshot, file) =>
     {
         var trigger = parameters.Context is { TriggerKind: 2, TriggerCharacter: [var typed] } ? typed : (char?)null;
-        return new(false, [.. await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel)]);
+        return await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel);
     }, cancel);
 
     [JsonRpcMethod("completionItem/resolve", UseSingleObjectParameterDeserialization = true)]
@@ -165,6 +169,10 @@ internal sealed class Server
         try { return await LanguageServer.Rename.GetEditAsync(snapshot, file, file.Text.ToOffset(parameters.Position), parameters.NewName, cancel); }
         catch (ArgumentException error) { throw new LocalRpcException(error.Message) { ErrorCode = -32803 /* RequestFailed */ }; }
     }, cancel);
+
+    [JsonRpcMethod("textDocument/codeAction", UseSingleObjectParameterDeserialization = true)]
+    public Task<List<CodeAction>?> CodeActions(CodeActionParams parameters, CancellationToken cancel) => OnFile<List<CodeAction>>(parameters.TextDocument, async (snapshot, file) =>
+        parameters.Context.Only is { } only && !only.Contains(CodeAction.QuickFix) ? [] : await UsingFixes.GetAsync(snapshot, file, parameters.Context.Diagnostics, cancel), cancel);
 
     [JsonRpcMethod("textDocument/linkedEditingRange", UseSingleObjectParameterDeserialization = true)]
     public Task<LinkedEditingRanges?> LinkedEditing(PositionParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument,

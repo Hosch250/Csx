@@ -2,7 +2,8 @@
 
 Support for `.csxm` files: [CSX](https://github.com/Hosch250/Csx), React-style components in C#.
 
-- Completion of tags, props, HTML attributes and C#
+- Completion of tags, props, HTML attributes and C#. It adds the using directive that a component or type needs, and there's a quick fix for one that's missing
+- Emmet abbreviations: `ul.list>li*3` expands to CSX, with constants for the classes in the component's CSS file
 - The errors and warnings of a build, as you type
 - Hover, go to definition, find references and rename, across files and projects. Go to definition also opens the source of packages
 - Formatting of the file or the selection. It keeps your line breaks, and follows the C# settings in `.editorconfig`

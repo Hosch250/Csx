@@ -86,7 +86,7 @@ npm run generate
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** switching at runtime to a culture whose data the browser didn't download at startup hasn't been tested.
-- **Editors:** code fixes, adding a using directive during completion, Emmet expansion, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
+- **Editors:** code fixes other than adding a using directive, `lorem` and shorthands such as `input:email` in Emmet abbreviations, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem
 

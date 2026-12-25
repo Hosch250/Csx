@@ -37,6 +37,12 @@ async function type(editor, marked, text) {
   for (const character of text) await vscode.commands.executeCommand("type", { text: character });
 }
 
+/** Takes the first suggestion, once there is one. */
+const accept = (editor, isDone) => until("the suggestion to be taken", async () => {
+  if (!isDone()) await vscode.commands.executeCommand("acceptSelectedSuggestion");
+  return isDone();
+}, 15);
+
 const ask = (command, document, marked, ...more) => vscode.commands.executeCommand(command, document.uri, at(document, marked), ...more);
 const nameOf = uri => uri.path.split("/").at(-1);
 
@@ -136,6 +142,39 @@ const tests = {
     const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length === 1 && vscode.languages.getDiagnostics(document.uri));
     assert.equal(error.code, "CS0103");
     assert.equal(document.getText(error.range), "compxleted");
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
+  async "an Emmet abbreviation expands"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await type(editor, "|<h2>Statistics", "ul>li.x*2");
+    await accept(editor, () => /<ul>\r?\n +<li className="x"><\/li>\r?\n +<li className="x"><\/li>\r?\n *<\/ul>/.test(document.getText()));
+    // The caret is at the first stop, and tab goes to the next.
+    await type(editor, null, "a");
+    await vscode.commands.executeCommand("jumpToNextSnippetPlaceholder");
+    await type(editor, null, "b");
+    assert.match(document.getText(), /<li className="x">a<\/li>\s+<li className="x">b<\/li>/);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
+  async "a type from another namespace is completed with its using directive"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await type(editor, "{completed|} of", " + StringBuilde");
+    await accept(editor, () => /^using System\.Text;\r?$/m.test(document.getText()) && document.getText().includes("{completed + StringBuilder}"));
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
+  async "a quick fix adds a using directive"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await editor.edit(edit => edit.insert(at(document, "{|completed} of"), "new StringBuilder().Length + "));
+    const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length > 0 && vscode.languages.getDiagnostics(document.uri));
+    const fixes = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", document.uri, error.range, "quickfix");
+    const fix = fixes.find(f => f.title === "using System.Text;");
+    await vscode.workspace.applyEdit(fix.edit);
+    await until("no errors", () => vscode.languages.getDiagnostics(document.uri).length === 0);
     await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
 };

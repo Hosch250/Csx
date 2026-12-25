@@ -28,6 +28,10 @@ internal static class TagSymbols
     public static IMethodSymbol? CreateOf(INamedTypeSymbol type) => type.GetMembers("Create").OfType<IMethodSymbol>()
         .FirstOrDefault(m => m is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, ReturnType.Name: "Element" } && IsCsx(m.ReturnType));
 
+    /// <summary>The methods for HTML and SVG elements, such as "Html.div".</summary>
+    public static IEnumerable<IMethodSymbol> HtmlTags(Compilation compilation) => compilation.GetTypeByMetadataName("Csx.Html")?.GetMembers().OfType<IMethodSymbol>()
+        .Where(m => m.ReturnType.Name == "Element" && char.IsLower(m.Name[0])).DistinctBy(m => m.Name) ?? [];
+
     /// <summary>The settable attributes of an HTML element, or of a component's [Rest] parameter for one.</summary>
     public static IEnumerable<IPropertySymbol> AttributesOf(ITypeSymbol propsType)
     {
