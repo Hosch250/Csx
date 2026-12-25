@@ -11,6 +11,9 @@ public class DepsTests
     [InlineData("var x = UseMemo(() => count + 1, [|[id]|]); Show(x);")]
     [InlineData("var f = UseCallback((int n) => n + count, [|[]|]); Show(f);")]
     [InlineData("UseEffect(async token => { await Task.Delay(id, token); }, [|[]|]);")]
+    [InlineData("UseEffect(() => Show(x: id), [|[]|]);")]
+    [InlineData("UseEffect(() => Helpers.Rename(id: id, name: \"a\"), [|[]|]);")]
+    [InlineData("var b = UseMemo(() => <Badge text={user.Name}/>, [|[]|]); Show(b);")]
     public Task Reports_what_is_left_out(string body) => Expect(body, "CSX1003");
 
     [Theory]
@@ -21,11 +24,16 @@ public class DepsTests
     [InlineData("UseEffect(() => { var own = 1; setCount(own); dispatch(1); box.Current = 2; }, []);")]
     [InlineData("const int fixedValue = 1; UseEffect(() => Show(fixedValue), []);")]
     [InlineData("UseEffect(() => setCount(c => c + 1), Deps.Once);")]
+    [InlineData("UseEffect(() => Show(x: 1), []);")]
+    [InlineData("UseEffect(() => Show(new User(Id: id, Name: \"a\")), [id]);")]
+    [InlineData("UseEffect(() => { User other = new(Name: \"a\", Id: 1); Show(other); }, []);")]
+    [InlineData("var b = UseMemo(() => <Badge text=\"a\" key=\"b\">c</Badge>, []); Show(b);")]
     public Task Accepts_complete_and_stable_deps(string body) => Expect(body);
 
     private static Task Expect(string body, params string[] ids) => Harness.Expect($$"""
         record User(int Id, string Name);
-        static class Helpers { public static void Show(object? x) { } }
+        static class Helpers { public static void Show(object? x) { } public static void Rename(int id, string name) { } }
+        Node Badge(string text, Children children = default) => <b>{text}{children}</b>;
         Node A(int id, User user) {
           var (count, setCount) = UseState(0);
           var (sum, dispatch) = UseReducer((int s, int a) => s + a, 0);

@@ -36,6 +36,8 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
         var reported = new HashSet<string>();
         foreach (var identifier in function.DescendantNodes().OfType<IdentifierNameSyntax>())
         {
+            // The name of an argument, as in "Move(x: 1)", is a parameter of the called method. Props in markup lower to these.
+            if (identifier.Parent is NameColonSyntax) continue;
             if (context.SemanticModel.GetSymbolInfo(identifier, context.CancellationToken).Symbol is not { } symbol) continue;
             if (!IsReactive(symbol, function) || IsStable(symbol, context)) continue;
             // "user.Name" is covered by "user" and by "user.Name", but not by "user.Id".
