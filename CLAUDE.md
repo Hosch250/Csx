@@ -1,6 +1,6 @@
 # CSX
 
-React-style components in C#: a compiler for `.csxm` files, a renderer for the browser (.NET WebAssembly), and tools around them. `SPEC.md` is the design and `README.md` is for users. The spec is long, so search for the section you need.
+React-style components in C#: a compiler for `.csxm` files, a renderer for the browser (.NET WebAssembly), and tools around them. `SPEC.md` is the design. `README.md` introduces CSX to new users, and `docs/guide.md` is for those who use it. The spec is long, so search for the section you need.
 
 To write or change `.csxm` files, use the `csx` skill in `.claude/skills/csx`.
 
@@ -65,4 +65,4 @@ After one build, run these at the same time with `--no-build`. Don't run several
 ## Style
 
 - Keep files small and about one thing, and functions short. Look over both after writing code.
-- Comments and docs are plain, short sentences that say why. Behavior that users see belongs in `SPEC.md`, and in `README.md` if they need it to get started. Remove what you build from "What's missing" there.
+- Comments and docs are plain, short sentences that say why. Behavior that users see belongs in `SPEC.md`, and in `docs/guide.md` if they need it in their apps. Remove what you build from "What's missing" there. Keep `README.md` short, and its examples working.

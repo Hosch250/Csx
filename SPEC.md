@@ -354,6 +354,7 @@ var theme = ThemeContext.Use();
 - **Why a type.** Tags are types everywhere else (6.4), and this keeps that rule with no exception. It also reads like React 19's `<ThemeContext value={…}>`. There's no `.Provider` and no `.Consumer`: hooks replace `Consumer`.
 - **The value type can be anything.** Several contexts can share one, such as `LocaleContext` and `DirectionContext` both holding a `string`. The value type doesn't have to know about CSX, so a record from a shared library works.
 - **A default is required.** `Default` is what `Use()` returns with no provider above. A context class without one is error **CSX1401**.
+- **In a `.cs` file, a context class can't be nested in another class.** This is by design: nothing completes a nested one, so declare it directly in its namespace.
 - **What the generator adds:** the `value` and `children` props, the component code for the provider, and `static Theme Use()`. `Use()` is a hook (4.3), with the same rules as the others.
 - **Equality.** Consumers re-render when the provided value changes by C# equality (4.2). React compares by reference, so a provider that builds a new object on every render re-renders every consumer. Here, a new record with the same values re-renders nothing.
 
