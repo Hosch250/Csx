@@ -41,6 +41,8 @@ internal sealed class Server
         documentHighlightProvider = true,
         renameProvider = new { prepareProvider = true },
         linkedEditingRangeProvider = true,
+        documentFormattingProvider = true,
+        documentRangeFormattingProvider = true,
         semanticTokensProvider = new { legend = new { tokenTypes = Coloring.TokenTypes, tokenModifiers = Array.Empty<string>() }, full = true },
     };
 
@@ -166,6 +168,13 @@ internal sealed class Server
     [JsonRpcMethod("textDocument/linkedEditingRange", UseSingleObjectParameterDeserialization = true)]
     public Task<LinkedEditingRanges?> LinkedEditing(PositionParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument,
         (_, file) => Task.FromResult(TagEditing.LinkedNames(file, file.Text.ToOffset(parameters.Position))), cancel);
+
+    [JsonRpcMethod("textDocument/formatting", UseSingleObjectParameterDeserialization = true)]
+    public Task<List<TextEdit>?> Format(FormattingParams parameters, CancellationToken cancel) => OnFile<List<TextEdit>>(parameters.TextDocument, async (snapshot, file) =>
+        await Formatting.GetAsync(snapshot, file, parameters.Options, parameters.Range is { } range ? file.Text.ToSpan(range) : null, cancel), cancel);
+
+    [JsonRpcMethod("textDocument/rangeFormatting", UseSingleObjectParameterDeserialization = true)]
+    public Task<List<TextEdit>?> FormatRange(FormattingParams parameters, CancellationToken cancel) => Format(parameters, cancel);
 
     [JsonRpcMethod("textDocument/semanticTokens/full", UseSingleObjectParameterDeserialization = true)]
     public Task<SemanticTokens?> SemanticTokens(DocumentParams parameters, CancellationToken cancel) => OnFile<SemanticTokens>(parameters.TextDocument,

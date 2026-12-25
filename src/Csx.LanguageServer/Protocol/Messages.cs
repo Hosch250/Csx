@@ -28,6 +28,8 @@ public sealed record PositionParams(DocumentId TextDocument, Position Position);
 public sealed record ReferenceParams(DocumentId TextDocument, Position Position, ReferenceContext Context);
 public sealed record ReferenceContext(bool IncludeDeclaration);
 public sealed record RenameParams(DocumentId TextDocument, Position Position, string NewName);
+public sealed record FormattingParams(DocumentId TextDocument, Range? Range, FormattingOptions Options);
+public sealed record FormattingOptions(int TabSize, bool InsertSpaces);
 public sealed record CompletionParams(DocumentId TextDocument, Position Position, CompletionContext? Context);
 public sealed record CompletionContext(int TriggerKind, string? TriggerCharacter);
 

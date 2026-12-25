@@ -5,6 +5,7 @@ Support for `.csxm` files: [CSX](https://github.com/Hosch250/Csx), React-style c
 - Completion of tags, props, HTML attributes and C#
 - The errors and warnings of a build, as you type
 - Hover, go to definition, find references and rename, across files and projects
+- Formatting of the file or the selection. It keeps your line breaks, and follows the C# settings in `.editorconfig`
 - Close tags added as you type, and both tags of an element edited together
 
 It needs the .NET 11 SDK. Run `dotnet restore` or build the project once, so that its packages are there. Files are only checked when they belong to a project below the folder that's open.

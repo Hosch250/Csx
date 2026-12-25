@@ -90,6 +90,20 @@ const tests = {
     assert.ok(tokens.data.length > 100);
   },
 
+  async "formatting indents markup and C#"() {
+    const { document } = await open("Counter.csxm");
+    const options = { tabSize: 2, insertSpaces: true };
+    assert.deepEqual(await vscode.commands.executeCommand("vscode.executeFormatDocumentProvider", document.uri, options) ?? [], []);
+
+    const original = document.getText();
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), original.replace(/^ +/gm, "").replace("count + 1", "count+1"));
+    await vscode.workspace.applyEdit(edit);
+    await vscode.commands.executeCommand("editor.action.formatDocument");
+    await until("the formatted text", () => document.getText() === original, 10);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+
   async "typing shows errors, and closes tags"() {
     const editor = await open("StatsPage.csxm");
     const { document } = editor;

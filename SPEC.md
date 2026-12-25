@@ -877,7 +877,7 @@ Editor ──LSP──► Csx.LanguageServer
 | Rename | the server, from Roslyn's references. A component or prop is several C# symbols (6.3), which are renamed as one; both tags of an element are renamed |
 | Diagnostics | parser errors (CSX0xxx) + mapped Roslyn errors (CSxxxx) + analyzers (CSX1xxx and up) |
 | Semantic coloring | the Roslyn classifier for C# spans, the server for markup |
-| Formatting | the server formats markup; C# holes go through Roslyn's formatter |
+| Formatting | the server formats markup; C# goes through Roslyn's formatter, with a placeholder for each element (9.6) |
 | Target-specific errors | analyzers for the project's targets, such as CSX3xxx for `ReactJs`, as you type |
 | Debugging | `#line` maps (6.2) for the WebAssembly targets; source maps (7.3.2) for `ReactJs` |
 
@@ -917,6 +917,14 @@ Editor ──LSP──► Csx.LanguageServer
 | CSX1400–1499 | contexts |
 | CSX2000–2099 | target compatibility |
 | CSX3000–3999 | JavaScript translation (`ReactJs`): unsupported construct, BCL member or package |
+
+### 9.6 Formatting
+
+- **Only whitespace changes, and line breaks in markup stay where they are.** Long tags aren't wrapped. The server checks that the result has the same other characters and lowers to the same code; if not, it changes nothing. A file with syntax errors isn't formatted.
+- **Children** are one step deeper than the line their element starts on, and so is markup on its own line after `(` or `=>`.
+- **Attributes** on lines of their own line up with the first one. When that's on a new line too, they're one step deeper than the element.
+- **Within a tag**, there's one space between attributes, and none around `=` or before `>`. `<p/>` and `<p />` both stay.
+- **Braces in C#**, on the same line or the next, follow `csharp_new_line_before_open_brace` in `.editorconfig`, from a section that applies to `.cs` files. Without it, they follow what the file mostly does. Indentation comes from the editor.
 
 ## 10. Testing (`Csx.Testing`)
 
@@ -976,7 +984,7 @@ samples/  tests/  docs/
 | 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, Dom target with no diffing | the counter works in a browser |
 | 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
 | 2. Dom reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
-| 3. Language server (in progress: everything in 9.2 but formatting) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
+| 3. Language server (built) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | 4. NuGet | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
 | Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
