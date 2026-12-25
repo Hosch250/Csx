@@ -12,8 +12,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../App/NotesSample.csproj" />
-    <ProjectReference Include="../../../src/Csx.Testing/Csx.Testing.csproj" />
+    <ProjectReference Include="../../../src/Fibra.Testing/Fibra.Testing.csproj" />
   </ItemGroup>
-  <!-- What the package of Csx.Testing adds to a project. -->
-  <Import Project="../../../src/Csx.Testing/build/Csx.Testing.props" />
+  <!-- What the package of Fibra.Testing adds to a project. -->
+  <Import Project="../../../src/Fibra.Testing/build/Fibra.Testing.props" />
 </Project>

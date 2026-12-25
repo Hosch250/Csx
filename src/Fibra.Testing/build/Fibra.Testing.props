@@ -1,0 +1,7 @@
+<Project>
+  <!-- So that tests can write "Render(<Counter/>)". -->
+  <ItemGroup>
+    <Using Include="Fibra.Testing" />
+    <Using Include="Fibra.Testing.TestRenderer" Static="true" />
+  </ItemGroup>
+</Project>

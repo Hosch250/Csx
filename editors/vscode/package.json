@@ -1,9 +1,9 @@
 {
-  "name": "csx-vscode",
-  "displayName": "CSX",
+  "name": "fibra-vscode",
+  "displayName": "Fibra",
   "description": "React-style components in C#: completion, errors, navigation and rename for .csxm files.",
   "version": "0.1.0",
-  "publisher": "csx",
+  "publisher": "fibra",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "https://github.com/Hosch250/Csx.git" },
   "engines": { "vscode": "^1.110.0" },
@@ -25,28 +25,28 @@
     "configurationDefaults": {
       "[csxm]": { "editor.linkedEditing": true, "editor.wordBasedSuggestions": "off" }
     },
-    "commands": [{ "command": "csx.restartServer", "title": "Restart Language Server", "category": "CSX" }],
+    "commands": [{ "command": "fibra.restartServer", "title": "Restart Language Server", "category": "Fibra" }],
     "configuration": {
-      "title": "CSX",
+      "title": "Fibra",
       "properties": {
-        "csx.dotnetPath": {
+        "fibra.dotnetPath": {
           "type": "string",
           "default": "dotnet",
           "scope": "machine",
           "description": "The dotnet command that runs the language server. It needs the .NET 11 SDK."
         },
-        "csx.serverPath": {
+        "fibra.serverPath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Csx.LanguageServer.dll, to use instead of the one that comes with the extension."
+          "description": "Fibra.LanguageServer.dll, to use instead of the one that comes with the extension."
         },
-        "csx.autoCloseTags": {
+        "fibra.autoCloseTags": {
           "type": "boolean",
           "default": true,
           "description": "Add the close tag when you type the '>' of an open tag."
         },
-        "csx.trace.server": {
+        "fibra.trace.server": {
           "type": "string",
           "enum": ["off", "messages", "verbose"],
           "default": "off",
@@ -57,7 +57,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
-    "server": "dotnet publish ../../src/Csx.LanguageServer -c Release -o server --nologo -v q",
+    "server": "dotnet publish ../../src/Fibra.LanguageServer -c Release -o server --nologo -v q",
     "package": "npm run build && npm run server && vsce package --no-dependencies --skip-license",
     "test": "npm run build && node test/run.mjs"
   },

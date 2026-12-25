@@ -1,6 +1,0 @@
-<Project>
-  <!-- The one place for the version: the repo builds every package with it, and the SDK references them by it. -->
-  <PropertyGroup>
-    <CsxVersion>0.1.0</CsxVersion>
-  </PropertyGroup>
-</Project>

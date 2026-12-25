@@ -1,6 +1,6 @@
-# CSX guide
+# Fibra guide
 
-The practical side of CSX. [The readme](../README.md) introduces it, and [the spec](../SPEC.md) has the full design.
+The practical side of Fibra. [The readme](../README.md) introduces it, and [the spec](../SPEC.md) has the full design.
 
 ## Samples
 
@@ -26,7 +26,7 @@ Each sample teaches one thing. This is a good order to read them in:
 
 For `Notes`, open the address that the server prints. Run the tests with `dotnet test samples/Todo/Tests` and `dotnet test samples/Notes/Tests`.
 
-`Packages` uses the CSX packages instead of this repo's projects, so it isn't in `Csx.slnx`. Pack first, and again after each change to CSX or `Acme.Ui`:
+`Packages` uses the Fibra packages instead of this repo's projects, so it isn't in `Fibra.slnx`. Pack first, and again after each change to Fibra or `Acme.Ui`:
 
 ```
 dotnet build samples/Packages/pack.proj
@@ -47,7 +47,7 @@ See [the spec](../SPEC.md#512-styles-css-files-next-to-components) for global st
 
 ## Pages and links
 
-`Csx.Router` is a package of its own. Apps from the template have it; add it to others with `dotnet add package Csx.Router`. The address chooses the page, with a C# `switch`:
+`Fibra.Router` is a package of its own. Apps from the template have it; add it to others with `dotnet add package Fibra.Router`. The address chooses the page, with a C# `switch`:
 
 ```csharp
 Node App() => (
@@ -70,11 +70,11 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 - `Routing.UseNavigation().To("/orders")` goes somewhere from code.
 - `index.html` needs `<base href="/">`, or the app's folder, such as `<base href="/shop/">`. On your server, answer unknown addresses with `index.html`; in ASP.NET Core that's `app.MapFallbackToFile("index.html")`.
 
-See [the spec](../SPEC.md#513-routing-csxrouter) for the details.
+See [the spec](../SPEC.md#513-routing-fibrarouter) for the details.
 
 ## Test your components
 
-`Csx.Testing` renders components without a browser, and finds elements as React Testing Library does. Tests are `.csxm` files in an xUnit, NUnit or MSTest project:
+`Fibra.Testing` renders components without a browser, and finds elements as React Testing Library does. Tests are `.csxm` files in an xUnit, NUnit or MSTest project:
 
 ```csharp
 public class CounterTests {
@@ -101,11 +101,11 @@ var screen = Render(Greeting.Create(name: "Ann"));      // .cs
 
 `dotnet test` runs both kinds. So does the Test Explorer of C# Dev Kit in VS Code, where clicking a test opens it in its `.csxm` file.
 
-There's no layout, and CSS files aren't loaded, so an element that only a class hides counts as visible. See [the tests of the Notes sample](../samples/Notes/Tests/NotesAppTests.csxm) for more examples, and [the spec](../SPEC.md#10-testing-csxtesting) for the details.
+There's no layout, and CSS files aren't loaded, so an element that only a class hides counts as visible. See [the tests of the Notes sample](../samples/Notes/Tests/NotesAppTests.csxm) for more examples, and [the spec](../SPEC.md#10-testing-fibratesting) for the details.
 
 ## Languages
 
-Numbers, dates and currencies are formatted for the browser's language. `Csx.Culture.Set("pl-PL")` switches to another one and renders everything again.
+Numbers, dates and currencies are formatted for the browser's language. `Fibra.Culture.Set("pl-PL")` switches to another one and renders everything again.
 
 **If your app lets people switch languages, add this to its project file:**
 
@@ -127,20 +127,20 @@ Switching to a language outside that file gives no error, but the formats stay t
 
 ## Projects and packages
 
-`dotnet build samples/Packages/pack.proj` writes the CSX packages to `artifacts/packages`. Add that folder as a NuGet source, and install the templates from it:
+`dotnet build samples/Packages/pack.proj` writes the Fibra packages to `artifacts/packages`. Add that folder as a NuGet source, and install the templates from it:
 
 ```
-dotnet nuget add source <full path of the repo>/artifacts/packages -n csx-local
-dotnet new install artifacts/packages/Csx.Templates.0.1.0.nupkg
+dotnet nuget add source <full path of the repo>/artifacts/packages -n fibra-local
+dotnet new install artifacts/packages/Fibra.Templates.0.1.0.nupkg
 ```
 
-`dotnet new csx -n MyShop` then creates an app, and `dotnet new csx-lib -n Acme.Ui` a component library. Their `Directory.Build.rsp` makes `dotnet build` describe errors in terms of the markup. To get that in another project, copy it and the `.csx` folder from a new one. [The notes](../src/Csx.Templates/NOTES.md) say how the templates work and what's left to do.
+`dotnet new fibra -n MyShop` then creates an app, and `dotnet new fibra-lib -n Acme.Ui` a component library. Their `Directory.Build.rsp` makes `dotnet build` describe errors in terms of the markup. To get that in another project, copy it and the `.fibra` folder from a new one. [The notes](../src/Fibra.Templates/NOTES.md) say how the templates work and what's left to do.
 
 Without the templates:
 
-- An app is `<Project Sdk="Csx.Sdk/0.1.0">`, like [Shop](../samples/Packages/Shop/Shop.csproj).
-- A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`, like [Acme.Ui](../samples/Packages/Acme.Ui/Acme.Ui.csproj). `dotnet pack` makes a package that apps can add with `dotnet add package`.
-- A test project uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`, `Csx.Testing` and your test framework.
+- An app is `<Project Sdk="Fibra.Sdk/0.1.0">`, like [Shop](../samples/Packages/Shop/Shop.csproj).
+- A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Fibra.Sdk`, like [Acme.Ui](../samples/Packages/Acme.Ui/Acme.Ui.csproj). `dotnet pack` makes a package that apps can add with `dotnet add package`.
+- A test project uses `Microsoft.NET.Sdk` with a `PackageReference` to `Fibra.Sdk`, `Fibra.Testing` and your test framework.
 
 ## Edit in VS Code
 
@@ -150,7 +150,7 @@ Without the templates:
 cd editors/vscode
 npm ci
 npm run package
-code --install-extension csx-vscode-0.1.0.vsix
+code --install-extension fibra-vscode-0.1.0.vsix
 ```
 
 ## What's missing

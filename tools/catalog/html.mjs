@@ -2,7 +2,7 @@
 import ts from "typescript";
 import { className, escape, pascal } from "./csharp.mjs";
 
-// Written by hand in Csx.Html, or meaningless outside React.
+// Written by hand in Fibra.Html, or meaningless outside React.
 const handWritten = new Set(["children", "dangerouslySetInnerHTML", "suppressContentEditableWarning", "suppressHydrationWarning",
   "style", "key", "ref", "defaultValue", "defaultChecked", "autoFocus", "action", "formAction"]);
 const handWrittenOnControls = new Set(["value", "checked"]);
@@ -16,15 +16,15 @@ export function generateHtml({ checker, find }, { aliases }, output) {
     .map(m => ({ name: m.name.text, type: m.type?.getText().replace(/\s+/g, " ") ?? "any" }));
 
   const events = eventsOf(members("DOMAttributes"));
-  output.write("Events", "Csx", eventLines(events));
+  output.write("Events", "Fibra", eventLines(events));
 
   const { elements, classes } = elementsOf(checker, find);
-  output.write("Elements", "Csx", wrap("public static partial class Html", elements.map(elementLine)));
+  output.write("Elements", "Fibra", wrap("public static partial class Html", elements.map(elementLine)));
   const inherited = { HtmlProps: members("HTMLAttributes"), MediaProps: [...members("HTMLAttributes"), ...members("MediaHTMLAttributes")] };
   const ownMembers = c => (c.interface ? members(c.interface) : []).filter(m => !inherited[c.base]?.some(i => i.name === m.name));
-  output.write("HtmlProps", "Csx", wrap("public static partial class Html", [...classes.values()].filter(c => c.name !== "SvgProps")
+  output.write("HtmlProps", "Fibra", wrap("public static partial class Html", [...classes.values()].filter(c => c.name !== "SvgProps")
     .flatMap(c => propsClass(c, ownMembers(c), aliases))));
-  output.write("SvgProps", "Csx", wrap("public static partial class Html",
+  output.write("SvgProps", "Fibra", wrap("public static partial class Html",
     propsClass(classes.get("SvgProps"), members("SVGAttributes"), aliases)));
 }
 

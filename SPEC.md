@@ -1,4 +1,4 @@
-# CSX: React-style components in C#
+# Fibra: React-style components in C#
 
 Status: draft spec, v0.4 (2026-12-24)
 
@@ -15,13 +15,13 @@ Status: draft spec, v0.4 (2026-12-24)
 
 - Blazor or Razor patterns: no `@code`, no component classes holding state in fields, no `RenderTreeBuilder`, no `[Parameter]` properties, no `StateHasChanged`.
 - Server-side rendering, React Native and DevTools in v1. Section 12 lists them as later phases.
-- Compiling to JavaScript, or rendering with React. The result would be a worse TSX: only part of C# and few NuGet packages would work, and TypeScript already does that job. What CSX adds is all of C# and .NET in the browser.
+- Compiling to JavaScript, or rendering with React. The result would be a worse TSX: only part of C# and few NuGet packages would work, and TypeScript already does that job. What Fibra adds is all of C# and .NET in the browser.
 
 ## 2. File format
 
 ### 2.1 File extension
 
-Files use **`.csxm`**. Plain `.csx` is already taken: it is the C# script format, and the C# extension, `dotnet-script` and VS Interactive all claim it. The namespaces, package names and diagnostic prefix stay `Csx`.
+Files use **`.csxm`**. Plain `.csx` is already taken: it is the C# script format, and the C# extension, `dotnet-script` and VS Interactive all claim it. **CSX** is the name of the syntax, C# with markup, so the diagnostic codes start with it too. **Fibra** is the project: its packages, namespaces and tools.
 
 ### 2.2 What a `.csxm` file can contain
 
@@ -45,7 +45,7 @@ A top-level function that returns anything other than `Node` is error **CSX0302*
 - **Default values must be C# compile-time constants**, as for any C# optional parameter. The lowering applies them **inside the component**, not at the call:
   - the generated `Props` records which props the caller left out, and `Render` fills those in from the component's own defaults;
   - changing a default in a NuGet library therefore takes effect without consumers recompiling (C# normally copies defaults into each caller).
-- **A nullable parameter is optional and defaults to `null`**, with no `= null` written. This covers `string?`, `Action?`, `int?` and unconstrained `T?`, where it means `default`. It's the counterpart of TypeScript's `subtitle?: string` and React's missing-prop `undefined`. To make a nullable prop required (the caller must pass it, even if only `null`), mark it `[RequiredProp]`. The name avoids clashing with `System.ComponentModel.DataAnnotations.RequiredAttribute`. `Csx.Sdk` turns on nullable reference types in `.csxm` files, so `string?` always means what it says.
+- **A nullable parameter is optional and defaults to `null`**, with no `= null` written. This covers `string?`, `Action?`, `int?` and unconstrained `T?`, where it means `default`. It's the counterpart of TypeScript's `subtitle?: string` and React's missing-prop `undefined`. To make a nullable prop required (the caller must pass it, even if only `null`), mark it `[RequiredProp]`. The name avoids clashing with `System.ComponentModel.DataAnnotations.RequiredAttribute`. `Fibra.Sdk` turns on nullable reference types in `.csxm` files, so `string?` always means what it says.
 - Required and optional props can come in any order. Markup always passes props by name, so the lowering moves optional parameters to the end of the generated `Props` constructor, as C# requires.
 - A parameter named `children` of type `Children` takes the nested content.
 - **A lambda as children (render props).** If the `children` parameter has a delegate type, the content between the tags must be exactly one expression of that type, usually a lambda:
@@ -85,7 +85,7 @@ A top-level function that returns anything other than `Node` is error **CSX0302*
 - **Name clashes.** A component is a type, so it shares its namespace with every other type. A component `Order` and a record `Order` in the same namespace collide. Convention: keep components in their own namespace, for example a `Components` folder. When this happens, the CSX diagnostic **CSX0304** names both declarations, instead of Roslyn's general CS0101.
 
 ```csharp
-using static Csx.State;
+using static Fibra.State;
 
 Node Greeting(string name, int age = 18, Children children = default) {
   return (
@@ -213,11 +213,11 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 - Because the child is an argument of type `Node?`, a ternary can mix kinds: `{isLoading ? "Loading…" : <Table rows={rows}/>}`. C# gives the conditional the target type `Node?`.
 - Conditionals use the ternary: `{isOpen ? <Panel/> : null}`. C# has no truthy `&&`, so `{isOpen && <Panel/>}` doesn't compile, and CSX doesn't add one.
 - Lists: `{orders.Select(o => <Row key={o.Id} order={o}/>)}`. Analyzer **CSX1201** warns when an element in a list has no `key`: in a lambda such as this one, a query expression, a collection expression, a list that a loop fills with `Add`, `Insert` or `rows[i] = …`, or a `yield return`. It doesn't look into a method that only returns the element, as in `orders.Select(ToRow)`, so the renderer also warns, in the browser's console, once for each kind of element in each component. Neither warns about the content of a tag, whose order is fixed. The code fix of CSX1201 adds a key if the item has an `Id` or `Key`, or is a string, number or enum itself.
-- The renderer's warnings about mistakes in the code are for development: elements without a key, two children with the same key, and a `[Lazy]` component without a `Suspense` (5.11). They only appear when .NET's application environment is `Development`: the default for builds, but not for `dotnet publish`. `<WasmApplicationEnvironmentName>` in the project sets the environment, and so does `withApplicationEnvironment` in main.js. Release builds for other environments leave the code out, unless the project sets `<CsxDevelopmentWarnings>true</CsxDevelopmentWarnings>`. Component tests always get them.
+- The renderer's warnings about mistakes in the code are for development: elements without a key, two children with the same key, and a `[Lazy]` component without a `Suspense` (5.11). They only appear when .NET's application environment is `Development`: the default for builds, but not for `dotnet publish`. `<WasmApplicationEnvironmentName>` in the project sets the environment, and so does `withApplicationEnvironment` in main.js. Release builds for other environments leave the code out, unless the project sets `<FibraDevelopmentWarnings>true</FibraDevelopmentWarnings>`. Component tests always get them.
 
 ## 4. Hooks
 
-### 4.1 API (`Csx.State`, a global using that `Csx.Sdk` adds)
+### 4.1 API (`Fibra.State`, a global using that `Fibra.Sdk` adds)
 
 | Hook | Signature, roughly | Notes |
 |---|---|---|
@@ -236,7 +236,7 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 | `UseDeferredValue` | `T UseDeferredValue<T>(T value)`, also takes a value for the first render | (4.6) |
 | `UseActionState` | `(TState state, Func<TInput, Task> run, bool isPending) UseActionState(Func<TState, TInput, Task<TState>>, TState)` | the result of the last action (4.7) |
 | `UseOptimistic` | `(T shown, Action<TUpdate> show) UseOptimistic(T value, Func<T, TUpdate, T>)`, or without the function | a change that the server hasn't confirmed (4.7) |
-| `UseFormStatus` | `FormStatus UseFormStatus()` | whether the form around the component is being submitted (4.7). In `Csx.FormHooks`, also a global using |
+| `UseFormStatus` | `FormStatus UseFormStatus()` | whether the form around the component is being submitted (4.7). In `Fibra.FormHooks`, also a global using |
 | `UseEffectEvent` | `Action UseEffectEvent(Action)`, also for functions with up to two parameters, with or without a result | the latest state in an effect (below) |
 | `UseId`, `UseSyncExternalStore` | as in React | |
 
@@ -289,7 +289,7 @@ Each warning has a fix that rewrites the call to the updater form (`setCount(c =
 
 ### 4.2 Equality
 
-React uses `Object.is`. CSX uses `EqualityComparer<T>.Default`: value equality for records and value types, reference equality for other classes. This applies both to skipping a state update and to comparing deps.
+React uses `Object.is`. Fibra uses `EqualityComparer<T>.Default`: value equality for records and value types, reference equality for other classes. This applies both to skipping a state update and to comparing deps.
 
 Analyzer **CSX1301** (warning) reports state of a mutable collection type (`List<T>`, `Dictionary<,>`, arrays) and suggests `ImmutableArray<T>`, `ImmutableList<T>` or records.
 
@@ -314,7 +314,7 @@ A method is a hook when all of these hold:
 
 - its name matches `Use[A-Z]*`, or is exactly `Use` (the context hook, 4.5);
 - it's static and not an extension method;
-- its assembly references `Csx.Core`.
+- its assembly references `Fibra.Core`.
 
 So `UseSqlServer`, `UseRouting` and other builder APIs aren't hooks. Analyzers report:
 
@@ -338,7 +338,7 @@ public static class Hooks {
   }
 
   public static void UseDocumentTitle(string title) =>
-    UseEffect(() => Document.Title = title, [title]);   // Document: Csx.Browser (5.7)
+    UseEffect(() => Document.Title = title, [title]);   // Document: Fibra.Browser (5.7)
 }
 ```
 
@@ -367,7 +367,7 @@ var theme = ThemeContext.Use();
 ```
 
 - **Why a type.** Tags are types everywhere else (6.4), and this keeps that rule with no exception. It also reads like React 19's `<ThemeContext value={…}>`. There's no `.Provider` and no `.Consumer`: hooks replace `Consumer`.
-- **The value type can be anything.** Several contexts can share one, such as `LocaleContext` and `DirectionContext` both holding a `string`. The value type doesn't have to know about CSX, so a record from a shared library works.
+- **The value type can be anything.** Several contexts can share one, such as `LocaleContext` and `DirectionContext` both holding a `string`. The value type doesn't have to know about Fibra, so a record from a shared library works.
 - **A default is required.** `Default` is what `Use()` returns with no provider above. A context class without one is error **CSX1401**.
 - **In a `.cs` file, a context class can't be nested in another class.** This is by design: nothing completes a nested one, so declare it directly in its namespace.
 - **What the generator adds:** the `value` and `children` props, the component code for the provider, and `static Theme Use()`. `Use()` is a hook (4.3), with the same rules as the others.
@@ -423,21 +423,21 @@ Node SendButton() => <button disabled={UseFormStatus().IsPending}>Send</button>;
 
 ## 5. Runtime model
 
-### 5.1 Core types (`Csx.Core`, which doesn't know the browser)
+### 5.1 Core types (`Fibra.Core`, which doesn't know the browser)
 
-- `Node`: anything renderable. It's a C# 15 `union` of the types listed in 3.4, so building a CSX project requires the .NET 11 SDK.
+- `Node`: anything renderable. It's a C# 15 `union` of the types listed in 3.4, so building a Fibra project requires the .NET 11 SDK.
   - **Why a union.** C# allows no user-defined conversion from an interface (CS0552), so an ordinary type couldn't accept `IEnumerable<Node>`. Union conversions come from the compiler and can.
   - A union is a struct, so `Node` is sealed. `Element` is one of its cases, not a subtype.
   - As a struct it isn't nullable by itself. The lowering gives a component's generated methods the return type `Node?`, so `return null;` works in a component declared as `Node`. A delegate that returns a bare `null` needs `Func<T, Node?>`.
   - A null `Element?` or `string?` converts to a null `Node?`, through conversions of its own. The union's conversion would wrap the null in a `Node`, and then `badge != null` would be true for `badge={isNew ? <Star/> : null}`. A null list is still wrapped, because lists are interfaces, but C# warns about it (CS8604).
 - `Element`: an immutable record of `(ElementType type, object? key, object props, Ref? ref)`. `ElementType` is either an intrinsic tag (`string`) or a component type.
 - `IComponent<TProps>`: has `static abstract Node? Render(TProps props)` (C# 11). Rendering a component is a static generic call, so there is no reflection and trimming works.
-- `IDispatcher`: the hook implementation the renderer installs while it renders, like React's `ReactCurrentDispatcher`. `Csx.State.UseState` forwards to `Dispatcher.Current`.
+- `IDispatcher`: the hook implementation the renderer installs while it renders, like React's `ReactCurrentDispatcher`. `Fibra.State.UseState` forwards to `Dispatcher.Current`.
 - `IRenderer`: `Root CreateRoot(HostContainer)` and `root.Render(Node?)`.
 
 Components hold no state in instances. All state lives in the renderer's fibers and is reached through the dispatcher in the order the hooks are called. That is the React model.
 
-`Csx.Core` also has four built-in components: `Fragment` (3.2), `ErrorBoundary` (5.6), `Portal` (5.10) and `Suspense` (5.11).
+`Fibra.Core` also has four built-in components: `Fragment` (3.2), `ErrorBoundary` (5.6), `Portal` (5.10) and `Suspense` (5.11).
 
 ### 5.2 Entry point
 
@@ -445,8 +445,8 @@ The entry point is an ordinary `Program.cs` with C# top-level statements. Markup
 
 ```csharp
 // Program.cs
-using Csx;
-Csx.Dom.CreateRoot("#app").Render(App.Create());
+using Fibra;
+Fibra.Dom.CreateRoot("#app").Render(App.Create());
 ```
 
 `App.Create()` is the same generated method a tag lowers to (6.3), so a root component with props takes them as named arguments: `App.Create(theme: Theme.Dark)`. `.csxm` files can't contain top-level statements (2.2), so this is the one place where you can't write `<App/>`. Allowing top-level statements in a single `Program.csxm`, as C# allows in one file per project, can be added later if people ask for it.
@@ -484,7 +484,7 @@ return <form action={Save}><input name="name" defaultValue={name}/><button>Save<
 
 - The function can be `() => …`, `data => …`, or an `async` version of either. As with events, the lowering wraps the value: `action={x}` becomes `action = Html.action.Of(x)`.
 - `FormData` has the fields as they were on submit, with the name and value of the button that was used, so it stays valid after an `await`.
-- A chosen file is a `Browser.File`. `await file.Bytes()` reads it, for example to upload it with `HttpClient`; `file.Slice(start, end).Bytes()` reads a piece. .NET's implicit usings also have a `File`, so where you name the type, add `using File = Csx.Browser.File;`.
+- A chosen file is a `Browser.File`. `await file.Bytes()` reads it, for example to upload it with `HttpClient`; `file.Slice(start, end).Bytes()` reads a piece. .NET's implicit usings also have a `File`, so where you name the type, add `using File = Fibra.Browser.File;`.
 - `onSubmit` runs first. If it, or any other listener, prevents the default, the function doesn't run. A button's `formAction` replaces the form's `action`, also when it's a URL.
 - When the function is done, and the state it set is on the page, the form is reset. Fields go back to their current `defaultValue`, `defaultChecked` or default selection, and controlled fields keep showing their state. `onReset` isn't called for this.
 - An exception, also from an async function, goes to the nearest `ErrorBoundary` above the form, unlike one from an event handler (5.6). The form isn't reset then.
@@ -493,7 +493,7 @@ return <form action={Save}><input name="name" defaultValue={name}/><button>Save<
 
 ### 5.4 Intrinsic element catalog
 
-This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly. Unknown attributes on an intrinsic element are a compile error, **CSX0201**, which suggests the attribute that was probably meant (`className` for `class`). `data-*` and `aria-*` are always allowed.
+This is generated C# (`Fibra.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly. Unknown attributes on an intrinsic element are a compile error, **CSX0201**, which suggests the attribute that was probably meant (`className` for `class`). `data-*` and `aria-*` are always allowed.
 
 ### 5.5 HTML safety
 
@@ -503,7 +503,7 @@ This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM typ
 
 ### 5.6 Error boundaries
 
-React only offers error boundaries as class components, and CSX has no classes, so CSX has a built-in `ErrorBoundary` component:
+React only offers error boundaries as class components, and Fibra has no classes, so Fibra has a built-in `ErrorBoundary` component:
 
 ```csharp
 <ErrorBoundary
@@ -515,22 +515,22 @@ React only offers error boundaries as class components, and CSX has no classes, 
 
 - `fallback` is a `Func<Exception, Action, Node>`. It gets the exception, plus a `reset` action that renders the children again.
 - `onError` (optional) is for logging. It runs once per caught exception.
-- **What it catches**, as in React: exceptions thrown while children render, in their effects and cleanups, and in form actions (5.3.1). CSX also routes exceptions from the async `UseEffect` overloads (4.1) to the nearest boundary. React loses those.
+- **What it catches**, as in React: exceptions thrown while children render, in their effects and cleanups, and in form actions (5.3.1). Fibra also routes exceptions from the async `UseEffect` overloads (4.1) to the nearest boundary. React loses those.
 - **What it doesn't catch**, as in React: exceptions in event handlers. They go to the root's `UnhandledError` event and the browser console.
 - With no boundary above, the root unmounts, as in React, and the exception goes to `UnhandledError`.
 
-### 5.7 Browser APIs (`Csx.Browser`)
+### 5.7 Browser APIs (`Fibra.Browser`)
 
 - Typed C# bindings for the browser, generated from TypeScript's DOM type definitions (`lib.dom.d.ts`): `Window`, `Document`, `Location`, `History`, storage, the console, `Navigator`, timers, the clipboard, and observers such as `ResizeObserver` and `IntersectionObserver`.
 - C# naming: `Document.Title`, `Window.LocalStorage.GetItem("key")`.
 - Calls go through `[JSImport]`.
 - Element refs are typed: `UseRef<HtmlInputElement>()`, then `inputRef.Current?.Focus()`.
-- `Csx.Sdk` adds `Csx.Browser` to the global usings.
+- `Fibra.Sdk` adds `Fibra.Browser` to the global usings.
 - For anything the bindings don't cover, an app writes its own `[JSImport]`.
 
 ### 5.8 Culture
 
-- At startup, `Csx.Dom` sets `CultureInfo.CurrentCulture` from the browser's `navigator.language`. An app can change it with `Csx.Culture.Set("de-DE")`, which re-renders the tree.
+- At startup, `Fibra.Dom` sets `CultureInfo.CurrentCulture` from the browser's `navigator.language`. An app can change it with `Fibra.Culture.Set("de-DE")`, which re-renders the tree.
 - Number formatting in text children (3.4) uses this culture.
 - .NET downloads one file of ICU data at startup, chosen by the browser's language. `Set` with a culture outside that file succeeds, but formats like another culture. Apps that switch cultures set `BlazorWebAssemblyLoadAllGlobalizationData`, which downloads all of the data, for about 50 languages.
 - **Possible later: download a culture's data when switching to it.** A prototype worked for numbers, currencies and dates. Loading .NET's other ICU files after startup doesn't work, because each has its own `pool.res`, and ICU uses only the first. So a build step has to split the complete `icudt.dat` into a base file (`BlazorIcuDataFileName`) and one file per language, 16 KB for Polish. The host then passes a file to the runtime's `wasm_load_icu_data`, which isn't a documented API, before .NET first uses the culture.
@@ -560,7 +560,7 @@ Two options, to choose between when this work starts:
 
 ### 5.10 Portals
 
-Modals, tooltips and dropdowns need to render into a different DOM node, such as the end of `<body>`, while staying part of the component tree. CSX has a built-in `Portal`, the counterpart of React's `createPortal`:
+Modals, tooltips and dropdowns need to render into a different DOM node, such as the end of `<body>`, while staying part of the component tree. Fibra has a built-in `Portal`, the counterpart of React's `createPortal`:
 
 ```csharp
 <Portal target={Document.Body}>
@@ -568,7 +568,7 @@ Modals, tooltips and dropdowns need to render into a different DOM node, such as
 </Portal>
 ```
 
-- `target` is a `Csx.Browser` element (5.7).
+- `target` is a `Fibra.Browser` element (5.7).
 - The children stay in the component tree. They read contexts from their component ancestors, are caught by error boundaries above the portal, and their events bubble through the component tree, not the DOM tree, as in React.
 - When the portal unmounts, its children are removed from `target`.
 
@@ -592,7 +592,7 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 - **Proxies.** For each `[Lazy]` component, the generator creates a proxy with the same `Create` signature in the referencing app. The app's code refers only to the proxy, so nothing forces the lazy assembly to load early.
   - The proxy's `Create` is in the app, so the component's prop types must come from assemblies that load at startup. A prop type defined in the lazy assembly itself is error **CSX0309**.
   - Using any other type from a lazy assembly in the app's code would load the assembly at startup. It's error **CSX0310**.
-  - `Csx.Sdk` finds the lazy assemblies among an app's references and takes them out of the startup download. Assemblies that a lazy assembly itself references still load at startup.
+  - `Fibra.Sdk` finds the lazy assemblies among an app's references and takes them out of the startup download. Assemblies that a lazy assembly itself references still load at startup.
 - **Loading.** The first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time.
 - **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the page stays as it was until the code arrives (empty, on the first render), and the runtime logs a warning during development (3.4).
 - **Failures.** If the code fails to load, the error goes to the nearest `ErrorBoundary` (5.6). Its `reset` tries the load again.
@@ -619,12 +619,12 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 - **Other `.css` files** next to components are bundled unchanged, for global styles. Those in `wwwroot` aren't bundled.
 - **Every file is included**, whether or not a component uses it.
 - **The bundle.** A page loads one file, `{PackageId}.styles.css`, with a `<link>` in its `index.html`. It imports one bundle for each library, from a project or a package. Files are in alphabetical order, so a style shouldn't depend on coming after one from another file.
-- The .NET SDK does the bundling, with what it has for Blazor's CSS isolation. `Csx.Sdk` adds that to libraries, and a task in `Csx.Build` writes the renamed files in place of Blazor's scoped ones. This relies on targets inside the SDK that aren't documented (`Csx.Css.targets`).
+- The .NET SDK does the bundling, with what it has for Blazor's CSS isolation. `Fibra.Sdk` adds that to libraries, and a task in `Fibra.Build` writes the renamed files in place of Blazor's scoped ones. This relies on targets inside the SDK that aren't documented (`Fibra.Css.targets`).
 - The CSS of a library with `[Lazy]` components loads at startup, with the rest.
 
-### 5.13 Routing: `Csx.Router`
+### 5.13 Routing: `Fibra.Router`
 
-An optional package, released with the other CSX packages at the same version. The app template includes it.
+An optional package, released with the other Fibra packages at the same version. The app template includes it.
 
 ```csharp
 Node App() => <Router><nav><Link to="/orders">Orders</Link></nav><CurrentPage/></Router>;
@@ -637,7 +637,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 };
 ```
 
-- **Why a package:** `Csx.Core` doesn't know the browser, and `Csx.Dom` is the renderer, which component libraries don't reference. A library can have links by referencing only the router. Apps without pages don't need it, and another router can take its place, because ours only uses public API.
+- **Why a package:** `Fibra.Core` doesn't know the browser, and `Fibra.Dom` is the renderer, which component libraries don't reference. A library can have links by referencing only the router. Apps without pages don't need it, and another router can take its place, because ours only uses public API.
 - **No route table.** Matching is a C# `switch` on `Address.Segments`, the parts of the path without escapes. A table would let the router preload pages and their data, but a `switch` passes typed props and needs nothing new. If many apps want a table, someone can write another router, or put a table on top of this one: it's all public API.
 - **No `Outlet`.** The page appears where the component with the `switch` is. A layout that several pages share is a component with `children`. It keeps its state while its pages change, because it stays in the same place in the tree:
 
@@ -661,7 +661,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 ### 6.1 Pipeline
 
 ```
-.csxm file ──► Csx.Compiler.Parser ──► CSX syntax tree ──► Lowering ──► C# text + source map
+.csxm file ──► Fibra.Compiler.Parser ──► CSX syntax tree ──► Lowering ──► C# text + source map
                 (C# tokens from the Roslyn lexer,                       │
                  a markup parser that recovers from errors)             ▼
                                                     Roslyn compilation (with #line maps)
@@ -676,11 +676,11 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 
 ### 6.2 Build integration
 
-- **`Csx.Sdk`** is an MSBuild SDK and NuGet package. An app uses `<Project Sdk="Csx.Sdk/1.0.0">`, which builds on `Microsoft.NET.Sdk.WebAssembly` and brings in `Csx.Dom`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`. It:
+- **`Fibra.Sdk`** is an MSBuild SDK and NuGet package. An app uses `<Project Sdk="Fibra.Sdk/1.0.0">`, which builds on `Microsoft.NET.Sdk.WebAssembly` and brings in `Fibra.Dom`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Fibra.Sdk`. It:
   - adds `**/*.csxm` as `AdditionalFiles`;
   - bundles the `.css` files next to components (5.12);
-  - adds the incremental source generator `Csx.Generator`, which runs the lowering, and the `Csx.Analyzers`;
-  - adds the global usings (`Csx`, `Csx.Browser`, `static Csx.State`, `static Csx.FormHooks`);
+  - adds the incremental source generator `Fibra.Generator`, which runs the lowering, and the `Fibra.Analyzers`;
+  - adds the global usings (`Fibra`, `Fibra.Browser`, `static Fibra.State`, `static Fibra.FormHooks`);
   - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
   - embeds the `.csxm` files in the PDB, and packs the PDB with the library (8).
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:
@@ -693,7 +693,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 `Counter.csxm` (the example from your request):
 
 ```csharp
-using static Csx.State;
+using static Fibra.State;
 
 Node Counter() {
   var (count, setCount) = UseState(0);
@@ -713,29 +713,29 @@ Lowers to (simplified; the `#line` directives are shown for one span only):
 ```csharp
 // <auto-generated/>
 #nullable enable
-using static Csx.State;
+using static Fibra.State;
 namespace MyApp;
 
-[global::Csx.Component("Counter.csxm")]
-public sealed partial class Counter : global::Csx.IComponent<Counter.Props>
+[global::Fibra.Component("Counter.csxm")]
+public sealed partial class Counter : global::Fibra.IComponent<Counter.Props>
 {
-    public sealed record Props() : global::Csx.PropsBase;
+    public sealed record Props() : global::Fibra.PropsBase;
 
-    public static global::Csx.Node? Render(Props props) => Body();
+    public static global::Fibra.Node? Render(Props props) => Body();
 
-    private static global::Csx.Node? Body()
+    private static global::Fibra.Node? Body()
     {
 #line (4,3)-(4,39) 3 "Counter.csxm"
         var (count, setCount) = UseState(0);
 #line hidden
-        return global::Csx.Html.div(null,
-            global::Csx.Html.h3(null, "Counter"),
-            global::Csx.Html.p(null, "Current count: ", global::Csx.Html.Child(
+        return global::Fibra.Html.div(null,
+            global::Fibra.Html.h3(null, "Counter"),
+            global::Fibra.Html.p(null, "Current count: ", global::Fibra.Html.Child(
 #line (9,26)-(9,31) 26 "Counter.csxm"
                 count
 #line hidden
             )),
-            global::Csx.Html.button(new() { onClick = global::Csx.Html.onClick.Of(
+            global::Fibra.Html.button(new() { onClick = global::Fibra.Html.onClick.Of(
 #line (10,24)-(10,49) 24 "Counter.csxm"
                 () => setCount(count + 1)
 #line hidden
@@ -787,7 +787,7 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
 | `<button` close tag | a synthesized span that maps to the open tag | rename updates both tags |
 | `setX(c => …)` on a tracked `UseState` setter (4.1) | `setX.Update(c => …)`, with `.Update` synthesized and the lambda an exact span | the lambda's parameter is typed as the state, with completion; go to definition on `setX` still lands on the deconstruction |
 
-## 7. The renderer (`Csx.Dom`)
+## 7. The renderer (`Fibra.Dom`)
 
 - A C# reconciler on the React design: a fiber tree, keyed diffing of children, hooks stored on each fiber, and render and commit phases. Updates are batched.
 - **Urgent updates** render synchronously. **Transitions** (4.6) render in slices of 5 ms. Between them the browser handles input and paints. The commit is never split, because half of one would show.
@@ -798,7 +798,7 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
 
 ## 8. NuGet component libraries
 
-- A library is a class library that uses `Csx.Sdk`. Components are `internal` unless marked `public` (2.3). Public components compile to public types that implement `IComponent<TProps>` and carry `[Csx.Component]`.
+- A library is a class library that uses `Fibra.Sdk`. Components are `internal` unless marked `public` (2.3). Public components compile to public types that implement `IComponent<TProps>` and carry `[Fibra.Component]`.
 - Consumers do this:
   ```xml
   <PackageReference Include="Acme.Ui" Version="2.1.0" />
@@ -809,8 +809,8 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
   ```
   Lookup is ordinary C# lookup, so aliases (`using Ui = Acme.Ui;` then `<Ui.Card>`), name conflicts and ambiguities behave and are reported as they are in C#.
 - CSS next to the components reaches the app's bundle by itself (5.12). Other CSS and JavaScript ship as static web assets.
-- Packages that aren't UI (JSON, validation, HTTP clients) just work, within the limits of WebAssembly: trimming, threads, sockets. `Csx.Sdk` passes on the trim analyzer's warnings for packages that aren't trim-safe.
-- Go to definition on a package component opens the original `.csxm` file. `Csx.Sdk` embeds the library's `.csxm` files in its PDB and packs the PDB next to the DLL, so this needs no symbol server. The language server tries, in this order:
+- Packages that aren't UI (JSON, validation, HTTP clients) just work, within the limits of WebAssembly: trimming, threads, sockets. `Fibra.Sdk` passes on the trim analyzer's warnings for packages that aren't trim-safe.
+- Go to definition on a package component opens the original `.csxm` file. `Fibra.Sdk` embeds the library's `.csxm` files in its PDB and packs the PDB next to the DLL, so this needs no symbol server. The language server tries, in this order:
   1. the file itself, on the computer that built the package;
   2. the source embedded in the PDB;
   3. Source Link, over `https`. This is what `.cs` files usually need;
@@ -822,10 +822,10 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
 
 ### 9.1 Architecture
 
-A dedicated language server, `Csx.LanguageServer` (LSP, .NET), works the way the Vue and Svelte tools do: it maps the file to code a mature language server already understands.
+A dedicated language server, `Fibra.LanguageServer` (LSP, .NET), works the way the Vue and Svelte tools do: it maps the file to code a mature language server already understands.
 
 ```
-Editor ──LSP──► Csx.LanguageServer
+Editor ──LSP──► Fibra.LanguageServer
                  ├─ CSX parser and lowering (the same library as the generator, in process)
                  ├─ Roslyn workspace (MSBuildWorkspace) for each project
                  │    .csxm files enter it as lowered documents, and the generator is turned off there
@@ -868,7 +868,7 @@ Editor ──LSP──► Csx.LanguageServer
 
 ### 9.3 Editors
 
-- **VS Code**: the extension `csx-vscode`, with a TextMate grammar for coloring before the server starts. It runs alongside C# Dev Kit, which keeps handling `.cs` files.
+- **VS Code**: the extension `fibra-vscode`, with a TextMate grammar for coloring before the server starts. It runs alongside C# Dev Kit, which keeps handling `.cs` files.
 - **Visual Studio**: an LSP client extension (`ILanguageClient`) that uses the same server.
 - **Rider**: later, through Rider's LSP support.
 
@@ -886,8 +886,8 @@ Editor ──LSP──► Csx.LanguageServer
 - Roslyn can't reword its own errors: a `DiagnosticSuppressor` can't suppress errors, and a generator can't see compiled output. So:
   - the lowering is shaped so Roslyn's own messages already read well (6.4);
   - the language server shows a CSX wording for the most common ones, for example CS7036 becomes "`<Greeting>` is missing the required prop `name`", with the Roslyn code still visible;
-  - the MSBuild logger `Csx.Logger` gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on, and the logger's DLL in `.csx/`: MSBuild loads loggers before it restores packages, and stops if one is missing. The DLL is small and has no wording in it. It passes MSBuild's own console output through, and asks `Csx.Compiler` in the project's `Csx.Sdk` about each error in a `.csxm` file, so a new `Csx.Sdk` brings its new wording along. Projects without these two files get Roslyn's wording on the command line, plus the CSX wording in the editor.
-- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, CSX1304, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0009, CSX0201, CSX0311 and CSX1201), and for missing using directives.
+  - the MSBuild logger `Fibra.Logger` gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new fibra` templates add a `Directory.Build.rsp` that turns it on, and the logger's DLL in `.fibra/`: MSBuild loads loggers before it restores packages, and stops if one is missing. The DLL is small and has no wording in it. It passes MSBuild's own console output through, and asks `Fibra.Compiler` in the project's `Fibra.Sdk` about each error in a `.csxm` file, so a new `Fibra.Sdk` brings its new wording along. Projects without these two files get Roslyn's wording on the command line, plus the CSX wording in the editor.
+- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, CSX1304, and an updater passed to a setter from a prop) are in `Fibra.CodeFixes`, which is in the `Fibra.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0009, CSX0201, CSX0311 and CSX1201), and for missing using directives.
 
 ### 9.5 Diagnostic codes
 
@@ -910,7 +910,7 @@ Editor ──LSP──► Csx.LanguageServer
 - **Within a tag**, there's one space between attributes, and none around `=` or before `>`. `<p/>` and `<p />` both stay.
 - **Braces in C#**, on the same line or the next, follow `csharp_new_line_before_open_brace` in `.editorconfig`, from a section that applies to `.cs` files. Without it, they follow what the file mostly does. Indentation comes from the editor.
 
-## 10. Testing (`Csx.Testing`)
+## 10. Testing (`Fibra.Testing`)
 
 Renders components without a browser, with an API like React Testing Library:
 
@@ -920,9 +920,9 @@ screen.GetByRole("button", name: "Click me").Click();
 Assert.Equal("Current count: 1", screen.GetByText(t => t.StartsWith("Current")).Text);
 ```
 
-Tests are `.csxm` files in any xUnit, NUnit or MSTest project that uses `Csx.Sdk` and `Csx.Testing`.
+Tests are `.csxm` files in any xUnit, NUnit or MSTest project that uses `Fibra.Sdk` and `Fibra.Testing`.
 
-- **The renderer is the real one.** `Csx.Dom` commits to a page in memory instead of a browser's, and gets its events from there. `Csx.Browser` works on the same page: storage, location, history, timers, refs.
+- **The renderer is the real one.** `Fibra.Dom` commits to a page in memory instead of a browser's, and gets its events from there. `Fibra.Browser` works on the same page: storage, location, history, timers, refs.
 - **Actions do what the browser does.** `Click()` also moves the focus, checks a checkbox, follows a `#` link, or validates and submits a form. `Type()` sends each key. A handler can prevent it, as on a real page.
 - **The app only runs inside calls to the screen.** Each query and action first runs what's waiting: renders, effects, code after an `await`, due timers. The app never runs at the same time as the test, and there's no `act()` to remember. `FindBy…` and `WaitFor` wait for what takes longer.
 - **Exceptions that the app doesn't catch** are thrown from the call that ran the code.
@@ -934,23 +934,23 @@ Tests are `.csxm` files in any xUnit, NUnit or MSTest project that uses `Csx.Sdk
 
 ```
 src/
-  Csx.Core/            Node, Element, IComponent, the hooks API, IDispatcher, IRenderer
-  Csx.Html/            generated intrinsic element catalog
-  Csx.Compiler/        parser, lowering, source maps
-  Csx.Browser/         generated browser API bindings (5.7)
-  Csx.Build/           MSBuild tasks: find the lazy assemblies (5.11), write the CSS (5.12)
-  Csx.Generator/       incremental source generator (wraps Csx.Compiler)
-  Csx.Analyzers/       CSX1xxx rules
-  Csx.CodeFixes/       fixes for them, apart because the compiler can't load Roslyn's Workspaces
-  Csx.Dom/             reconciler and WebAssembly DOM host (+ js/host.ts)
-  Csx.Router/          pages and links (5.13)
-  Csx.Testing/         in-memory renderer and queries
-  Csx.Sdk/             MSBuild SDK: props, targets
-  Csx.Logger/          MSBuild logger with the CSX wording (9.4)
-  Csx.Templates/       templates for dotnet new
-  Csx.LanguageServer/
+  Fibra.Core/          Node, Element, IComponent, the hooks API, IDispatcher, IRenderer
+  Fibra.Html/          generated intrinsic element catalog
+  Fibra.Compiler/      parser, lowering, source maps
+  Fibra.Browser/       generated browser API bindings (5.7)
+  Fibra.Build/         MSBuild tasks: find the lazy assemblies (5.11), write the CSS (5.12)
+  Fibra.Generator/     incremental source generator (wraps Fibra.Compiler)
+  Fibra.Analyzers/     CSX1xxx rules
+  Fibra.CodeFixes/     fixes for them, apart because the compiler can't load Roslyn's Workspaces
+  Fibra.Dom/           reconciler and WebAssembly DOM host (+ js/host.ts)
+  Fibra.Router/        pages and links (5.13)
+  Fibra.Testing/       in-memory renderer and queries
+  Fibra.Sdk/           MSBuild SDK: props, targets
+  Fibra.Logger/        MSBuild logger with the CSX wording (9.4)
+  Fibra.Templates/     templates for dotnet new
+  Fibra.LanguageServer/
 tools/
-  catalog/             generates Csx.Html and Csx.Browser from the TypeScript definitions
+  catalog/             generates Fibra.Html and Fibra.Browser from the TypeScript definitions
 editors/
   vscode/
   visualstudio/
@@ -962,12 +962,12 @@ samples/  tests/  docs/
 | Phase | What it delivers | Done when |
 |---|---|---|
 | 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, a renderer with no diffing | the counter works in a browser |
-| 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
-| 2. Reconciler (built) | fibers, keys, every hook in 4.1, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
+| 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Fibra.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
+| 2. Reconciler (built) | fibers, keys, every hook in 4.1, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Fibra.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server (built) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | Concurrent rendering (built) | `UseTransition`, `UseDeferredValue`, interruptible rendering (4.6, 7) | randomly interrupted transitions end up like updates that were never interrupted |
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
-| Testing (built) | `Csx.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
+| Testing (built) | `Fibra.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
 | Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy component in `samples/Lazy` loads its assembly on first render |
 | 5. Later | Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), server-side rendering, DevTools | |
 
@@ -991,7 +991,7 @@ samples/  tests/  docs/
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
 | `[Lazy]` and `<Suspense>` for code | built | 5.11 |
 | Styles | CSS Modules: `X.module.css` becomes the class `XStyles` with constants; not Blazor's scope attributes, which can't be passed to a child component | 5.12 |
-| Routing | an optional package, `Csx.Router`, that the app template includes; not part of Core or Dom; no route table | 5.13 |
+| Routing | an optional package, `Fibra.Router`, that the app template includes; not part of Core or Dom; no route table | 5.13 |
 | A lambda as children | allowed when the `children` parameter is a delegate type; lowers to the `children:` argument | 2.3 |
 | How tags lower | a generated static `Create` method per component, so generic type arguments are inferred | 6.3 |
 | Forwarding remaining props | a typed `[Rest]` parameter; spreads follow JSX's source order | 2.3, 3.3 |
@@ -1004,7 +1004,7 @@ samples/  tests/  docs/
 | Markup after `)` and in initializers | a cast needs parentheses, `(Node)(<div/>)`, and CSX0009 says so; initializers allow markup | 3.1 |
 | HTML safety | text always escaped; raw HTML warns; `javascript:` URLs blocked | 5.5 |
 | Error boundaries | built-in `ErrorBoundary`; also catches async effects | 5.6 |
-| Browser APIs | `Csx.Browser`, generated from `lib.dom.d.ts` | 5.7 |
+| Browser APIs | `Fibra.Browser`, generated from `lib.dom.d.ts` | 5.7 |
 | Culture | from `navigator.language` | 5.8 |
 | Duplicate diagnostics in the IDE | signatures only in design-time builds | 9.3 |
 | Refactoring started in `.cs` files | known limitation | 9.3 |
@@ -1012,5 +1012,5 @@ samples/  tests/  docs/
 | Refs into components | a `Ref<T>? @ref` parameter, as in React 19 | 2.3 |
 | Rendering with React, or compiling to JavaScript | no; it would be a worse TSX | 1 |
 | Prop defaults | C# compile-time constants, applied inside the component | 2.3 |
-| What counts as a hook | `Use[A-Z]*`, static, not an extension method, in an assembly that references `Csx.Core` | 4.3 |
+| What counts as a hook | `Use[A-Z]*`, static, not an extension method, in an assembly that references `Fibra.Core` | 4.3 |
 | `async` effects without a token | a `Func<Task>` overload | 4.1 |

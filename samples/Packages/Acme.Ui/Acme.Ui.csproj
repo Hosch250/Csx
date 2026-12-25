@@ -4,11 +4,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>1.0.0</Version>
-    <Description>A sample library of CSX components.</Description>
+    <Description>A sample library of Fibra components.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Csx.Sdk" Version="0.1.0" />
+    <PackageReference Include="Fibra.Sdk" Version="0.1.0" />
   </ItemGroup>
 </Project>

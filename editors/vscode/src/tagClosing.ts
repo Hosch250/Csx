@@ -6,7 +6,7 @@ export function registerTagClosing(client: LanguageClient): vscode.Disposable {
   return vscode.workspace.onDidChangeTextDocument(async ({ document, contentChanges, reason }) => {
     const [change] = contentChanges;
     if (document.languageId !== "csxm" || reason !== undefined || contentChanges.length !== 1 || change.text !== ">") return;
-    if (!vscode.workspace.getConfiguration("csx", document).get<boolean>("autoCloseTags")) return;
+    if (!vscode.workspace.getConfiguration("fibra", document).get<boolean>("autoCloseTags")) return;
 
     const editor = vscode.window.activeTextEditor;
     if (editor?.document !== document || !client.isRunning()) return;
@@ -14,7 +14,7 @@ export function registerTagClosing(client: LanguageClient): vscode.Disposable {
     const version = document.version;
     // The client may be told about this change after us, and must send it to the server before our request.
     await new Promise(resolve => setTimeout(resolve));
-    const closeTag = await client.sendRequest<string | null>("csx/closeTag", {
+    const closeTag = await client.sendRequest<string | null>("fibra/closeTag", {
       textDocument: client.code2ProtocolConverter.asTextDocumentIdentifier(document),
       position: client.code2ProtocolConverter.asPosition(position),
     });

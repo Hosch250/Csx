@@ -213,10 +213,10 @@ const tests = {
 
 exports.run = async () => {
   // VS Code's own messages would bury these on the console.
-  const report = line => fs.appendFileSync(process.env.CSX_TEST_REPORT, line + "\n");
+  const report = line => fs.appendFileSync(process.env.FIBRA_TEST_REPORT, line + "\n");
   const failed = [];
   for (const [name, test] of Object.entries(tests)) {
-    if (!name.includes(process.env.CSX_TEST_FILTER ?? "")) continue;
+    if (!name.includes(process.env.FIBRA_TEST_FILTER ?? "")) continue;
     const start = Date.now();
     try {
       try { await test(); } finally { await revertAll(); }

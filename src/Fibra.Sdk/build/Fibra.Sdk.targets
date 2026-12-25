@@ -1,0 +1,60 @@
+<Project>
+  <!-- What every Fibra project needs, however it gets the SDK: as Sdk="Fibra.Sdk/…", as a PackageReference, or from source. -->
+  <PropertyGroup>
+    <!-- Whether the app has the renderer's warnings about mistakes such as missing keys. They only appear when the application
+         environment is Development, the default for builds but not for publishing. -->
+    <FibraDevelopmentWarnings Condition="'$(FibraDevelopmentWarnings)' == '' and '$(Configuration)' == 'Release' and '$(WasmApplicationEnvironmentName)' != 'Development'">false</FibraDevelopmentWarnings>
+    <FibraDevelopmentWarnings Condition="'$(FibraDevelopmentWarnings)' == ''">true</FibraDevelopmentWarnings>
+    <FibraBuildTasks Condition="'$(FibraBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tasks/Fibra.Build.dll</FibraBuildTasks>
+    <FibraCompiler Condition="'$(FibraCompiler)' == ''">$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/Fibra.Compiler.dll</FibraCompiler>
+    <!-- Next to the DLL in the package, where an editor finds the PDB without a symbol server. -->
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="**/*.csxm" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <!-- Go to definition on a component from a package shows its source from the PDB. The #line directives tie them together. -->
+    <EmbeddedFiles Include="**/*.csxm" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <Using Include="Fibra" />
+    <Using Include="Fibra.Browser" />
+    <Using Include="Fibra.State" Static="true" />
+    <Using Include="Fibra.FormHooks" Static="true" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="AssemblyName" />
+    <CompilerVisibleProperty Include="ProjectDir" />
+    <CompilerVisibleProperty Include="DesignTimeBuild" />
+  </ItemGroup>
+
+  <!-- The generator leaves out component bodies when the editor evaluates the project (DesignTimeBuild). That goes into a
+       file of its own: with the usual one, a build at the same moment could read it and compile empty components. -->
+  <Target Name="SeparateDesignTimeEditorConfig" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun" Condition="'$(DesignTimeBuild)' == 'true'">
+    <PropertyGroup>
+      <GeneratedMSBuildEditorConfigFile>$(IntermediateOutputPath)$(MSBuildProjectName).DesignTime.editorconfig</GeneratedMSBuildEditorConfigFile>
+    </PropertyGroup>
+  </Target>
+
+  <!-- For apps. Fibra.Dom only runs in a browser: without the attribute, calling it is warning CA1416. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">
+      <_Parameter1>browser</_Parameter1>
+    </AssemblyAttribute>
+    <!-- Read by DevelopmentWarnings.cs. Trim makes publishing remove the code when it's off. -->
+    <RuntimeHostConfigurationOption Include="Fibra.DevelopmentWarnings" Value="$(FibraDevelopmentWarnings)" Trim="true" />
+  </ItemGroup>
+
+  <!-- Leaves assemblies with [Lazy] components out of the startup download. A process of its own, so that a running
+       editor doesn't keep the task's file locked. -->
+  <UsingTask TaskName="Fibra.Build.FindLazyAssemblies" AssemblyFile="$(FibraBuildTasks)" TaskFactory="TaskHostFactory" />
+  <Target Name="MarkLazyAssemblies" AfterTargets="ResolveAssemblyReferences" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <FindLazyAssemblies References="@(ReferencePath)">
+      <Output TaskParameter="LazyFiles" ItemName="BlazorWebAssemblyLazyLoad" />
+    </FindLazyAssemblies>
+  </Target>
+
+  <Import Project="Fibra.Css.targets" />
+
+  <!-- For Fibra.Logger, which rewords the C# compiler's errors with it (spec 9.4). Loggers can't read properties. -->
+  <Target Name="TellLoggerAboutFibra" BeforeTargets="CoreCompile">
+    <Message Code="FIBRACOMPILER" File="$(FibraCompiler)" Importance="low" Text="The wording of errors in .csxm files" />
+  </Target>
+</Project>

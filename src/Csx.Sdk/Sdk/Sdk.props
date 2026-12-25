@@ -1,9 +1,0 @@
-<Project>
-  <!-- <Project Sdk="Csx.Sdk/0.1.0"> is a browser app. A library uses Microsoft.NET.Sdk and a PackageReference to Csx.Sdk. -->
-  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" />
-  <Import Project="Csx.Version.props" />
-  <PropertyGroup>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
-</Project>

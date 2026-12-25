@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <ItemGroup>
-    <ProjectReference Include="../../src/Csx.Router/Csx.Router.csproj" />
+    <ProjectReference Include="../../src/Fibra.Router/Fibra.Router.csproj" />
   </ItemGroup>
 </Project>

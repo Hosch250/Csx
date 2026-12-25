@@ -1,3 +1,3 @@
 using HooksSample;
 
-Csx.Dom.CreateRoot("#app").Render(HooksPage.Create());
+Fibra.Dom.CreateRoot("#app").Render(HooksPage.Create());

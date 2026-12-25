@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Compiles .csxm files: React-style components in C#.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- NU5128: the package has no assembly of its own, only the generator and the MSBuild files.
+         NU5100: Fibra.Build.dll is an MSBuild task, so projects mustn't reference it. -->
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Libraries that reference this package get the APIs that generated code calls. -->
+    <ProjectReference Include="../Fibra.Core/Fibra.Core.csproj" />
+    <ProjectReference Include="../Fibra.Html/Fibra.Html.csproj" />
+    <ProjectReference Include="../Fibra.Generator/Fibra.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Fibra.Build/Fibra.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Fibra.Analyzers/Fibra.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Fibra.CodeFixes/Fibra.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Sdk/*" Pack="true" PackagePath="Sdk/" />
+    <None Include="../Fibra.Build/bin/$(Configuration)/netstandard2.0/Fibra.Build.dll" Pack="true" PackagePath="tasks/" Visible="false" />
+    <None Include="build/*" Pack="true" PackagePath="build/" />
+    <None Include="../Fibra.Generator/bin/$(Configuration)/netstandard2.0/Fibra.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+    <None Include="../Fibra.Generator/bin/$(Configuration)/netstandard2.0/Fibra.Compiler.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+    <None Include="../Fibra.Analyzers/bin/$(Configuration)/netstandard2.0/Fibra.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+    <None Include="../Fibra.CodeFixes/bin/$(Configuration)/netstandard2.0/Fibra.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+  </ItemGroup>
+</Project>

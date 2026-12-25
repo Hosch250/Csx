@@ -12,5 +12,5 @@ export function generateStyle({ checker, find }, { unitless }, output) {
     const cssName = name.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
     return `    public StringOrNumber? ${escape(name)} { init => Set("${cssName}", value${isUnitless.has(name) ? ", unit: \"\"" : ""}); }`;
   });
-  output.write("Style", "Csx", ["public sealed partial class Style", "{", ...lines, "}"]);
+  output.write("Style", "Fibra", ["public sealed partial class Style", "{", ...lines, "}"]);
 }

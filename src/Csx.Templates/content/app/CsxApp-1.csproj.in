@@ -1,9 +1,0 @@
-<Project Sdk="Csx.Sdk/CSX_VERSION">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>CSX_NAMESPACE</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Csx.Router" Version="CSX_VERSION" />
-  </ItemGroup>
-</Project>

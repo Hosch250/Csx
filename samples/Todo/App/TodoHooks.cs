@@ -7,7 +7,7 @@ namespace TodoSample;
 /// <summary>Hooks can live in .cs files too.</summary>
 public static class TodoHooks
 {
-    private const string StorageKey = "csx-todos";
+    private const string StorageKey = "fibra-todos";
 
     /// <summary>The list, which is kept in the browser's local storage.</summary>
     public static (ImmutableList<Todo> todos, Action<TodoAction> dispatch) UseTodos()

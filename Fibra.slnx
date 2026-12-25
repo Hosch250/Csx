@@ -1,0 +1,42 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Counter/CounterSample.csproj" />
+    <Project Path="samples/Events/EventsSample.csproj" />
+    <Project Path="samples/Forms/FormsSample.csproj" />
+    <Project Path="samples/Hooks/HooksSample.csproj" />
+    <Project Path="samples/Lazy/App/LazySample.csproj" />
+    <Project Path="samples/Lazy/Charts/LazyCharts.csproj" />
+    <Project Path="samples/Lazy/Help/LazyHelp.csproj" />
+    <Project Path="samples/Notes/App/NotesSample.csproj" />
+    <Project Path="samples/Notes/Server/NotesServer.csproj" />
+    <Project Path="samples/Notes/Shared/NotesShared.csproj" />
+    <Project Path="samples/Notes/Tests/NotesTests.csproj" />
+    <Project Path="samples/Routes/RoutesSample.csproj" />
+    <Project Path="samples/Todo/App/TodoSample.csproj" />
+    <Project Path="samples/Todo/Tests/TodoTests.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Fibra.Analyzers/Fibra.Analyzers.csproj" />
+    <Project Path="src/Fibra.Browser/Fibra.Browser.csproj" />
+    <Project Path="src/Fibra.Build/Fibra.Build.csproj" />
+    <Project Path="src/Fibra.CodeFixes/Fibra.CodeFixes.csproj" />
+    <Project Path="src/Fibra.Compiler/Fibra.Compiler.csproj" />
+    <Project Path="src/Fibra.Core/Fibra.Core.csproj" />
+    <Project Path="src/Fibra.Dom/Fibra.Dom.csproj" />
+    <Project Path="src/Fibra.Generator/Fibra.Generator.csproj" />
+    <Project Path="src/Fibra.Html/Fibra.Html.csproj" />
+    <Project Path="src/Fibra.LanguageServer/Fibra.LanguageServer.csproj" />
+    <Project Path="src/Fibra.Logger/Fibra.Logger.csproj" />
+    <Project Path="src/Fibra.Router/Fibra.Router.csproj" />
+    <Project Path="src/Fibra.Sdk/Fibra.Sdk.csproj" />
+    <Project Path="src/Fibra.Templates/Fibra.Templates.csproj" />
+    <Project Path="src/Fibra.Testing/Fibra.Testing.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fibra.Compiler.Tests/Fibra.Compiler.Tests.csproj" />
+    <Project Path="tests/Fibra.LanguageServer.Tests/Fibra.LanguageServer.Tests.csproj" />
+    <Project Path="tests/Fibra.Router.Tests/Fibra.Router.Tests.csproj" />
+    <Project Path="tests/Fibra.Testing.Tests/Fibra.Testing.Tests.csproj" />
+    <Project Path="tests/Fibra.Tests/Fibra.Tests.csproj" />
+  </Folder>
+</Solution>

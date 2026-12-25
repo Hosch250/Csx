@@ -1,6 +1,6 @@
-# CSX
+# Fibra
 
-**React-style components in C#.** Write markup and C# in one file, keep state in hooks, and run it all in the browser on .NET WebAssembly.
+**React-style components in C#.** Write markup and C# in one file, keep state in hooks, and run it all in the browser on .NET WebAssembly. The syntax is called CSX: C# with JSX-like markup, in `.csxm` files.
 
 ```csharp
 Node Counter(string label, int start = 0) {
@@ -24,7 +24,7 @@ Node CounterPage() => (
 
 A component is a function that returns markup, and its parameters are its props. If you know React, you already know most of CSX. If you know C#, everything between the tags is the language you use every day.
 
-## Why CSX?
+## Why Fibra?
 
 - **One language for the whole app.** Share records, validation and business logic between your ASP.NET Core server and the browser. There's no API client to generate, and no second set of types to keep in step.
 - **All of C#, not a subset.** LINQ, records, pattern matching and `async` work in components, and so do NuGet packages that run on WebAssembly.
@@ -61,7 +61,7 @@ Node ProductList(IReadOnlyList<Product> products) {
 
 ## Tests without a browser
 
-`Csx.Testing` works like React Testing Library, in xUnit, NUnit or MSTest:
+`Fibra.Testing` works like React Testing Library, in xUnit, NUnit or MSTest:
 
 ```csharp
 [Fact]
@@ -93,18 +93,18 @@ dotnet run --project samples/Counter
 
 ### Start your own app
 
-CSX isn't on nuget.org yet, so build the packages and the templates from the repo first:
+Fibra isn't on nuget.org yet, so build the packages and the templates from the repo first:
 
 ```
 dotnet build samples/Packages/pack.proj
-dotnet nuget add source <full path of the repo>/artifacts/packages -n csx-local
-dotnet new install artifacts/packages/Csx.Templates.0.1.0.nupkg
+dotnet nuget add source <full path of the repo>/artifacts/packages -n fibra-local
+dotnet new install artifacts/packages/Fibra.Templates.0.1.0.nupkg
 ```
 
 Then, in a folder outside the repo:
 
 ```
-dotnet new csx -n MyApp
+dotnet new fibra -n MyApp
 cd MyApp
 dotnet run
 ```
@@ -113,11 +113,11 @@ The [VS Code extension](docs/guide.md#edit-in-vs-code) is built from the repo to
 
 ## Is it for you?
 
-CSX is version 0.1. It's ready to try and to build side projects with, but expect changes.
+Fibra is version 0.1. It's ready to try and to build side projects with, but expect changes.
 
 - **The first visit downloads .NET.** The app from the template is about 1.8 MB, compressed. That suits internal tools and apps that people keep open better than landing pages.
 - **It only runs in the browser.** There's no server-side rendering, and no hot reload yet.
-- **Compared to Blazor,** which also runs C# in the browser: CSX has functions and hooks instead of component classes, lifecycle methods and Razor syntax. Blazor is mature and supported by Microsoft.
+- **Compared to Blazor,** which also runs C# in the browser: Fibra has functions and hooks instead of component classes, lifecycle methods and Razor syntax. Blazor is mature and supported by Microsoft.
 - **Compared to React with TypeScript:** you get C# and .NET, and give up the npm ecosystem and the smaller download.
 
 [What's missing](docs/guide.md#whats-missing) has the full list.
@@ -126,8 +126,8 @@ CSX is version 0.1. It's ready to try and to build side projects with, but expec
 
 - [The guide](docs/guide.md): samples, styles, routing, testing, languages and packages.
 - [The spec](SPEC.md): how everything works, and why.
-- [Contributing](CONTRIBUTING.md): how to test and change CSX itself.
+- [Contributing](CONTRIBUTING.md): how to test and change Fibra itself.
 
 If you try it, [open an issue](https://github.com/Hosch250/Csx/issues) and say what you'd need to use it for real.
 
-CSX has the [Apache 2.0 license](LICENSE).
+Fibra has the [Apache 2.0 license](LICENSE).

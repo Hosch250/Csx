@@ -15,7 +15,7 @@ const { status } = spawnSync(process.execPath, ["--test", path.join(root, "test/
 if (status !== 0) process.exit(1);
 
 // Settings and extensions of its own, so that it doesn't touch the user's VS Code.
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "csx-vscode-"));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "fibra-vscode-"));
 const report = path.join(profile, "report.txt");
 // The chat view is in this side bar. It takes the focus at the start, and in a window in the background it keeps what the tests type.
 const settings = { "workbench.secondarySideBar.defaultVisibility": "hidden" };
@@ -28,7 +28,7 @@ try {
     vscodeExecutablePath: vscode,
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(root, "test/editor.test.cjs"),
-    extensionTestsEnv: { CSX_TEST_REPORT: report },
+    extensionTestsEnv: { FIBRA_TEST_REPORT: report },
     launchArgs: [path.resolve(root, "../../samples"), "--disable-extensions", "--disable-workspace-trust", "--log=error",
       `--user-data-dir=${path.join(profile, "data")}`, `--extensions-dir=${path.join(profile, "extensions")}`],
   });

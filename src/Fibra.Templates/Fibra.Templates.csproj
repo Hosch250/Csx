@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Templates for "dotnet new": an app and a component library in Fibra, React-style components in C#.</Description>
+    <PackageType>Template</PackageType>
+    <PackageTags>dotnet-new;templates;fibra</PackageTags>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- NuGet leaves out .template.config otherwise. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <!-- NU5128: the package has no assembly of its own. NU5100: the logger is for MSBuild, not a reference. -->
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fibra.Logger/Fibra.Logger.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <!-- In each new project, not in a package: MSBuild loads loggers before it restores packages. -->
+    <None Include="../Fibra.Logger/bin/$(Configuration)/netstandard2.0/Fibra.Logger.dll" Pack="true" PackagePath="content/app/.fibra/;content/lib/.fibra/" Visible="false" />
+    <None Include="content/**/*" Exclude="content/**/*.in" Pack="true" PackagePath="content/%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectFile Include="content/**/*.csproj.in" />
+  </ItemGroup>
+
+  <!-- The project files are named .in, so that the language server doesn't open them in this repo, and get the version of
+       Fibra here, so that Fibra.Version.props stays the one place for it. -->
+  <Target Name="WriteProjectFiles" BeforeTargets="_GetPackageFiles">
+    <WriteLinesToFile File="$(IntermediateOutputPath)content/%(ProjectFile.RecursiveDir)%(ProjectFile.Filename)" Overwrite="true"
+                      Lines="$([System.IO.File]::ReadAllText('%(ProjectFile.FullPath)').Replace('FIBRA_VERSION', '$(FibraVersion)'))" />
+    <ItemGroup>
+      <None Include="@(ProjectFile->'$(IntermediateOutputPath)content/%(RecursiveDir)%(Filename)')" Pack="true" PackagePath="content/%(RecursiveDir)%(Filename)" />
+    </ItemGroup>
+  </Target>
+</Project>

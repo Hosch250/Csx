@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Fibra</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fibra.Browser/Fibra.Browser.csproj" />
+    <ProjectReference Include="../Fibra.Core/Fibra.Core.csproj" />
+    <InternalsVisibleTo Include="Fibra.Dom" />
+    <InternalsVisibleTo Include="Fibra.Tests" />
+    <InternalsVisibleTo Include="Fibra.Testing" />
+  </ItemGroup>
+</Project>

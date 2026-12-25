@@ -1,4 +1,4 @@
-// Csx.Browser: C# classes for the browser's own API, from TypeScript's lib.dom.d.ts.
+// Fibra.Browser: C# classes for the browser's own API, from TypeScript's lib.dom.d.ts.
 import ts from "typescript";
 import { className, escape, pascal } from "./csharp.mjs";
 
@@ -21,13 +21,13 @@ export function generateBrowser(typings, output) {
     && find(name).declarations.some(ts.isInterfaceDeclaration));
   const generator = new Generator(typings, new Set([...others, ...elements, ...Object.keys(elementBases)]));
 
-  for (const name of others) output.write(className(name), "Csx.Browser", generator.classLines(name, "JsObject"));
-  for (const [name, base] of Object.entries(elementBases)) output.write(generator.nameOf(name), "Csx.Browser", generator.classLines(name, base));
+  for (const name of others) output.write(className(name), "Fibra.Browser", generator.classLines(name, "JsObject"));
+  for (const [name, base] of Object.entries(elementBases)) output.write(generator.nameOf(name), "Fibra.Browser", generator.classLines(name, base));
   for (const name of elements) {
     const base = generator.baseOf(name);
-    output.write(className(name), "Csx.Browser", generator.classLines(name, className(base)));
+    output.write(className(name), "Fibra.Browser", generator.classLines(name, className(base)));
   }
-  for (const [name, global] of Object.entries(singletons)) output.write(name, "Csx.Browser", generator.staticLines(name, global));
+  for (const [name, global] of Object.entries(singletons)) output.write(name, "Fibra.Browser", generator.staticLines(name, global));
 }
 
 class Generator {
@@ -35,7 +35,7 @@ class Generator {
     Object.assign(this, { checker, find, wrapped });
   }
 
-  // "Element" is taken by CSX's own.
+  // "Element" is taken by Fibra's own.
   nameOf(name) { return name === "Element" || name === "Node" ? "DomElement" : className(name); }
 
   typeOf(name) { return this.checker.getDeclaredTypeOfSymbol(this.find(name)); }
@@ -99,7 +99,7 @@ class Generator {
   }
 
   method(name, signatures, isStatic) {
-    // Overloads differ mostly in types CSX doesn't have, so one is enough: the one with the most parameters that map.
+    // Overloads differ mostly in types Fibra doesn't have, so one is enough: the one with the most parameters that map.
     // Of equals the last wins, because it's the most general.
     const usable = signatures.map(s => ({ result: this.map(s.getReturnType()), parameters: this.parameters(s) }))
       .filter(s => s.result && s.parameters).reverse().sort((a, b) => b.parameters.length - a.parameters.length);

@@ -5,9 +5,9 @@ import { registerTagClosing } from "./tagClosing";
 let client: LanguageClient | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  context.subscriptions.push(vscode.commands.registerCommand("csx.restartServer", () => client?.restart()));
+  context.subscriptions.push(vscode.commands.registerCommand("fibra.restartServer", () => client?.restart()));
 
-  client = new LanguageClient("csx", "CSX", serverOptions(context), clientOptions(context));
+  client = new LanguageClient("fibra", "Fibra", serverOptions(context), clientOptions(context));
   context.subscriptions.push(registerTagClosing(client));
   await client.start();
 }
@@ -17,8 +17,8 @@ export function deactivate(): Promise<void> | undefined {
 }
 
 function serverOptions(context: vscode.ExtensionContext): ServerOptions {
-  const settings = vscode.workspace.getConfiguration("csx");
-  const server = settings.get<string>("serverPath") || context.asAbsolutePath("server/Csx.LanguageServer.dll");
+  const settings = vscode.workspace.getConfiguration("fibra");
+  const server = settings.get<string>("serverPath") || context.asAbsolutePath("server/Fibra.LanguageServer.dll");
   return { command: settings.get<string>("dotnetPath") || "dotnet", args: [server] };
 }
 

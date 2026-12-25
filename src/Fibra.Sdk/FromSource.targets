@@ -1,0 +1,15 @@
+<Project>
+  <!-- Stands in for the Fibra.Sdk package in this repo's own samples and tests. -->
+  <PropertyGroup>
+    <FibraBuildTasks>$(MSBuildThisFileDirectory)../Fibra.Build/bin/$(Configuration)/netstandard2.0/Fibra.Build.dll</FibraBuildTasks>
+    <FibraCompiler>$(MSBuildThisFileDirectory)../Fibra.Compiler/bin/$(Configuration)/netstandard2.0/Fibra.Compiler.dll</FibraCompiler>
+  </PropertyGroup>
+  <Import Project="build/Fibra.Sdk.targets" />
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Fibra.Dom/Fibra.Dom.csproj" Condition="'$(FibraReferencesDom)' != 'false'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Fibra.Compiler/Fibra.Compiler.csproj;$(MSBuildThisFileDirectory)../Fibra.Generator/Fibra.Generator.csproj;$(MSBuildThisFileDirectory)../Fibra.Analyzers/Fibra.Analyzers.csproj;$(MSBuildThisFileDirectory)../Fibra.CodeFixes/Fibra.CodeFixes.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Only so that it's built first. Test Explorer builds with TargetFramework=net11.0, which this project must not get. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Fibra.Build/Fibra.Build.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+</Project>

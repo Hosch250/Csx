@@ -15,7 +15,7 @@ public static class CustomHooks {
 
 Node CustomHookDemo() {
   var (isOn, toggle) = CustomHooks.UseToggle();
-  var (note, setNote) = CustomHooks.UseStored("csx-hooks-note");
+  var (note, setNote) = CustomHooks.UseStored("fibra-hooks-note");
 
   return (
     <Demo hook="Custom hooks" about="Hooks of your own share logic between components. The note is still here after a reload.">

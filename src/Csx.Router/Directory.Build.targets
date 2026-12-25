@@ -1,4 +1,0 @@
-<Project>
-  <!-- Not in the project file: packing needs these after the .NET SDK has worked out the target framework. -->
-  <Import Project="../Csx.Sdk/FromSource.targets" />
-</Project>

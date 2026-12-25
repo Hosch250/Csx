@@ -1,3 +1,3 @@
 using RoutesSample;
 
-Csx.Dom.CreateRoot("#app").Render(App.Create());
+Fibra.Dom.CreateRoot("#app").Render(App.Create());

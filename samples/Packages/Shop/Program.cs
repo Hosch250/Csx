@@ -1,3 +1,3 @@
 using Shop;
 
-Csx.Dom.CreateRoot("#app").Render(ShopPage.Create());
+Fibra.Dom.CreateRoot("#app").Render(ShopPage.Create());

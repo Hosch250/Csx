@@ -1,11 +1,11 @@
 <Project>
-  <Import Project="src/Csx.Sdk/Sdk/Csx.Version.props" />
+  <Import Project="src/Fibra.Sdk/Sdk/Fibra.Version.props" />
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>$(CsxVersion)</Version>
+    <Version>$(FibraVersion)</Version>
     <!-- For Source Link: the PDBs say where on GitHub the source is. -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>

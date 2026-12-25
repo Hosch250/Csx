@@ -1,3 +1,3 @@
 using EventsSample;
 
-Csx.Dom.CreateRoot("#app").Render(Events.Create());
+Fibra.Dom.CreateRoot("#app").Render(Events.Create());

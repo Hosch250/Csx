@@ -1,7 +1,0 @@
-<Project>
-  <!-- So that tests can write "Render(<Counter/>)". -->
-  <ItemGroup>
-    <Using Include="Csx.Testing" />
-    <Using Include="Csx.Testing.TestRenderer" Static="true" />
-  </ItemGroup>
-</Project>

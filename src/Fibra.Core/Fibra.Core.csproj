@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Fibra</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fibra.Dom" />
+    <InternalsVisibleTo Include="Fibra.Html" />
+    <InternalsVisibleTo Include="Fibra.Tests" />
+    <InternalsVisibleTo Include="Fibra.Testing" />
+  </ItemGroup>
+</Project>

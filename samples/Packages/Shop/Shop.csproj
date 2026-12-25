@@ -1,4 +1,4 @@
-<Project Sdk="Csx.Sdk/0.1.0">
+<Project Sdk="Fibra.Sdk/0.1.0">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>

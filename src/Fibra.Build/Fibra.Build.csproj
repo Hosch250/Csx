@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compiled in, because a task can't bring the compiler's dependency on Roslyn along. -->
+    <Compile Include="../Fibra.Compiler/Css/CssFiles.cs;../Fibra.Compiler/Css/CssModule.cs;../Fibra.Compiler/Css/CssTokens.cs" LinkBase="Css" />
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- MSBuild has these itself. -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.11.48" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="System.Reflection.Metadata" Version="8.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

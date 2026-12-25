@@ -1,0 +1,9 @@
+<Project Sdk="Fibra.Sdk/FIBRA_VERSION">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>FIBRA_NAMESPACE</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Fibra.Router" Version="FIBRA_VERSION" />
+  </ItemGroup>
+</Project>

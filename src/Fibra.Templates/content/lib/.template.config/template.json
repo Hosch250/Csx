@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Abraham Hosch",
+  "classifications": ["Web", "Library", "Fibra"],
+  "identity": "Fibra.Templates.Library",
+  "groupIdentity": "Fibra.Templates.Library",
+  "name": "Fibra Component Library",
+  "shortName": "fibra-lib",
+  "description": "A library of Fibra components, which apps can use as a project or a NuGet package.",
+  "tags": { "language": "C#", "type": "project" },
+  "sourceName": "FibraLibrary-1",
+  "defaultName": "FibraLibrary",
+  "preferNameDirectory": true,
+  "sources": [{ "copyOnly": ["**/*.dll"] }],
+  "symbols": {
+    "namespace": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safe_namespace",
+      "replaces": "FIBRA_NAMESPACE"
+    },
+    "skipRestore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Skip restore",
+      "description": "Don't restore the project's packages after creating it."
+    }
+  },
+  "primaryOutputs": [{ "path": "FibraLibrary-1.csproj" }],
+  "postActions": [
+    {
+      "id": "restore",
+      "condition": "(!skipRestore)",
+      "description": "Restore NuGet packages required by this project.",
+      "manualInstructions": [{ "text": "Run 'dotnet restore'" }],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ]
+}

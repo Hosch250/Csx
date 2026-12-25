@@ -1,3 +1,3 @@
 using FormsSample;
 
-Csx.Dom.CreateRoot("#app").Render(ProfileForm.Create());
+Fibra.Dom.CreateRoot("#app").Render(ProfileForm.Create());

@@ -1,13 +1,13 @@
 ---
 name: csx
-description: Write, change, review or test CSX components, which are React-style components in C# in .csxm files. Use for any work on .csxm files, .module.css files next to them, Csx.Testing tests, or hooks and contexts for CSX. CSX looks like React and is easily confused with Blazor or Razor, but differs from both.
+description: Write, change, review or test CSX, the markup syntax of Fibra: React-style components in C# in .csxm files. Use for any work on .csxm files, .module.css files next to them, Fibra.Testing tests, or hooks and contexts for CSX. CSX looks like React and is easily confused with Blazor or Razor, but differs from both.
 ---
 
 # Writing CSX
 
-CSX is C# with JSX-like markup. Think React with hooks, not Blazor: there's no `@code`, `StateHasChanged`, `EventCallback` or `@onclick`. Everything outside the markup is ordinary C# 15 on .NET 11.
+CSX is C# with JSX-like markup, and Fibra is the framework that compiles and renders it. Think React with hooks, not Blazor: there's no `@code`, `StateHasChanged`, `EventCallback` or `@onclick`. Everything outside the markup is ordinary C# 15 on .NET 11.
 
-This page has what differs from React. For details, read the matching section of `SPEC.md` in the [CSX repo](https://github.com/Hosch250/Csx) (search for its heading; don't read all of it), or copy from `samples/`.
+This page has what differs from React. For details, read the matching section of `SPEC.md` in the [Fibra repo](https://github.com/Hosch250/Csx) (search for its heading; don't read all of it), or copy from `samples/`.
 
 ## A component
 
@@ -39,9 +39,9 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 - A prop is optional if it's nullable or has a default. `Children children` without `= default` is required.
 - Top-level functions that return anything else are errors. Put helpers and custom hooks in a static class, and records in the same file or a `.cs` file.
 - Components are `internal` unless marked `public`. The namespace is the project's root namespace plus the folder.
-- `Csx`, `Csx.Browser` and the hooks are global usings.
+- `Fibra`, `Fibra.Browser` and the hooks are global usings.
 - Classes that another source generator fills in, such as a `JsonSerializerContext` or a `[GeneratedRegex]`, go in `.cs` files, because generators don't see each other's output. Contexts (below) work in both.
-- Markup only works in `.csxm` files. In `.cs` files, such as `Program.cs`, a tag is a call: `Csx.Dom.CreateRoot("#app").Render(App.Create(title: "Todos"));`
+- Markup only works in `.csxm` files. In `.cs` files, such as `Program.cs`, a tag is a call: `Fibra.Dom.CreateRoot("#app").Render(App.Create(title: "Todos"));`
 
 ## Differences from React
 
@@ -59,7 +59,7 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 | `React.memo(X)` | `[Memo]` on the component |
 | `React.lazy` | `[Lazy] public Node X()` in a separate project, inside `<Suspense>` |
 | `createContext`, `useContext` | a class, see below |
-| React Router | `Csx.Router`, see Pages |
+| React Router | `Fibra.Router`, see Pages |
 | `createPortal` | `<Portal target={Document.Body}>` |
 | error boundary class | `<ErrorBoundary fallback={(error, reset) => <p>{error.Message}</p>}>` |
 | `import styles from` | generated constants, see Styles |
@@ -183,7 +183,7 @@ For shared state that changes, put the state in a provider component and give th
 
 ## Pages
 
-With the package `Csx.Router`, put `<Router>` around the app and choose the page with a `switch`. There's no route table, `<Route>`, `<Outlet>` or `useParams`.
+With the package `Fibra.Router`, put `<Router>` around the app and choose the page with a `switch`. There's no route table, `<Route>`, `<Outlet>` or `useParams`.
 
 ```csharp
 Node App() => <Router><nav><Link to="/orders">Orders</Link></nav><CurrentPage/></Router>;
@@ -220,7 +220,7 @@ Each element in a list needs a `key` from its item, not its index. The analyzer 
 ## Check your work
 
 1. `dotnet build` reports errors at their place in the `.csxm` file. Fix warnings too: they're mostly real bugs, such as missing deps.
-2. Write tests with `Csx.Testing`, in a `.csxm` file of an xUnit project. They run the real renderer without a browser:
+2. Write tests with `Fibra.Testing`, in a `.csxm` file of an xUnit project. They run the real renderer without a browser:
 
 ```csharp
 // CounterTests.csxm

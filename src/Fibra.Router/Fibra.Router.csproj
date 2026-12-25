@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Fibra</RootNamespace>
+    <Description>Pages and links for Fibra apps: the address as state, links without reloading, and scroll positions.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Parameters and members whose name says it all have no comment. -->
+    <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
+    <!-- It only needs the browser's API, so that component libraries can have links without the renderer. -->
+    <FibraReferencesDom>false</FibraReferencesDom>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fibra.Html/Fibra.Html.csproj" />
+  </ItemGroup>
+</Project>
