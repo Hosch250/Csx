@@ -1,0 +1,182 @@
+namespace RouterTests;
+
+public class PageTests {
+  private static TestScreen Open(string address, Node? app = null) {
+    var screen = new TestScreen();
+    Window.Location.Href = address;
+    return screen.Render(app ?? <Router><Shop/></Router>);
+  }
+
+  private static string Url => Window.Location.Pathname + Window.Location.Search + Window.Location.Hash;
+
+  [Theory]
+  [InlineData("/", "Home")]
+  [InlineData("/orders", "Orders, page 1")]
+  [InlineData("/orders?page=3", "Orders, page 3")]
+  [InlineData("/orders/5", "Order 5")]
+  [InlineData("/nothing/here", "Not found")]
+  public void ShowsThePageOfTheAddress(string address, string title) => Assert.Equal(title, Open(address).GetByRole("heading").Text);
+
+  [Fact]
+  public void FollowsLinksAndTheBackButton() {
+    var screen = Open("/");
+    screen.GetByRole("link", "Orders").Click();
+    screen.GetByRole("link", "Next").Click();
+    Assert.Equal("Orders, page 2", screen.GetByRole("heading").Text);
+    Assert.Equal("/orders?page=2", Url);
+    screen.Act(() => Window.History.Back());
+    Assert.Equal("Orders, page 1", screen.GetByRole("heading").Text);
+    screen.Act(() => Window.History.Back());
+    Assert.Equal("Home", screen.GetByRole("heading").Text);
+    screen.Act(() => Window.History.Forward());
+    Assert.Equal("Orders, page 1", screen.GetByRole("heading").Text);
+    Assert.Empty(screen.Warnings);
+  }
+
+  [Fact]
+  public void KeepsTheStateOfALayoutWhileItsPagesChange() {
+    var screen = Open("/notes", <Router><Notebook/></Router>);
+    screen.GetByRole("textbox").Type("abc");
+    screen.GetByRole("link", "First").Click();
+    Assert.Equal(("Note 1", "abc"), (screen.GetByRole("heading").Text, screen.GetByRole("textbox").Value));
+    screen.GetByRole("link", "Home").Click();
+    screen.GetByRole("link", "Notes").Click();
+    Assert.Equal("", screen.GetByRole("textbox").Value);
+  }
+
+  [Fact]
+  public void MarksTheLinkOfTheCurrentPage() {
+    var screen = Open("/orders?page=2");
+    Assert.Equal("page", screen.GetByRole("link", "Orders").Attribute("aria-current"));
+    Assert.Null(screen.GetByRole("link", "Home").Attribute("aria-current"));
+    Assert.Null(screen.GetByRole("link", "Next").Attribute("aria-current"));
+  }
+
+  [Fact]
+  public void GoesSomewhereFromCode() {
+    var screen = Open("/orders/5");
+    var before = Window.History.Length;
+    screen.GetByRole("button", "Delete").Click();
+    Assert.Equal(("/orders", before), (Url, Window.History.Length));
+    Assert.Equal("Orders, page 1", screen.GetByRole("heading").Text);
+  }
+
+  [Fact]
+  public void AddsNoEntryForTheSameAddress() {
+    var screen = Open("/orders");
+    var before = Window.History.Length;
+    screen.GetByRole("link", "Orders").Click();
+    Assert.Equal(before, Window.History.Length);
+  }
+
+  [Fact]
+  public void CanGoOnWhileThePageMounts() {
+    var screen = Open("/", <Router><Redirect to="/orders/7"/><Shop/></Router>);
+    Assert.Equal("Order 7", screen.GetByRole("heading").Text);
+  }
+
+  [Fact]
+  public void LeavesOtherLinksToTheBrowser() {
+    var prevented = new List<bool>();
+    var screen = Open("/", (
+      <Router>
+        <div onClick={e => { prevented.Add(e.IsDefaultPrevented); e.PreventDefault(); }}>
+          <Link to="/a">App</Link>
+          <Link to="/a" target="_blank">New tab</Link>
+          <Link to="/a" download="a.txt">Download</Link>
+          <Link to="https://example.com/a">Other site</Link>
+          <Link to="mailto:a@example.com">Mail</Link>
+          <Link to="/a" onClick={e => e.PreventDefault()}>Stopped</Link>
+        </div>
+      </Router>));
+    foreach (var link in screen.GetAllByRole("link")) link.Click();
+    Assert.Equal([true, false, false, false, false, true], prevented);
+    Assert.Equal("/a", Url);
+    Assert.Equal("https://example.com/a", screen.GetByRole("link", "Other site").Attribute("href"));
+  }
+
+  [Fact]
+  public void DoesNotLeaveTheApp() {
+    Navigation? navigation = null;
+    var screen = Open("/", <Router><Navigator found={n => navigation = n}/></Router>);
+    foreach (var address in new[] { "https://example.com/", "//example.com/", "javascript:alert(1)" })
+      Assert.Throws<ArgumentException>(() => screen.Act(() => navigation!.To(address)));
+    Assert.Equal("/", Url);
+  }
+
+  [Fact]
+  public void WorksInAFolder() {
+    var screen = new TestScreen();
+    Window.Location.Href = "/shop/orders/5";
+    screen.Render(<><Portal target={Document.Head}><base href="/shop/"/></Portal><Late><Router><Shop/></Router></Late></>);
+    Assert.Equal("Order 5", screen.GetByRole("heading").Text);
+    Assert.Equal("/shop/orders", screen.GetByRole("link", "Orders").Attribute("href"));
+    screen.GetByRole("link", "Home").Click();
+    Assert.Equal(("Home", "/shop/"), (screen.GetByRole("heading").Text, Url));
+    screen.Act(() => Window.Location.Hash = "x");
+    Assert.Equal("Home", screen.GetByRole("heading").Text);
+  }
+
+  [Fact]
+  public void SeesOrdinaryLinksToAHash() {
+    var screen = Open("/orders", <Router><a href="#notes">Notes</a><Hash/></Router>);
+    screen.GetByRole("link").Click();
+    Assert.Equal("notes", screen.GetByRole("status").Text);
+  }
+
+  [Fact]
+  public void SaysThatARouterIsMissing() {
+    var error = Assert.ThrowsAny<Exception>(() => Render(<Link to="/">Home</Link>));
+    Assert.Contains("<Router>", error.ToString());
+  }
+}
+
+Node Shop() {
+  var address = Routing.UseAddress();
+  Node page = address.Segments switch {
+    [] => <h1>Home</h1>,
+    ["orders"] => <Orders page={int.Parse(address.Query["page"] ?? "1")}/>,
+    ["orders", var id] => <Order id={id}/>,
+    _ => <h1>Not found</h1>
+  };
+  return <><nav><Link to="/">Home</Link><Link to="/orders">Orders</Link></nav>{page}</>;
+}
+
+Node Notebook() => Routing.UseAddress().Segments switch {
+  ["notes"] => <NotesLayout><Link to="/notes/1">First</Link></NotesLayout>,
+  ["notes", var id] => <NotesLayout><h1>Note {id}</h1></NotesLayout>,
+  _ => <Link to="/notes">Notes</Link>
+};
+
+Node NotesLayout(Children children) => <><Link to="/">Home</Link><input aria-label="Draft"/>{children}</>;
+
+Node Orders(int page) {
+  var address = Routing.UseAddress();
+  return <><h1>Orders, page {page}</h1><Link to={address.WithQuery("page", $"{page + 1}")}>Next</Link></>;
+}
+
+Node Order(string id) {
+  var navigation = Routing.UseNavigation();
+  return <><h1>Order {id}</h1><button onClick={() => navigation.To("/orders", replace: true)}>Delete</button></>;
+}
+
+Node Redirect(string to) {
+  var navigation = Routing.UseNavigation();
+  UseLayoutEffect(() => navigation.To(to, replace: true), [navigation, to]);
+  return null;
+}
+
+Node Navigator(Action<Navigation> found) {
+  var navigation = Routing.UseNavigation();
+  UseEffect(() => found(navigation), [found, navigation]);
+  return null;
+}
+
+Node Hash() => <output>{Routing.UseAddress().Hash}</output>;
+
+/// <summary>Shows its content on the second render, when the page's head is complete.</summary>
+Node Late(Children children) {
+  var (isReady, setIsReady) = UseState(false);
+  UseEffect(() => setIsReady(true), Deps.Once);
+  return isReady ? children : null;
+}

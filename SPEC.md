@@ -555,14 +555,39 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 - The .NET SDK does the bundling, with what it has for Blazor's CSS isolation. `Csx.Sdk` adds that to libraries, and a task in `Csx.Build` writes the renamed files in place of Blazor's scoped ones. This relies on targets inside the SDK that aren't documented (`Csx.Css.targets`).
 - The CSS of a library with `[Lazy]` components loads at startup, with the rest.
 
-### 5.13 Routing: `Csx.Router` (later, not built)
+### 5.13 Routing: `Csx.Router`
 
-An optional package, released with the other CSX packages at the same version. The app template includes it, so most apps get it without looking for it.
+An optional package, released with the other CSX packages at the same version. The app template includes it.
 
-- **Why a package:** `Csx.Core` doesn't know the browser, and `Csx.Dom` has no reason to care about addresses. Widgets, single-screen tools and server-rendered sites don't need a router. A package can also change its API, or be replaced, without touching the renderer. Download size isn't the reason: trimming should remove a router that nothing uses.
-- **First version:** a `Link` component, the current address, navigation, query strings, and scroll handling. Matching a route stays a C# `switch`. There is no route table unless apps turn out to need one.
-- **State:** the current address lives in a context, not in static fields. Then a test can start at any address, and two apps on one page don't interfere.
-- **Needed first:** `pushState`, `replaceState` and `state` on `History` in `Csx.Browser`.
+```csharp
+Node App() => <Router><nav><Link to="/orders">Orders</Link></nav><CurrentPage/></Router>;
+
+Node CurrentPage() => Routing.UseAddress().Segments switch {
+  [] => <HomePage/>,
+  ["orders"] => <OrdersPage/>,
+  ["orders", var id] => <OrderPage id={id}/>,
+  _ => <NotFoundPage/>
+};
+```
+
+- **Why a package:** `Csx.Core` doesn't know the browser, and `Csx.Dom` is the renderer, which component libraries don't reference. A library can have links by referencing only the router. Apps without pages don't need it, and another router can take its place, because ours only uses public API.
+- **No route table.** Matching is a C# `switch` on `Address.Segments`, the parts of the path without escapes. A table would let the router preload pages and their data, but a `switch` passes typed props and needs nothing new. If many apps want a table, someone can write another router, or put a table on top of this one: it's all public API.
+- **No `Outlet`.** The page appears where the component with the `switch` is. A layout that several pages share is a component with `children`. It keeps its state while its pages change, because it stays in the same place in the tree:
+
+  ```csharp
+  ["orders"] => <OrdersLayout><OrderList/></OrdersLayout>,
+  ["orders", var id] => <OrdersLayout><OrderPage key={id} id={id}/></OrdersLayout>,
+  ```
+
+  `key={id}` gives each order a page with a state of its own. Without it, going from one order to another keeps the state.
+- **`Address`** also has `Path`, `Query["page"]`, `Query.GetAll("tag")` and `Hash`. `address.WithQuery("page", "2")` is the same page with one value changed.
+- **`<Link to="…">`** is an ordinary `<a>`. The app handles a plain click. The browser handles the rest: Ctrl+click, `target`, `download`, and links out of the app. It has `aria-current="page"` while its page is shown. For that, a query value that the link doesn't mention makes no difference.
+- **`Routing.UseNavigation()`** gives `To(address)`, `Back()` and `Forward()`. `To` throws for an address outside of the app, so one from a query string can't lead to another site or run a script.
+- **Addresses** start at the app's root with `/`, or are relative to the current address, such as `?page=2`. `replace` adds no entry to the browser's history.
+- **The app's root** comes from `<base href="/shop/">` in `index.html`, and is `/` without one. The element is needed in either case: without it, `main.js` isn't found when `/orders/5` is opened directly. The server has to answer such addresses with `index.html`. The dev server of `dotnet run` does.
+- **Scrolling.** A new page starts at the top, or at the element that the hash names. Back, forward and reload return to the old position. `keepScroll` leaves it alone. The router does this itself, because the browser would scroll before the page has rendered. It scrolls once, so on a page that loads its data later, the old position may not exist yet.
+- **State.** The address lives in a context, not in static fields. Then a test can start at any address, by setting `Window.Location.Href` before it renders. The history entry's state holds a key for the scroll position.
+- **Possible later:** asking before leaving a page with unsaved changes, moving the focus or announcing the new page to screen readers, and restoring the position once data has loaded.
 
 ## 6. Compilation
 
@@ -849,6 +874,7 @@ src/
   Csx.Analyzers/       CSX1xxx rules
   Csx.CodeFixes/       fixes for them, apart because the compiler can't load Roslyn's Workspaces
   Csx.Dom/             reconciler and WebAssembly DOM host (+ js/host.ts)
+  Csx.Router/          pages and links (5.13)
   Csx.Testing/         in-memory renderer and queries
   Csx.Sdk/             MSBuild SDK: props, targets
   Csx.Logger/          MSBuild logger with the CSX wording (9.4)
@@ -873,7 +899,7 @@ samples/  tests/  docs/
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | Testing (built) | `Csx.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
 | Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render |
-| 5. Later | Suspense for data (5.9), `Csx.Router` (5.13), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, DevTools | |
+| 5. Later | Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, DevTools | |
 
 ## 13. Decisions
 
@@ -893,7 +919,7 @@ samples/  tests/  docs/
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
 | `[Lazy]` and `<Suspense>` for code | built | 5.11 |
 | Styles | CSS Modules: `X.module.css` becomes the class `XStyles` with constants; not Blazor's scope attributes, which can't be passed to a child component | 5.12 |
-| Routing | later; an optional package, `Csx.Router`, that the app template includes; not part of Core or Dom | 5.13 |
+| Routing | an optional package, `Csx.Router`, that the app template includes; not part of Core or Dom; no route table | 5.13 |
 | A lambda as children | allowed when the `children` parameter is a delegate type; lowers to the `children:` argument | 2.3 |
 | How tags lower | a generated static `Create` method per component, so generic type arguments are inferred | 6.3 |
 | Forwarding remaining props | a typed `[Rest]` parameter; spreads follow JSX's source order | 2.3, 3.3 |

@@ -14,6 +14,7 @@ To write or change `.csxm` files, use the `csx` skill in `.claude/skills/csx`.
 | `src/Csx.Core` | `Node`, `Element`, hooks, contexts. Doesn't know about the browser |
 | `src/Csx.Html`, `src/Csx.Browser` | typed HTML and browser APIs. `Generated/` comes from `tools/catalog`: never edit it by hand |
 | `src/Csx.Dom` | the renderer: reconciler, commits, events. `wwwroot/` has its JavaScript side |
+| `src/Csx.Router` | pages and links. Only uses the public API of the others, and not the renderer |
 | `src/Csx.Testing` | renders into a page in memory, for tests of components |
 | `src/Csx.Sdk`, `src/Csx.Build` | MSBuild targets and tasks |
 | `src/Csx.Logger`, `src/Csx.Templates` | the error wording for `dotnet build`, and `dotnet new` templates. Read `NOTES.md` in `Csx.Templates` before changing either |
@@ -36,6 +37,7 @@ dotnet test tests/Csx.Compiler.Tests         # parser, lowering, analyzers
 dotnet test tests/Csx.LanguageServer.Tests   # editor features and code fixes
 dotnet test tests/Csx.Tests                  # renderer, hooks, build targets
 dotnet test tests/Csx.Testing.Tests          # the test library
+dotnet test tests/Csx.Router.Tests           # the router
 dotnet test samples/TodoTests
 dotnet test samples/Notes/Tests
 ```

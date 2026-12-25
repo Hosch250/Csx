@@ -1,0 +1,48 @@
+/// <summary>What the pages about planets share. The notes stay while going from one to another.</summary>
+Node PlanetsLayout(Children children) {
+  var (notes, setNotes) = UseState("");
+  return (
+    <>
+      {children}
+      <hr/>
+      <label>Your notes: <input name="notes" value={notes} onChange={e => setNotes(e.Target.Value)}/></label>
+    </>
+  );
+}
+
+Node PlanetsPage() {
+  var address = Routing.UseAddress();
+  var navigation = Routing.UseNavigation();
+  var search = address.Query["q"] ?? "";
+
+  // Replaces the address, so that the back button doesn't go through every letter.
+  void Search(string text) => navigation.To(address.WithQuery("q", text == "" ? null : text), replace: true, keepScroll: true);
+
+  return (
+    <>
+      <PageTitle text="Planets"/>
+      <input type="search" aria-label="Search" placeholder="Name or kind" value={search} onChange={e => Search(e.Target.Value)}/>
+      <ul>
+        {Planet.All.Where(planet => planet.Matches(search)).Select(planet => (
+          <li key={planet.Id}><Link to={$"/planets/{planet.Id}"}>{planet.Name}</Link>, a {planet.Kind}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+Node PlanetPage(string id) {
+  var navigation = Routing.UseNavigation();
+  if (Planet.All.FirstOrDefault(planet => planet.Id == id) is not { } planet) return <NotFoundPage/>;
+
+  return (
+    <>
+      <PageTitle text={planet.Name}/>
+      <p>{planet.Name} is a {planet.Kind}. <Link to="#moons">Moons</Link></p>
+      <div style={new() { height = 900 }}/>
+      <h2 id="moons">Moons</h2>
+      <p>{planet.Name} has {planet.Moons} known moons.</p>
+      <button onClick={navigation.Back}>Back</button>
+    </>
+  );
+}

@@ -1,0 +1,68 @@
+namespace RouterTests;
+
+/// <summary>The page of a test has no layout, so it only remembers where it was told to scroll.</summary>
+public class ScrollTests {
+  private readonly TestScreen _screen = new();
+  private readonly List<string> _scrolls = [];
+
+  public ScrollTests() {
+    _screen.Stub("scrollTo", arguments => { ScrollTo((double)arguments[1]!); return null; });
+    ScrollTo(0);
+    _scrolls.Clear();
+  }
+
+  private void ScrollTo(double y) {
+    _scrolls.Add($"{y}");
+    _screen.Stub("scrollX", 0.0).Stub("scrollY", y);
+  }
+
+  private void Open() => _screen.Render((
+    <Router>
+      <Link to="/a">A</Link><Link to="/b">B</Link><Link to="?filter=x" keepScroll>Filter</Link>
+    </Router>));
+
+  private void UserScrolls(double y) {
+    ScrollTo(y);
+    _scrolls.Clear();
+  }
+
+  [Fact]
+  public void StartsAtTheTopAndComesBackToTheOldPosition() {
+    Open();
+    Assert.Empty(_scrolls);
+    UserScrolls(300);
+    _screen.GetByRole("link", "A").Click();
+    Assert.Equal(["0"], _scrolls);
+    UserScrolls(120.5);
+    _screen.Act(() => Window.History.Back());
+    Assert.Equal(["300"], _scrolls);
+    _scrolls.Clear();
+    _screen.Act(() => Window.History.Forward());
+    Assert.Equal(["120.5"], _scrolls);
+  }
+
+  [Fact]
+  public void CanStayWhereItIs() {
+    Open();
+    UserScrolls(300);
+    _screen.GetByRole("link", "Filter").Click();
+    Assert.Equal("?filter=x", Window.Location.Search);
+    Assert.Empty(_scrolls);
+  }
+
+  [Fact]
+  public void LeavesScrollingToTheBrowserAfterwards() {
+    Open();
+    Assert.Equal("manual", Window.History.ScrollRestoration);
+    _screen.Unmount();
+    Assert.Equal("auto", Window.History.ScrollRestoration);
+  }
+
+  [Fact]
+  public void WorksWithoutStorage() {
+    _screen.Stub("sessionStorage.getItem", _ => throw new InvalidOperationException("Storage is off."));
+    Open();
+    _screen.GetByRole("link", "A").Click();
+    Assert.Equal("/a", Window.Location.Pathname);
+  }
+}

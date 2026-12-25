@@ -1,0 +1,33 @@
+/// <summary>Several pages in one app. Which one is shown depends on the address.</summary>
+Node App() => (
+  <Router>
+    <nav>
+      <Link to="/">Home</Link>
+      <Link to="/planets">Planets</Link>
+    </nav>
+    <main><CurrentPage/></main>
+  </Router>
+);
+
+Node CurrentPage() => Routing.UseAddress().Segments switch {
+  [] => <HomePage/>,
+  ["planets"] => <PlanetsLayout><PlanetsPage/></PlanetsLayout>,
+  ["planets", var id] => <PlanetsLayout><PlanetPage id={id}/></PlanetsLayout>,
+  _ => <NotFoundPage/>
+};
+
+Node HomePage() => (
+  <>
+    <PageTitle text="Home"/>
+    <p>The list has a search box that's kept in the address, and remembers where you had scrolled to.</p>
+    <p><Link to="/planets?q=giant">Only the giants</Link>, or straight to <Link to="/planets/saturn#moons">Saturn's moons</Link>.</p>
+  </>
+);
+
+Node NotFoundPage() => <><PageTitle text="Not found"/><p>There's nothing at {Routing.UseAddress().Path}.</p></>;
+
+/// <summary>The heading, which is also the title of the browser's tab.</summary>
+Node PageTitle(string text) {
+  UseEffect(() => Document.Title = text, [text]);
+  return <h1>{text}</h1>;
+}

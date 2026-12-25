@@ -1,0 +1,19 @@
+/// <summary>
+/// Gives everything in it the current address. An app needs one, around all of it. For an app that isn't at the root of
+/// its site, put &lt;base href="/shop/"&gt; into index.html: "/" is then that folder.
+/// </summary>
+public Node Router(Children children) {
+  var (history, _) = UseState(() => new RouterHistory());
+  var (visit, setVisit) = UseState(history.Current);
+  var navigation = UseMemo(() => new Navigation(history), [history]);
+
+  UseLayoutEffect(() => history.Listen(visit => setVisit(visit)), [history]);
+  // After the new page is in place, and before the browser paints it.
+  UseLayoutEffect(() => history.ApplyScroll(visit), [history, visit]);
+
+  return (
+    <NavigationContext value={navigation}>
+      <AddressContext value={visit.Address}>{children}</AddressContext>
+    </NavigationContext>
+  );
+}

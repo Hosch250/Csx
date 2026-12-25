@@ -7,7 +7,7 @@
     <Cache>$(Repo)artifacts/nuget-cache</Cache>
   </PropertyGroup>
   <ItemGroup>
-    <Csx Include="$(Repo)src/Csx.Browser/Csx.Browser.csproj;$(Repo)src/Csx.Core/Csx.Core.csproj;$(Repo)src/Csx.Html/Csx.Html.csproj;$(Repo)src/Csx.Dom/Csx.Dom.csproj;$(Repo)src/Csx.Sdk/Csx.Sdk.csproj;$(Repo)src/Csx.Testing/Csx.Testing.csproj;$(Repo)src/Csx.Templates/Csx.Templates.csproj" />
+    <Csx Include="$(Repo)src/Csx.Browser/Csx.Browser.csproj;$(Repo)src/Csx.Core/Csx.Core.csproj;$(Repo)src/Csx.Html/Csx.Html.csproj;$(Repo)src/Csx.Dom/Csx.Dom.csproj;$(Repo)src/Csx.Router/Csx.Router.csproj;$(Repo)src/Csx.Sdk/Csx.Sdk.csproj;$(Repo)src/Csx.Testing/Csx.Testing.csproj;$(Repo)src/Csx.Templates/Csx.Templates.csproj" />
     <Library Include="Acme.Ui/Acme.Ui.csproj" />
   </ItemGroup>
 

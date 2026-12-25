@@ -4,7 +4,7 @@ The package has two templates. It exists only locally: nothing has been publishe
 
 | Command | Creates |
 |---|---|
-| `dotnet new csx -n MyShop` | a browser app with one component and its styles |
+| `dotnet new csx -n MyShop` | a browser app with two pages, and a component with its styles |
 | `dotnet new csx-lib -n Acme.Ui` | a component library, ready for `dotnet pack` |
 
 ## Try them
@@ -17,7 +17,7 @@ dotnet nuget add source <full path of the repo>/artifacts/packages -n csx-local
 dotnet new install artifacts/packages/Csx.Templates.0.1.0.nupkg
 ```
 
-The source is needed because the new projects get `Csx.Sdk` and `Csx.Dom` from NuGet. To undo it all: `dotnet new uninstall Csx.Templates` and `dotnet nuget remove source csx-local`.
+The source is needed because the new projects get the CSX packages from NuGet. To undo it all: `dotnet new uninstall Csx.Templates` and `dotnet nuget remove source csx-local`.
 
 NuGet keeps the first copy of a version that it unpacks. After changing CSX without a new version, delete the `csx.*` folders in `~/.nuget/packages`, or new projects keep using the old build. After changing a template, install it again with `--force`.
 

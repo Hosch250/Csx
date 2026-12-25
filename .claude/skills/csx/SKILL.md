@@ -59,6 +59,7 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 | `React.memo(X)` | `[Memo]` on the component |
 | `React.lazy` | `[Lazy] public Node X()` in a separate project, inside `<Suspense>` |
 | `createContext`, `useContext` | a class, see below |
+| React Router | `Csx.Router`, see Pages |
 | `createPortal` | `<Portal target={Document.Body}>` |
 | error boundary class | `<ErrorBoundary fallback={(error, reset) => <p>{error.Message}</p>}>` |
 | `import styles from` | generated constants, see Styles |
@@ -167,6 +168,27 @@ Node ThemedPage() => <ThemeContext value={new Theme("dark")}><Toolbar/></ThemeCo
 ```
 
 For shared state that changes, put the state in a provider component and give the context a record with the data and the functions that change it, wrapped in `UseMemo`. `samples/Notes` is a complete example, with a server.
+
+## Pages
+
+With the package `Csx.Router`, put `<Router>` around the app and choose the page with a `switch`. There's no route table, `<Route>`, `<Outlet>` or `useParams`.
+
+```csharp
+Node App() => <Router><nav><Link to="/orders">Orders</Link></nav><CurrentPage/></Router>;
+
+Node CurrentPage() => Routing.UseAddress().Segments switch {
+  [] => <HomePage/>,
+  ["orders"] => <OrdersPage/>,
+  ["orders", var id] => <OrderPage id={id}/>,
+  _ => <NotFoundPage/>
+};
+```
+
+- A layout that pages share is a component with `Children children`: `["orders", var id] => <OrdersLayout><OrderPage key={id} id={id}/></OrdersLayout>`. It keeps its state while the pages in it change. The `key` gives each order its own state.
+- `Routing.UseAddress()` has `Path`, `Segments`, `Query["page"]`, `Hash` and `WithQuery("page", "2")`. Escape text that you put into a path: `$"/tags/{Uri.EscapeDataString(tag)}"`.
+- `var navigation = Routing.UseNavigation();`, then `navigation.To("/orders", replace: true)` in a handler or an effect, not while rendering.
+- `index.html` needs `<base href="/">`, and the server must answer unknown addresses with `index.html`.
+- In a test: `var screen = new TestScreen(); Window.Location.Href = "/orders/5"; screen.Render(<App/>);`
 
 ## Lists
 

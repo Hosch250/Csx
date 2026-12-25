@@ -16,6 +16,7 @@ dotnet run --project samples/Counter
 - `samples/TodoTests` has the tests of TodoMVC. Run them with `dotnet test samples/TodoTests`.
 - `samples/Hooks` has a small demo of each hook.
 - `samples/Lazy/App` shows lazy loading: a fallback while code downloads, preloading, and trying again after a failed download.
+- `samples/Routes` has several pages, with links, a layout that some of them share, a search box that's kept in the address, and a page for unknown addresses.
 - `samples/Events` shows every shape of event handler, and a form with functions as its actions.
 - `samples/Guestbook` is a form that submits text and a photo to an ASP.NET Core server, which also serves the app. They share the message types. Start it with `dotnet run --project samples/Guestbook/Server` and open the address it prints.
 - `samples/Notes` keeps its state in a context: a provider component downloads the notes, uploads new ones, and takes one back if the server refuses it. Start it with `dotnet run --project samples/Notes/Server`. Its tests, in `samples/Notes/Tests`, show how to stand in for a server: `dotnet test samples/Notes/Tests`.
@@ -37,6 +38,33 @@ Put `Card.module.css` next to `Card.csxm`, and its class names become constants:
 ```
 
 See [the spec](SPEC.md#512-styles-css-files-next-to-components) for global styles and the details.
+
+## Pages and links
+
+`Csx.Router` is a package of its own. Apps from the template have it; add it to others with `dotnet add package Csx.Router`. The address chooses the page, with a C# `switch`:
+
+```csharp
+Node App() => (
+  <Router>
+    <nav><Link to="/">Home</Link> <Link to="/orders">Orders</Link></nav>
+    <CurrentPage/>
+  </Router>
+);
+
+Node CurrentPage() => Routing.UseAddress().Segments switch {
+  [] => <HomePage/>,
+  ["orders"] => <OrdersPage/>,
+  ["orders", var id] => <OrderPage id={id}/>,
+  _ => <NotFoundPage/>
+};
+```
+
+- **There's no `Outlet`.** The page appears where `<CurrentPage/>` is. For a layout that several pages share, write a component with `children`, such as `["orders"] => <OrdersLayout><OrdersPage/></OrdersLayout>`. It keeps its state while its pages change.
+- `address.Query["page"]` reads `?page=2`, and `<Link to={address.WithQuery("page", "3")}>` changes it.
+- `Routing.UseNavigation().To("/orders")` goes somewhere from code.
+- `index.html` needs `<base href="/">`, or the app's folder, such as `<base href="/shop/">`. On your server, answer unknown addresses with `index.html`; in ASP.NET Core that's `app.MapFallbackToFile("index.html")`.
+
+See [the spec](SPEC.md#513-routing-csxrouter) for the details.
 
 ## Test your components
 
@@ -109,6 +137,7 @@ dotnet test tests/Csx.Compiler.Tests
 dotnet test tests/Csx.LanguageServer.Tests
 dotnet test tests/Csx.Tests
 dotnet test tests/Csx.Testing.Tests
+dotnet test tests/Csx.Router.Tests
 ```
 
 `npm test` in `editors/vscode` tests the extension in a VS Code window of its own, which it downloads. Set `VSCODE_PATH` to use an installed one. Run `npm run server` first.
@@ -152,7 +181,7 @@ Without the templates:
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).
 - **Testing:** a template for a test project, elements inside `dangerouslySetInnerHTML`, and dragging.
-- **Routing:** a router package, and `pushState`, `replaceState` and `state` on `History`, which it needs.
+- **Routing:** asking before leaving a page with unsaved changes, and moving the focus for screen readers.
 - **Editors:** `lorem` and shorthands such as `input:email` in Emmet abbreviations, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem

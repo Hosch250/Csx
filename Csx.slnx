@@ -13,6 +13,7 @@
     <Project Path="samples/Notes/Server/NotesServer.csproj" />
     <Project Path="samples/Notes/Shared/NotesShared.csproj" />
     <Project Path="samples/Notes/Tests/NotesTests.csproj" />
+    <Project Path="samples/Routes/RoutesSample.csproj" />
     <Project Path="samples/Todo/TodoSample.csproj" />
     <Project Path="samples/TodoStats/TodoStats.csproj" />
     <Project Path="samples/TodoTests/TodoTests.csproj" />
@@ -29,6 +30,7 @@
     <Project Path="src/Csx.Html/Csx.Html.csproj" />
     <Project Path="src/Csx.LanguageServer/Csx.LanguageServer.csproj" />
     <Project Path="src/Csx.Logger/Csx.Logger.csproj" />
+    <Project Path="src/Csx.Router/Csx.Router.csproj" />
     <Project Path="src/Csx.Sdk/Csx.Sdk.csproj" />
     <Project Path="src/Csx.Templates/Csx.Templates.csproj" />
     <Project Path="src/Csx.Testing/Csx.Testing.csproj" />
@@ -36,6 +38,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Csx.Compiler.Tests/Csx.Compiler.Tests.csproj" />
     <Project Path="tests/Csx.LanguageServer.Tests/Csx.LanguageServer.Tests.csproj" />
+    <Project Path="tests/Csx.Router.Tests/Csx.Router.Tests.csproj" />
     <Project Path="tests/Csx.Testing.Tests/Csx.Testing.Tests.csproj" />
     <Project Path="tests/Csx.Tests/Csx.Tests.csproj" />
   </Folder>

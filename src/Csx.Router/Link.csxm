@@ -1,0 +1,25 @@
+/// <summary>
+/// A link to a page of the app, which shows it without loading the app again. It's an ordinary &lt;a&gt;, so opening it in
+/// a new tab works, and so does a link to another site. While its page is shown, it has aria-current="page".
+/// </summary>
+/// <param name="to">"/orders" from the app's root, or relative to the current address, such as "?page=2".</param>
+/// <param name="replace">Takes the place of the current address, so that the back button skips it.</param>
+/// <param name="keepScroll">Stays where the user has scrolled to.</param>
+/// <param name="onClick">Runs first. Preventing the default stops the link.</param>
+public Node Link(string to, Children children, bool replace = false, bool keepScroll = false, Action<MouseEvent>? onClick = null, [Rest] Html.AnchorProps? rest) {
+  var address = Routing.UseAddress();
+  var navigation = Routing.UseNavigation();
+  var target = navigation.Resolve(to);
+
+  void Follow(MouseEvent e) {
+    onClick?.Invoke(e);
+    if (target is null || e.IsDefaultPrevented || !LinkClicks.IsForApp(e)) return;
+    e.PreventDefault();
+    navigation.To(target.Value.Url.AbsoluteUri, replace, keepScroll);
+  }
+
+  return (
+    <a href={target is null ? to : target.Value.Url.PathAndQuery + target.Value.Url.Fragment}
+       aria-current={target is not null && address.IsShownBy(target.Value.Address) ? "page" : null} {...rest} onClick={Follow}>{children}</a>
+  );
+}

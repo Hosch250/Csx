@@ -59,7 +59,10 @@ internal sealed class PageAddress : PageObject
     {
         var old = Url;
         Add(url, null, replaces);
-        if (old.Fragment != Url.Fragment) FireLater("hashchange", old);
+        if (old.Fragment == Url.Fragment) return;
+        // A link within the page. Browsers raise both.
+        if (old.GetLeftPart(UriPartial.Query) == Url.GetLeftPart(UriPartial.Query)) FireLater("popstate", old);
+        FireLater("hashchange", old);
     }
 
     public void Add(string url, object? state, bool replaces)
