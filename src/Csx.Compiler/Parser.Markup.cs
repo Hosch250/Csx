@@ -171,10 +171,9 @@ public sealed partial class Parser
         return ChildrenEnd.CloseTag;
     }
 
-    private void SkipStrayCloseTag()
+    private void SkipStrayCloseTag(int start)
     {
-        var start = _position;
-        _position += 2; // </
+        _position = start + 2; // </
         if (IsNameStart(Current)) ParseTagName();
         TryTake(">");
         Report(DiagnosticIds.MismatchedCloseTag, "This tag closes nothing.", start, _position - start);

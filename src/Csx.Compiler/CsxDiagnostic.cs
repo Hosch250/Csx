@@ -21,6 +21,7 @@ public static class DiagnosticIds
     public const string BadAttribute = "CSX0006";
     public const string UnescapedCharacter = "CSX0007";
     public const string AttributeBeforeSpread = "CSX0008";
+    public const string CastMarkup = "CSX0009";
 
     public const string UnknownAttribute = "CSX0201";
     public const string RawHtml = "CSX0202";

@@ -110,8 +110,9 @@ public class QuickFixTests
     [InlineData("<label fo$$r=\"x\"/>", "<label htmlFor=\"x\"/>")]
     [InlineData("<b on$$click={() => { }}/>", "<b onClick={() => { }}/>")]
     [InlineData("(No$$de)<p>x</p>", "(Node)(<p>x</p>)")]
-    [InlineData("(Node)<p>x</$$p>", "(Node)(<p>x</p>)")]
-    [InlineData("(Node)<p/$$>", "(Node)(<p/>)")]
+    [InlineData("(Node)<$$p/>", "(Node)(<p/>)")]
+    [InlineData("(Node$$?)<p id=\"a\"/>", "(Node?)(<p id=\"a\"/>)")]
+    [InlineData("(Node)$$<>x</>", "(Node)(<>x</>)")]
     public Task Markup(string before, string after) => Expect($"Node A() => {before};", $"Node A() => {after};");
 
     [Fact]

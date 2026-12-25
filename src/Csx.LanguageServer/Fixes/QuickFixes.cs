@@ -17,7 +17,7 @@ internal static class QuickFixes
         foreach (var problem in check.Problems)
         {
             if (!file.Text.ToSpan(problem.Shown.Range).IntersectsWith(span)) continue;
-            var fixes = Find(snapshot, check, problem, cancel);
+            var fixes = Find(check, problem, cancel);
             // A prop's type is in the lowered code several times, and so are its errors.
             foreach (var fix in fixes.Where(fix => offered.Add((problem.Shown, fix.Title))))
                 actions.Add(new(fix.Title, CodeAction.QuickFix, [JsonSerializer.SerializeToElement(problem.Shown, JsonSerializerOptions.Web)], ToEdit(file, fix)) { IsPreferred = fixes.Count == 1 });
@@ -25,15 +25,13 @@ internal static class QuickFixes
         return actions;
     }
 
-    private static List<TextFix> Find(Snapshot snapshot, CheckedFile check, Problem problem, CancellationToken cancel)
+    private static List<TextFix> Find(CheckedFile check, Problem problem, CancellationToken cancel)
     {
-        var project = snapshot.ProjectOf(check.File);
-        if (problem.FromLowering is { } error) return MarkupFixes.For(error, check.File, project) is { } fix ? [fix] : [];
+        if (problem.FromLowering is { } error) return MarkupFixes.For(error, check.File) is { } fix ? [fix] : [];
         var found = problem.FromRoslyn!;
         return found.Id switch
         {
             "CSX1201" => KeyFix.Find(check, found, cancel) is { } key ? [key] : [],
-            "CS0119" => MarkupFixes.Parenthesize(check.File, project, check.File.Code.ToSource(found.Location.SourceSpan)) is { } inside ? [inside] : [],
             _ => CSharpFixes.For(check, found, cancel).ToList(),
         };
     }

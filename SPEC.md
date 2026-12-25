@@ -161,7 +161,16 @@ Exceptions the scanner tracks:
 
 Markup can't be a pattern, so these exceptions don't cost any expressiveness.
 
-**Casts.** After `)`, `<` is always a comparison. C# makes the same call for `(x) < y`, and the scanner can't tell a cast from a parenthesized value without semantic analysis. To cast markup, wrap it in parentheses: `(Node)(<div/>)`. When the language server finds `(Type)<tag`, it offers a code fix that adds them.
+**Casts.** After `)`, `<` is always a comparison. C# makes the same call for `(x) < y`, and the scanner can't tell a cast from a parenthesized value without semantic analysis. To cast markup, wrap it in parentheses: `(Node)(<div/>)`. Without them, C# would report many confusing syntax errors, so the parser recognizes the cast and reports only CSX0009, and the language server offers a code fix that adds the parentheses. Only parentheses where markup could start can be a cast:
+
+- `(Node?)`, `(string)`, `(Node[])` and `(List<Node>)` can't be values, so a tag after them is always this error.
+- `(Node)` could be a value, as in `(count) <limit`. It's the error only when a complete element without syntax errors follows. Otherwise it stays a comparison.
+
+**Possible later: casts without parentheses.** The parser already finds these casts and reads the element after them, so it could accept `(Node)<div/>` instead of reporting it. We chose the error for now, because it keeps one simple rule: after `)`, `<` is a comparison. What accepting them would cost:
+
+- After a plain name such as `(Node)`, the element counts only once it's complete. So `(Node)<di` has no completion, and an unfinished tag gets C#'s errors for a comparison.
+- The editor's TextMate grammar can't look ahead for the end of the element, so it would color some of these casts or comparisons wrong.
+- `(a) <b> c` can be valid C# with user-defined operators. If a `</b>` follows somewhere, even in a string, it would be read as markup. The error has this problem too, but only in theory.
 
 ### 3.2 Elements
 
@@ -992,13 +1001,13 @@ Editor ──LSP──► Csx.LanguageServer
   - the lowering is shaped so Roslyn's own messages already read well (6.4);
   - the language server shows a CSX wording for the most common ones, for example CS7036 becomes "`<Greeting>` is missing the required prop `name`", with the Roslyn code still visible;
   - the MSBuild logger `Csx.Logger` gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on, and the logger's DLL in `.csx/`: MSBuild loads loggers before it restores packages, and stops if one is missing. The DLL is small and has no wording in it. It passes MSBuild's own console output through, and asks `Csx.Compiler` in the project's `Csx.Sdk` about each error in a `.csxm` file, so a new `Csx.Sdk` brings its new wording along. Projects without these two files get Roslyn's wording on the command line, plus the CSX wording in the editor.
-- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0201, CSX0311, CSX1201 and casts), and for missing using directives.
+- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0009, CSX0201, CSX0311 and CSX1201), and for missing using directives.
 
 ### 9.5 Diagnostic codes
 
 | Range | Area |
 |---|---|
-| CSX0001–0199 | markup syntax: unclosed tag, mismatched close tag, bad attribute |
+| CSX0001–0199 | markup syntax: unclosed tag, mismatched close tag, bad attribute, markup after a cast |
 | CSX0200–0299 | intrinsic elements and HTML safety: unknown element or attribute, raw HTML, `javascript:` URLs |
 | CSX0300–0399 | top-level declarations: a component name that starts lowercase, a top-level function that doesn't return `Node`, a reserved prop name, name clashes |
 | CSX0400–0499 | `.module.css` files: names that clash, a bare `:global` |
@@ -1127,7 +1136,7 @@ samples/  tests/  docs/
 | Default accessibility of components | `internal` | 2.3 |
 | Nullable prop that must be passed | `[RequiredProp]` | 2.3 |
 | Component and type name clashes | separate namespaces by convention; diagnostic CSX0304 | 2.3 |
-| Markup after `)` and in initializers | a cast needs parentheses, `(Node)(<div/>)`; initializers allow markup | 3.1 |
+| Markup after `)` and in initializers | a cast needs parentheses, `(Node)(<div/>)`, and CSX0009 says so; initializers allow markup | 3.1 |
 | HTML safety | text always escaped; raw HTML warns; `javascript:` URLs blocked | 5.5 |
 | Error boundaries | built-in `ErrorBoundary`; also catches async effects | 5.6 |
 | Browser APIs | `Csx.Browser`, generated from `lib.dom.d.ts`, the same on both targets | 5.7 |

@@ -178,7 +178,7 @@ Each element in a list needs a `key` from its item, not its index. The analyzer 
 
 ## Markup details
 
-- After a cast, wrap markup in parentheses: `(Node)(<p/>)`.
+- After a cast, wrap markup in parentheses: `(Node)(<p/>)` (CSX0009).
 - A comment between tags is `{/* … */}`.
 - Lines of text are trimmed and joined as in JSX. Write `{" "}` for a space at a line's end.
 - Names that are C# keywords need no `@` in markup: `<input checked/>`, `<label htmlFor="a">`.

@@ -249,3 +249,33 @@ C# return
 C# ;
 ! 1,11 CSX0006 Expected '{...props}' or 'name={value}'.
 
+=== markup after a cast
+var a = (Node?)<path d="M0 0"/>;
+return (Node)<p>text {(count) <limit ? 1 : 2}</p>;
+---
+C# var a = (Node?)
+<path>
+  @d
+    "M0 0"
+C# ; return (Node)
+<p>
+  "text "
+  {}
+    C# (count) <limit ? 1 : 2
+C# ;
+! 1,9 CSX0009 To cast markup, put it in parentheses: (Node?)(<path …/>).
+! 2,8 CSX0009 To cast markup, put it in parentheses: (Node)(<p>…</p>).
+
+=== half-typed markup after a cast
+var a = (Node?)<pa;
+var b = (Node)<pa;
+return <p/>;
+---
+C# var a = (Node?)
+<pa>
+C# ; var b = (Node)<pa; return
+<p>
+C# ;
+! 1,17 CSX0003 The tag '<pa' has no '>'.
+! 1,9 CSX0009 To cast markup, put it in parentheses: (Node?)(<pa/>).
+
