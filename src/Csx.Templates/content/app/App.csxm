@@ -1,0 +1,8 @@
+/// <summary>The whole page. Program.cs renders it.</summary>
+Node App() => (
+  <main>
+    <h1>Hello from CSX</h1>
+    <p>Edit <code>App.csxm</code> and build again.</p>
+    <Counter label="Clicks"/>
+  </main>
+);

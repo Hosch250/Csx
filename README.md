@@ -73,7 +73,16 @@ npm run generate
 
 ## Use it in another project
 
-`dotnet build samples/Packages/pack.proj` writes the CSX packages to `artifacts/packages`. Add that folder as a NuGet source.
+`dotnet build samples/Packages/pack.proj` writes the CSX packages to `artifacts/packages`. Add that folder as a NuGet source, and install the templates from it:
+
+```
+dotnet nuget add source <full path of the repo>/artifacts/packages -n csx-local
+dotnet new install artifacts/packages/Csx.Templates.0.1.0.nupkg
+```
+
+`dotnet new csx -n MyShop` then creates an app, and `dotnet new csx-lib -n Acme.Ui` a component library. Their `Directory.Build.rsp` makes `dotnet build` describe errors in terms of the markup. To get that in another project, copy it and the `.csx` folder from a new one. [The notes](src/Csx.Templates/NOTES.md) say how the templates work and what's left to do.
+
+Without the templates:
 
 - An app is `<Project Sdk="Csx.Sdk/0.1.0">`, like [Shop](samples/Packages/Shop/Shop.csproj).
 - A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Csx.Sdk`, like [Acme.Ui](samples/Packages/Acme.Ui/Acme.Ui.csproj). `dotnet pack` makes a package that apps can add with `dotnet add package`.

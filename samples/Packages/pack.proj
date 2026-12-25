@@ -1,5 +1,5 @@
 <Project DefaultTargets="Build">
-  <!-- "dotnet build samples/Packages/pack.proj" packs CSX and Acme.Ui into artifacts/packages, for Shop. -->
+  <!-- "dotnet build samples/Packages/pack.proj" packs CSX, its templates and Acme.Ui into artifacts/packages, for Shop. -->
   <PropertyGroup>
     <Repo>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</Repo>
     <Feed>$(Repo)artifacts/packages</Feed>
@@ -7,7 +7,7 @@
     <Cache>$(Repo)artifacts/nuget-cache</Cache>
   </PropertyGroup>
   <ItemGroup>
-    <Csx Include="$(Repo)src/Csx.Browser/Csx.Browser.csproj;$(Repo)src/Csx.Core/Csx.Core.csproj;$(Repo)src/Csx.Html/Csx.Html.csproj;$(Repo)src/Csx.Dom/Csx.Dom.csproj;$(Repo)src/Csx.Sdk/Csx.Sdk.csproj" />
+    <Csx Include="$(Repo)src/Csx.Browser/Csx.Browser.csproj;$(Repo)src/Csx.Core/Csx.Core.csproj;$(Repo)src/Csx.Html/Csx.Html.csproj;$(Repo)src/Csx.Dom/Csx.Dom.csproj;$(Repo)src/Csx.Sdk/Csx.Sdk.csproj;$(Repo)src/Csx.Templates/Csx.Templates.csproj" />
     <Library Include="Acme.Ui/Acme.Ui.csproj" />
   </ItemGroup>
 

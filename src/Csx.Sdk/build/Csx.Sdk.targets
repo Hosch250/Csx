@@ -3,6 +3,7 @@
   <PropertyGroup>
     <CsxTarget Condition="'$(CsxTarget)' == ''">Dom</CsxTarget>
     <CsxBuildTasks Condition="'$(CsxBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tasks/Csx.Build.dll</CsxBuildTasks>
+    <CsxCompiler Condition="'$(CsxCompiler)' == ''">$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/Csx.Compiler.dll</CsxCompiler>
     <!-- Next to the DLL in the package, where an editor finds the PDB without a symbol server. -->
     <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
   </PropertyGroup>
@@ -45,6 +46,11 @@
   </Target>
 
   <Import Project="Csx.Css.targets" />
+
+  <!-- For Csx.Logger, which rewords the C# compiler's errors with it (spec 9.4). Loggers can't read properties. -->
+  <Target Name="TellLoggerAboutCsx" BeforeTargets="CoreCompile">
+    <Message Code="CSXCOMPILER" File="$(CsxCompiler)" Importance="low" Text="The wording of errors in .csxm files" />
+  </Target>
 
   <Target Name="CheckCsxTarget" BeforeTargets="CoreCompile" Condition="'$(CsxTarget)' != 'Dom'">
     <Error Text="CsxTarget '$(CsxTarget)' isn't implemented yet. Use 'Dom'." />

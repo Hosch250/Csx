@@ -1,0 +1,3 @@
+# Shows errors in .csxm files in terms of the markup. Without these lines, the C# compiler's own messages appear.
+-noConsoleLogger
+-logger:"%MSBuildThisFileDirectory%.csx/Csx.Logger.dll"

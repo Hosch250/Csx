@@ -23,7 +23,9 @@
     <Project Path="src/Csx.Generator/Csx.Generator.csproj" />
     <Project Path="src/Csx.Html/Csx.Html.csproj" />
     <Project Path="src/Csx.LanguageServer/Csx.LanguageServer.csproj" />
+    <Project Path="src/Csx.Logger/Csx.Logger.csproj" />
     <Project Path="src/Csx.Sdk/Csx.Sdk.csproj" />
+    <Project Path="src/Csx.Templates/Csx.Templates.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Csx.Compiler.Tests/Csx.Compiler.Tests.csproj" />

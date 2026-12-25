@@ -963,7 +963,7 @@ Editor ──LSP──► Csx.LanguageServer
 - Roslyn can't reword its own errors: a `DiagnosticSuppressor` can't suppress errors, and a generator can't see compiled output. So:
   - the lowering is shaped so Roslyn's own messages already read well (6.4);
   - the language server shows a CSX wording for the most common ones, for example CS7036 becomes "`<Greeting>` is missing the required prop `name`", with the Roslyn code still visible;
-  - `Csx.Sdk` ships an MSBuild logger that gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on. Projects not made from a template get Roslyn's wording on the command line, plus the CSX wording in the editor.
+  - the MSBuild logger `Csx.Logger` gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on, and the logger's DLL in `.csx/`: MSBuild loads loggers before it restores packages, and stops if one is missing. The DLL is small and has no wording in it. It passes MSBuild's own console output through, and asks `Csx.Compiler` in the project's `Csx.Sdk` about each error in a `.csxm` file, so a new `Csx.Sdk` brings its new wording along. Projects without these two files get Roslyn's wording on the command line, plus the CSX wording in the editor.
 - Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0201, CSX0311, CSX1201 and casts), and for missing using directives.
 
 ### 9.5 Diagnostic codes
@@ -1028,7 +1028,9 @@ src/
   Csx.React/           React root and shared React interop ([JsComponent], [JsModule])
   Csx.React.Wasm/      bridge dispatcher (+ npm/@csx/react-bridge); optional, later
   Csx.Testing/         in-memory renderer and queries
-  Csx.Sdk/             MSBuild SDK: props, targets, logger
+  Csx.Sdk/             MSBuild SDK: props, targets
+  Csx.Logger/          MSBuild logger with the CSX wording (9.4)
+  Csx.Templates/       templates for dotnet new
   Csx.LanguageServer/
 npm/
   @csx/runtime/        BCL subset, equality, hook wrappers for React (JS)

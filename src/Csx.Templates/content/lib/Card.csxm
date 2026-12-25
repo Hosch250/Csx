@@ -1,0 +1,9 @@
+/// <summary>A box with a title. Apps can only use components that are public.</summary>
+/// <param name="title">Shown at the top.</param>
+/// <param name="children">The content.</param>
+public Node Card(string title, Children children) => (
+  <section className={CardStyles.Card}>
+    <h2>{title}</h2>
+    {children}
+  </section>
+);

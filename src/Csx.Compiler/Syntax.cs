@@ -3,7 +3,21 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csx.Compiler;
 
 /// <summary>C# with markup in it, as a sequence of <see cref="CSharpText"/> and <see cref="MarkupElement"/>.</summary>
-public sealed record CodeSyntax(IReadOnlyList<ICodePart> Parts);
+public sealed record CodeSyntax(IReadOnlyList<ICodePart> Parts)
+{
+    /// <summary>Every element, outer ones before the ones inside them.</summary>
+    public IEnumerable<MarkupElement> Elements => Parts.OfType<MarkupElement>().SelectMany(ElementsIn);
+
+    private static IEnumerable<MarkupElement> ElementsIn(MarkupElement element) => element.Attributes.Select(a => a.Value)
+        .Concat(element.Children)
+        .SelectMany(child => child switch
+        {
+            MarkupElement nested => ElementsIn(nested),
+            MarkupHole hole => hole.Code.Elements,
+            _ => [],
+        })
+        .Prepend(element);
+}
 
 public interface ICodePart
 {

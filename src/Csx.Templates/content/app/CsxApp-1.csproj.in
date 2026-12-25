@@ -1,0 +1,6 @@
+<Project Sdk="Csx.Sdk/CSX_VERSION">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>CSX_NAMESPACE</RootNamespace>
+  </PropertyGroup>
+</Project>

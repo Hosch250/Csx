@@ -1,0 +1,10 @@
+/// <summary>A button that counts its clicks. Its styles are in Counter.module.css.</summary>
+Node Counter(string label, int start = 0) {
+  var (count, setCount) = UseState(start);
+
+  return (
+    <button type="button" className={CounterStyles.Counter} onClick={() => setCount(count + 1)}>
+      {label}: {count}
+    </button>
+  );
+}

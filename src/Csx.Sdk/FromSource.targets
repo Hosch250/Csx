@@ -2,6 +2,7 @@
   <!-- Stands in for the Csx.Sdk package in this repo's own samples and tests. -->
   <PropertyGroup>
     <CsxBuildTasks>$(MSBuildThisFileDirectory)../Csx.Build/bin/$(Configuration)/netstandard2.0/Csx.Build.dll</CsxBuildTasks>
+    <CsxCompiler>$(MSBuildThisFileDirectory)../Csx.Compiler/bin/$(Configuration)/netstandard2.0/Csx.Compiler.dll</CsxCompiler>
   </PropertyGroup>
   <Import Project="build/Csx.Sdk.targets" />
   <ItemGroup>

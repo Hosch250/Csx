@@ -11,19 +11,7 @@ internal sealed record CsxFile(string Path, DocumentId Id, SourceText Text, Lowe
     public MappedText Code => Lowered.Text;
 
     /// <summary>Every element in the file, outer ones before the ones inside them.</summary>
-    public IEnumerable<MarkupElement> Elements => ElementsIn(Lowered.Syntax);
-
-    private static IEnumerable<MarkupElement> ElementsIn(CodeSyntax code) => code.Parts.OfType<MarkupElement>().SelectMany(ElementsIn);
-
-    private static IEnumerable<MarkupElement> ElementsIn(MarkupElement element) => element.Attributes.Select(a => a.Value)
-        .Concat(element.Children)
-        .SelectMany(child => child switch
-        {
-            MarkupElement nested => ElementsIn(nested),
-            MarkupHole hole => ElementsIn(hole.Code),
-            _ => [],
-        })
-        .Prepend(element);
+    public IEnumerable<MarkupElement> Elements => Lowered.Syntax.Elements;
 
     /// <summary>The element whose open or close tag has its name here.</summary>
     public MarkupElement? ElementNamedAt(int position) => Elements.FirstOrDefault(e =>
