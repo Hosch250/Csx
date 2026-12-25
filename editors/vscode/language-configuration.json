@@ -16,8 +16,8 @@
   },
   "onEnterRules": [
     {
-      "beforeText": { "pattern": "<([\\w.]*)(\\s.*[^/=])?>$" },
-      "afterText": { "pattern": "^</[\\w.]*>" },
+      "beforeText": "<([\\w.]*)(\\s.*[^/=])?>$",
+      "afterText": "^</[\\w.]*>",
       "action": { "indent": "indentOutdent" }
     }
   ]

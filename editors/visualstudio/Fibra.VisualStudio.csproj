@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.VisualStudio.Sdk.Build/18.11.1098">
+  <PropertyGroup>
+    <TargetFrameworks>vs18_11</TargetFrameworks>
+    <ExtensionType>VSSDK</ExtensionType>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Fibra.pkgdef is written by hand, for the grammar. -->
+    <GeneratePkgDefFile>false</GeneratePkgDefFile>
+    <!-- They're all part of Visual Studio. -->
+    <IncludeCopyLocalReferencesInVSIXContainer>false</IncludeCopyLocalReferencesInVSIXContainer>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Fibra.LanguageServer/Formatting/FileIndentation.cs" />
+    <Content Include="Fibra.pkgdef" />
+    <!-- Visual Studio only finds the grammars that ours includes in the same folder. -->
+    <Content Include="Grammars/csharp.tmLanguage.json" />
+    <Content Include="Grammars/csharp.LICENSE.txt" />
+    <!-- VS Code's, so that both editors color alike. -->
+    <Content Include="../vscode/syntaxes/csxm.tmLanguage.json" Link="Grammars/csxm.tmLanguage.json" VSIXSubPath="Grammars" />
+    <Content Include="../vscode/language-configuration.json" Link="language-configuration.json" />
+  </ItemGroup>
+
+  <!-- For source.extension.vsixmanifest. -->
+  <Target Name="GetVsixVersion" Outputs="$(Version)" />
+
+  <!-- The language server goes into the extension. It runs on the user's .NET, not in Visual Studio. -->
+  <Target Name="AddServer" BeforeTargets="GetVsixSourceItems" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <ServerFolder>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)server/</ServerFolder>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ServerFolder)" />
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)/../../src/Fibra.LanguageServer&quot; -c Release -o &quot;$(ServerFolder.TrimEnd('/'))&quot; --nologo -v q" />
+    <ItemGroup>
+      <ServerFile Include="$(ServerFolder)**/*" Exclude="$(ServerFolder)**/*.pdb" />
+      <VSIXSourceItem Include="@(ServerFile)" VSIXSubPath="server/%(RecursiveDir)" />
+    </ItemGroup>
+  </Target>
+</Project>

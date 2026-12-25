@@ -1,0 +1,8 @@
+<Project>
+  <!-- Not the repo's properties: this project isn't built for .NET, but for Visual Studio's own runtime. -->
+  <Import Project="../../src/Fibra.Sdk/Sdk/Fibra.Version.props" />
+  <PropertyGroup>
+    <Version>$(FibraVersion)</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

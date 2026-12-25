@@ -14,6 +14,7 @@ internal sealed class Server
     private readonly FibraWorkspace _workspace;
     private readonly CSharpCompletion _csharpCompletion = new();
     private IReadOnlyList<string> _folders = [];
+    private bool _isVisualStudio;
     private CancellationTokenSource _diagnosing = new();
 
     public Server(JsonRpc rpc)
@@ -28,14 +29,18 @@ internal sealed class Server
     public object Initialize(InitializeParams parameters)
     {
         var uris = parameters.WorkspaceFolders?.Select(folder => folder.Uri) ?? (parameters.RootUri is { } root ? [root] : []);
-        _folders = uris.Select(Conversions.ToPath).ToList();
-        return new { capabilities = Capabilities, serverInfo = new { name = "Fibra" } };
+        _folders = uris.Select(Conversions.ToPath).Select(FolderOf).ToList();
+        _isVisualStudio = parameters.Capabilities is { IsVisualStudio: true };
+        return new { capabilities = Capabilities(_isVisualStudio), serverInfo = new { name = "Fibra" } };
     }
+
+    /// <summary>Visual Studio can give the solution's file as the root.</summary>
+    private static string FolderOf(string path) => File.Exists(path) ? Path.GetDirectoryName(path)! : path;
 
     private static readonly string[] TriggerCharacters =
         [".", "<", "/", " ", "{", .. Enumerable.Range(0, 128).Where(c => EmmetCompletion.IsTrigger((char)c)).Select(c => ((char)c).ToString())];
 
-    private static object Capabilities => new
+    private static object Capabilities(bool isVisualStudio) => new
     {
         textDocumentSync = new { openClose = true, change = 2 },
         completionProvider = new { triggerCharacters = TriggerCharacters, resolveProvider = true },
@@ -49,10 +54,15 @@ internal sealed class Server
         documentFormattingProvider = true,
         documentRangeFormattingProvider = true,
         semanticTokensProvider = new { legend = new { tokenTypes = Coloring.TokenTypes, tokenModifiers = Array.Empty<string>() }, full = true },
+        _vs_onAutoInsertProvider = isVisualStudio ? VisualStudio.AutoInsert : null,
     };
 
     [JsonRpcMethod("initialized")]
-    public void Initialized() => PublishDiagnostics();
+    public void Initialized()
+    {
+        if (_isVisualStudio) _ = _rpc.InvokeWithParameterObjectAsync("client/registerCapability", VisualStudio.FileWatching);
+        PublishDiagnostics();
+    }
 
     [JsonRpcMethod("shutdown")]
     public object? Shutdown() => null;
@@ -128,7 +138,8 @@ internal sealed class Server
     public Task<CompletionList?> Completion(CompletionParams parameters, CancellationToken cancel) => OnFile<CompletionList>(parameters.TextDocument, async (snapshot, file) =>
     {
         var trigger = parameters.Context is { TriggerKind: 2, TriggerCharacter: [var typed] } ? typed : (char?)null;
-        return await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel);
+        var list = await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel);
+        return _isVisualStudio ? VisualStudio.Indented(list, file) : list;
     }, cancel);
 
     [JsonRpcMethod("completionItem/resolve", UseSingleObjectParameterDeserialization = true)]
@@ -197,4 +208,9 @@ internal sealed class Server
     [JsonRpcMethod("fibra/closeTag", UseSingleObjectParameterDeserialization = true)]
     public Task<string?> CloseTag(PositionParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument,
         (_, file) => Task.FromResult(TagEditing.CloseTagFor(file, file.Text.ToOffset(parameters.Position))), cancel);
+
+    /// <summary>The same, as Visual Studio asks for it.</summary>
+    [JsonRpcMethod("textDocument/_vs_onAutoInsert", UseSingleObjectParameterDeserialization = true)]
+    public Task<AutoInsertion?> AutoInsert(AutoInsertParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument,
+        (_, file) => Task.FromResult(VisualStudio.CloseTagAt(file, parameters.Position)), cancel);
 }

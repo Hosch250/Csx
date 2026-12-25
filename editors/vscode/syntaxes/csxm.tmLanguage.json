@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "CSX",
   "scopeName": "source.csxm",
+  "fileTypes": ["csxm"],
   "patterns": [{ "include": "source.cs" }],
   "injections": {
     "L:source.csxm -comment -string": { "patterns": [{ "include": "#element-in-csharp" }] }

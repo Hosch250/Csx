@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Id="Fibra.VisualStudio" Version="|%CurrentProject%;GetVsixVersion|" Language="en-US" Publisher="Fibra" />
+    <DisplayName>Fibra</DisplayName>
+    <Description xml:space="preserve">React-style components in C#: completion, errors, navigation and rename for .csxm files.</Description>
+    <MoreInfo>https://github.com/Hosch250/Fibra</MoreInfo>
+    <Tags>csxm, components, WebAssembly</Tags>
+  </Metadata>
+  <Installation ExtensionType="VSSDK">
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="|%CurrentProject%;GetInstallationTargetVersion|">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="|%CurrentProject%;GetInstallationTargetVersion|">
+      <ProductArchitecture>arm64</ProductArchitecture>
+    </InstallationTarget>
+  </Installation>
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="|%CurrentProject%;GetPrerequisiteTargetVersion|" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.MefComponent" Path="Fibra.VisualStudio.dll" />
+    <Asset Type="Microsoft.VisualStudio.VsPackage" Path="Fibra.pkgdef" />
+  </Assets>
+</PackageManifest>

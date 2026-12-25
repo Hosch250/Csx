@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Fibra.LanguageServer.Protocol;
 
@@ -15,7 +16,8 @@ public sealed record DocumentItem(string Uri, string Text);
 public sealed record ContentChange(Range? Range, string Text);
 
 public sealed record WorkspaceFolder(string Uri);
-public sealed record InitializeParams(WorkspaceFolder[]? WorkspaceFolders, string? RootUri);
+public sealed record InitializeParams(WorkspaceFolder[]? WorkspaceFolders, string? RootUri, ClientCapabilities? Capabilities = null);
+public sealed record ClientCapabilities([property: JsonPropertyName("_vs_supportsVisualStudioExtensions")] bool IsVisualStudio = false);
 public sealed record DidOpenParams(DocumentItem TextDocument);
 public sealed record DidChangeParams(DocumentId TextDocument, ContentChange[] ContentChanges);
 public sealed record DidCloseParams(DocumentId TextDocument);

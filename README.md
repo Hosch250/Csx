@@ -76,7 +76,7 @@ public void CountsClicks() {
 
 - **[Styles](docs/guide.md#styles):** CSS modules. `.is-open` in `Card.module.css` becomes the constant `CardStyles.IsOpen`.
 - **[Routing](docs/guide.md#pages-and-links):** pages are a C# `switch` on the address.
-- **[VS Code support](editors/vscode/README.md):** completion, errors as you type, quick fixes, go to definition, rename and formatting.
+- **Support in [VS Code](editors/vscode/README.md) and [Visual Studio](editors/visualstudio/README.md):** completion, errors as you type, quick fixes, go to definition, rename and formatting.
 - **[Component libraries](docs/guide.md#projects-and-packages):** ordinary NuGet packages. Add one, and use its tags.
 
 ## Try it
@@ -109,7 +109,7 @@ cd MyApp
 dotnet run
 ```
 
-The [VS Code extension](docs/guide.md#edit-in-vs-code) is built from the repo too.
+The extensions for [VS Code](docs/guide.md#edit-in-vs-code) and [Visual Studio](docs/guide.md#edit-in-visual-studio) are built from the repo too.
 
 ## Is it for you?
 

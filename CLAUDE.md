@@ -18,7 +18,7 @@ To write or change `.csxm` files, use the `fibra` skill in `.claude/skills/fibra
 | `src/Fibra.Testing` | renders into a page in memory, for tests of components |
 | `src/Fibra.Sdk`, `src/Fibra.Build` | MSBuild targets and tasks |
 | `src/Fibra.Logger`, `src/Fibra.Templates` | the error wording for `dotnet build`, and `dotnet new` templates. Read `NOTES.md` in `Fibra.Templates` before changing either |
-| `src/Fibra.LanguageServer`, `editors/vscode` | the editor support |
+| `src/Fibra.LanguageServer`, `editors/vscode`, `editors/visualstudio` | the editor support |
 
 Samples and tests get the SDK from source, through `src/Fibra.Sdk/FromSource.targets`.
 
@@ -47,6 +47,7 @@ After one build, run these at the same time with `--no-build`. Don't run several
 - **Parser:** the cases are in `tests/Fibra.Compiler.Tests/Corpus`. After a deliberate change, run with `FIBRA_UPDATE_CORPUS=1`, review the diff, and build again.
 - **Lowered code:** build with `-p:EmitCompilerGeneratedFiles=true` and look in `obj/Debug/net11.0/generated`.
 - **VS Code extension:** in `editors/vscode`, run `npm run server`, then `npm test`. `VSCODE_PATH` uses an installed VS Code instead of downloading one, and `FIBRA_TEST_FILTER` picks tests by name. The tests open a window.
+- **Visual Studio extension:** not in `Fibra.slnx`. Run `dotnet build editors/visualstudio -c Release`. It uses the grammar and `language-configuration.json` of `editors/vscode`. It has no tests of its own: try it in a separate instance, as its readme says.
 - **Packages:** `samples/Packages` uses the NuGet packages. Run `dotnet build samples/Packages/pack.proj` after each change to Fibra.
 - **In the browser:** the tests don't cover `src/Fibra.Dom/wwwroot`. After changing it, or anything about publishing, run a sample. Publishing trims the app, so it can behave differently from `dotnet run`. After changing a feature switch, delete the app's `obj` first, or the old trimmed files are used.
 

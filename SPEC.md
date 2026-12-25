@@ -617,6 +617,11 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 - **Failures.** If the code fails to load, the error goes to the nearest `ErrorBoundary` (5.6). Its `reset` tries the load again.
 - **Preloading.** Each lazy component gets a generated `ReportsPage.Preload()`, which starts the download early, for example when the pointer moves over a link.
 - **Data.** Suspense for data is separate and comes later (5.9). This section is only about loading code.
+- **Not built: `[Lazy]` without a project of its own.** An app with many pages now needs a project for each page that loads on demand, or it downloads everything at the start. The idea, not tried yet:
+  - `[Lazy]` works on a component in the app's own project. Development builds stay one assembly.
+  - Publishing splits the app: what only one lazy component uses goes into an assembly of its own, and the rest stays in the app. NuGet and .NET assemblies that only lazy code uses could leave the startup download too.
+  - Measure first how much of a real app's download this saves. The .NET runtime itself always loads at the start.
+  - Open: code that several lazy components share, how to split (compile the parts apart, or rewrite the finished assembly), and native (AOT) builds.
 
 ### 5.12 Styles: CSS files next to components
 
@@ -888,7 +893,10 @@ Editor ──LSP──► Fibra.LanguageServer
 ### 9.3 Editors
 
 - **VS Code**: the extension `fibra-vscode`, with a TextMate grammar for coloring before the server starts. It runs alongside C# Dev Kit, which keeps handling `.cs` files.
-- **Visual Studio**: an LSP client extension (`ILanguageClient`) that uses the same server.
+- **Visual Studio**: an LSP client extension (`ILanguageClient`) with the same server and the same grammar. Visual Studio does a few things in its own way:
+  - The server recognizes it by `_vs_supportsVisualStudioExtensions`. It then offers close tags through `_vs_onAutoInsert`, asks to be told about changed files, and indents snippets itself.
+  - Visual Studio finds an included grammar only in the same folder, so the extension brings a copy of the C# one.
+  - It has no indentation settings for a language that it doesn't know. The extension takes them from the file, and an `.editorconfig` wins.
 - **Rider**: later, through Rider's LSP support.
 
 **Duplicate diagnostics.** C# Dev Kit and Visual Studio also run the source generator, so `.cs` files can see the components. If the generator emitted full component bodies there, Roslyn would report each error in them through the `#line` maps, a second time next to our server's copy. So:
@@ -988,7 +996,8 @@ samples/  tests/  docs/
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | Testing (built) | `Fibra.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
 | Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy component in `samples/Lazy` loads its assembly on first render |
-| 5. Later | Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), server-side rendering, DevTools | |
+| Visual Studio (built) | the language server in Visual Studio (9.3) | what works in VS Code works there |
+| 5. Later | Suspense for data (5.9), hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), server-side rendering, DevTools | |
 
 ## 13. Decisions
 
