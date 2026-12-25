@@ -1,0 +1,64 @@
+using System.Collections.Immutable;
+using GuestbookShared;
+
+Node Guestbook() => (
+  <>
+    <h1>Guestbook</h1>
+    <ErrorBoundary fallback={(_, retry) => <p role="alert">The messages couldn't be loaded. <button onClick={retry}>Try again</button></p>}
+                   onError={error => Console.WriteLine(error.Message)}>
+      <Messages/>
+    </ErrorBoundary>
+  </>
+);
+
+/// <summary>Loads the messages, and adds the ones that are sent from here.</summary>
+Node Messages() {
+  var (messages, setMessages) = UseState<ImmutableList<Message>?>(null);
+
+  // An exception goes to the ErrorBoundary. Trying again starts over.
+  UseEffect(async cancel => {
+    var loaded = await GuestbookApi.LoadAsync(cancel);
+    setMessages([.. loaded]);
+  }, Deps.Once);
+
+  return messages is null ? <p>Loading…</p> : (
+    <>
+      <MessageForm onSent={message => setMessages(all => all?.Add(message))}/>
+      {messages.IsEmpty ? <p>No messages yet.</p> : null}
+      <ul>
+        {messages.Reverse().Select(m => (
+          <li key={m.Id}><strong>{m.Name}</strong> <time>{m.SentAt.ToLocalTime().ToString("g")}</time><p>{m.Text}</p></li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/// <param name="onSent">Gets the message once the server has stored it.</param>
+Node MessageForm(Action<Message> onSent) {
+  var empty = new NewMessage("", "");
+  // What the fields start with. The form is reset to it after each attempt.
+  var (draft, setDraft) = UseState(empty);
+  var (problem, setProblem) = UseState<string?>(null);
+  var (isSending, setSending) = UseState(false);
+
+  async Task Send(FormData data) {
+    var message = new NewMessage(data.Get("name") ?? "", data.Get("text") ?? "");
+    setSending(true);
+    var (added, problem) = await GuestbookApi.SendAsync(message);
+    setSending(false);
+    setProblem(problem);
+    // After a problem, what was typed stays. Otherwise only the name does.
+    setDraft(added is null ? message : empty with { Name = message.Name });
+    if (added is not null) onSent(added);
+  }
+
+  return (
+    <form action={Send}>
+      <label>Name <input name="name" defaultValue={draft.Name} required maxLength={40}/></label>
+      <label>Message <textarea name="text" defaultValue={draft.Text} required maxLength={500}/></label>
+      <button disabled={isSending}>{isSending ? "Sending…" : "Send"}</button>
+      {problem is null ? null : <p role="alert">{problem}</p>}
+    </form>
+  );
+}

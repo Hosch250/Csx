@@ -1,0 +1,27 @@
+/// <summary>Functions as a form's action (spec 5.3.1). The fields keep their own state, and the functions read them.</summary>
+Node ProfileForm() {
+  var (name, setName) = UseState("Ann");
+  var (status, setStatus) = UseState("");
+
+  async Task Save(FormData data) {
+    var newName = data.Get("name") ?? "";
+    if (newName == "") throw new InvalidOperationException("A profile needs a name.");
+    setStatus("Saving…");
+    await Task.Delay(500); // a request to a server
+    setName(newName);
+    setStatus($"Saved {newName}, {data.Get("size")}, {data.GetFile("photo")?.Name ?? "no photo"}");
+  }
+
+  // When a function is done, the form goes back to its defaults. By then, the new name is the default.
+  return (
+    <form id="profile" action={Save}>
+      <label>Name <input name="name" defaultValue={name}/></label>
+      <label>Size <select name="size" defaultValue="M"><option>S</option><option>M</option><option>L</option></select></label>
+      <label>Photo <input name="photo" type="file"/></label>
+      <button>Save</button>
+      <button name="copy" value="yes" formAction={data => setStatus($"Copy of {data.Get("name")}: {data.Get("copy")}")}>Save a copy</button>
+      <button type="reset">Undo</button>
+      <output>{status}</output>
+    </form>
+  );
+}

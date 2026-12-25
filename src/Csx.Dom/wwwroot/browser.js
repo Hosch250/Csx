@@ -32,4 +32,5 @@ export const browserImports = {
   },
 
   createObserver: (type, callback, threshold) => new globalThis[type](entries => callback(wrap(entries)), { threshold }),
+  createFormData: (form, submitter) => new FormData(form, submitter),
 };

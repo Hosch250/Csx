@@ -387,6 +387,25 @@ Csx.Dom.CreateRoot("#app").Render(App.Create());
 - Controlled inputs work as in React: `<input value={text} onChange={e => setText(e.Target.Value)}/>`.
 - Updates are batched per event automatically, as in React 18.
 
+#### 5.3.1 Functions as a form's action
+
+As in React 19, `action` on a `<form>`, and `formAction` on a `<button>` or `<input>` in it, take a URL or a function:
+
+```csharp
+async Task Save(FormData data) {
+  await api.SaveAsync(data.Get("name"), data.GetFile("photo"));
+}
+
+return <form action={Save}><input name="name" defaultValue={name}/><button>Save</button></form>;
+```
+
+- The function can be `() => …`, `data => …`, or an `async` version of either. As with events, the lowering wraps the value: `action={x}` becomes `action = Html.action.Of(x)`.
+- `FormData` has the fields as they were on submit, with the name and value of the button that was used, so it stays valid after an `await`.
+- `onSubmit` runs first. If it, or any other listener, prevents the default, the function doesn't run. A button's `formAction` replaces the form's `action`, also when it's a URL.
+- When the function is done, and the state it set is on the page, the form is reset. Fields go back to their current `defaultValue`, `defaultChecked` or default selection, and controlled fields keep showing their state. `onReset` isn't called for this.
+- An exception, also from an async function, goes to the nearest `ErrorBoundary` above the form, unlike one from an event handler (5.6). The form isn't reset then.
+- Nothing stops a second submit while an async function runs. Until there's a `UseFormStatus`, keep a "saving" state to disable the button.
+
 ### 5.4 Intrinsic element catalog
 
 This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly, and both targets share it. Unknown attributes on an intrinsic element are a compile error, **CSX0201**, which suggests the attribute that was probably meant (`className` for `class`). `data-*` and `aria-*` are always allowed.
@@ -411,8 +430,8 @@ React only offers error boundaries as class components, and CSX has no classes, 
 
 - `fallback` is a `Func<Exception, Action, Node>`. It gets the exception, plus a `reset` action that renders the children again.
 - `onError` (optional) is for logging. It runs once per caught exception.
-- **What it catches**, as in React: exceptions thrown while children render, and in their effects and cleanups. CSX also routes exceptions from the async `UseEffect` overloads (4.1) to the nearest boundary. React loses those.
-- **What it doesn't catch**, as in React: exceptions in event handlers. These go to the root's `UnhandledError` event and the browser console.
+- **What it catches**, as in React: exceptions thrown while children render, in their effects and cleanups, and in form actions (5.3.1). CSX also routes exceptions from the async `UseEffect` overloads (4.1) to the nearest boundary. React loses those.
+- **What it doesn't catch**, as in React: exceptions in event handlers. They go to the root's `UnhandledError` event and the browser console.
 - With no boundary above, the root unmounts, as in React, and the exception goes to `UnhandledError`.
 
 ### 5.7 Browser APIs (`Csx.Browser`)

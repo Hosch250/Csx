@@ -71,6 +71,9 @@ internal sealed partial class JsRuntime : IJsRuntime
     public IJsObject CreateObserver(string type, Action<IJsObject> callback, double threshold) =>
         new JsHandle(JsCreateObserver(type, entries => callback(new JsHandle(entries)), threshold));
 
+    public IJsObject CreateFormData(IJsObject form, IJsObject? submitter) =>
+        new JsHandle(JsCreateFormData(JsHandle.ToNative(form), submitter is null ? null : JsHandle.ToNative(submitter)));
+
     [JSImport("global", "csx-browser")]
     private static partial JSObject JsGlobal(string name);
 
@@ -88,4 +91,7 @@ internal sealed partial class JsRuntime : IJsRuntime
 
     [JSImport("createObserver", "csx-browser")]
     private static partial JSObject JsCreateObserver(string type, [JSMarshalAs<JSType.Function<JSType.Object>>] Action<JSObject> callback, double threshold);
+
+    [JSImport("createFormData", "csx-browser")]
+    private static partial JSObject JsCreateFormData(JSObject form, JSObject? submitter);
 }

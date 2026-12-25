@@ -18,6 +18,8 @@ internal interface IDomHost
     void RegisterContainer(int id, IJsObject element);
 
     IJsObject GetNode(int id);
+    /// <summary>The id of an element that this root rendered, or 0.</summary>
+    int GetId(IJsObject element);
     void ReportError(Exception error);
     void Warn(string message);
 }

@@ -132,7 +132,6 @@ public static partial class Html
     {
         public bool? disabled { init => Flag("disabled", value); }
         public string? form { init => Attribute("form", value); }
-        public string? formAction { init => Attribute("formaction", value); }
         public string? formEncType { init => Attribute("formenctype", value); }
         public string? formMethod { init => Attribute("formmethod", value); }
         public bool? formNoValidate { init => Flag("formnovalidate", value); }
@@ -225,7 +224,6 @@ public static partial class Html
     public sealed partial class FormProps : HtmlProps
     {
         public string? acceptCharset { init => Attribute("accept-charset", value); }
-        public string? action { init => Attribute("action", value); }
         public string? autoComplete { init => Attribute("autocomplete", value); }
         public string? encType { init => Attribute("enctype", value); }
         public string? method { init => Attribute("method", value); }
@@ -302,7 +300,6 @@ public static partial class Html
         public BoolOrString? capture { init => Flag("capture", value); }
         public bool? disabled { init => Flag("disabled", value); }
         public string? form { init => Attribute("form", value); }
-        public string? formAction { init => Attribute("formaction", value); }
         public string? formEncType { init => Attribute("formenctype", value); }
         public string? formMethod { init => Attribute("formmethod", value); }
         public bool? formNoValidate { init => Flag("formnovalidate", value); }

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <ItemGroup>
+    <ProjectReference Include="../Shared/GuestbookShared.csproj" />
+  </ItemGroup>
+</Project>

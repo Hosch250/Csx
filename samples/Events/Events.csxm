@@ -23,6 +23,9 @@ Node Events() {
       <button id="double" onDoubleClick={() => setLast("double-clicked")}>Double-click</button>
       <button id="key" onKeyDown={e => setLast($"pressed {e.Key}")}>Press a key</button>
       <button id="group" onKeyUp={Report}>Release a key</button>
+      <ErrorBoundary fallback={(error, retry) => <p id="error">{error.Message} <button onClick={retry}>Try again</button></p>}>
+        <ProfileForm/>
+      </ErrorBoundary>
     </div>
   );
 }

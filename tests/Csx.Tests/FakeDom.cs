@@ -16,6 +16,7 @@ internal class FakeObject : IJsObject
     public object? Call(string method, params object?[] arguments)
     {
         Calls.Add($"{method}({string.Join(", ", Js.TrimArguments(arguments))})");
+        if (method == "preventDefault") Properties["defaultPrevented"] = true;
         return null;
     }
 
@@ -35,6 +36,7 @@ internal sealed class FakeNode : FakeObject
     public Dictionary<string, string> Attributes { get; } = [];
     public Dictionary<string, string> Style { get; } = [];
     public IReadOnlyList<string> Selected { get; set; } = [];
+    public IReadOnlyList<string> DefaultSelected { get; set; } = [];
     public string Value { get => (string?)Get("value") ?? ""; set => Set("value", value); }
     public bool Checked { get => Get("checked") is true; set => Set("checked", value); }
 
@@ -98,10 +100,10 @@ internal sealed class CommitReader(byte[] bytes, Dictionary<int, FakeNode> nodes
             case 7: SetStyle(nodes[id].Style, String(), String()); break;
             case 8: nodes[id].InnerHtml = String(); break;
             case 9: nodes[id].Value = String(); break;
-            case 10: nodes[id].Set("defaultValue", String()); break;
+            case 10: nodes[id].Set("defaultValue", String()); Int(); break;
             case 11: nodes[id].Checked = Int() == 1; break;
-            case 12: nodes[id].Set("defaultChecked", Int() == 1); break;
-            case 13: nodes[id].Selected = Enumerable.Range(0, Int()).Select(_ => String()).ToArray(); break;
+            case 12: nodes[id].Set("defaultChecked", Int() == 1); Int(); break;
+            case 13: nodes[id].Selected = Strings(); break;
             case 14: Insert(nodes[id], nodes[Int()], Int()); break;
             case 15: nodes[id].Remove(); Log("remove"); break;
             case 16: nodes.Remove(id); break;
@@ -109,6 +111,8 @@ internal sealed class CommitReader(byte[] bytes, Dictionary<int, FakeNode> nodes
             case 18: nodes[id].IsHidden = false; break;
             case 19: listeners.Add((id, String())); break;
             case 20: Log("focus"); break;
+            case 21: SetDefaultSelected(nodes[id], Strings(), shows: Int() == 1); break;
+            case 22: Reset(nodes[id]); Log("reset"); break;
             default: throw new InvalidDataException($"Unknown operation {operation}.");
         }
     }
@@ -119,6 +123,22 @@ internal sealed class CommitReader(byte[] bytes, Dictionary<int, FakeNode> nodes
         parent.Insert(child, before == DomBuffer.AtEnd ? null : nodes[before]);
     }
 
+    private static void SetDefaultSelected(FakeNode select, string[] values, bool shows)
+    {
+        select.DefaultSelected = values;
+        if (shows) select.Selected = values;
+    }
+
+    private static void Reset(FakeNode form)
+    {
+        foreach (var field in form.Descendants)
+        {
+            field.Value = (string?)field.Get("defaultValue") ?? "";
+            field.Checked = field.Get("defaultChecked") is true;
+            field.Selected = field.DefaultSelected;
+        }
+    }
+
     private static void SetStyle(Dictionary<string, string> style, string name, string value)
     {
         if (value == "") style.Remove(name);
@@ -126,6 +146,8 @@ internal sealed class CommitReader(byte[] bytes, Dictionary<int, FakeNode> nodes
     }
 
     private void Log(string operation) => log.Add(operation);
+
+    private string[] Strings() => Enumerable.Range(0, Int()).Select(_ => String()).ToArray();
 
     private int Int()
     {

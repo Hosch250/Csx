@@ -13,8 +13,10 @@ public sealed class Root
     private readonly TreeRenderer _renderer;
     private readonly Committer _committer;
     private readonly EventDispatcher _events;
+    private readonly FormSubmitter _forms;
     private readonly Fiber _tree;
     private readonly List<Action> _afterCommit = [];
+    private readonly HashSet<Fiber> _formsToReset = [];
 
     private bool _renderAll;
     private bool _isFlushing;
@@ -31,6 +33,7 @@ public sealed class Root
         _renderer = new(this);
         _committer = new(this, _buffer, _effects);
         _events = new(this);
+        _forms = new(this);
         _tree = new(this, FiberKind.Root, null, null, null) { Pending = Array.Empty<Node?>() };
         Culture.Changed += OnCultureChanged;
     }
@@ -99,9 +102,24 @@ public sealed class Root
                 // Layout effects can ask for another render. Effects of this one come before it.
                 if (_tree.HasDirtyDescendant) _effects.Flush();
             }
+            ResetForms();
         }
         finally { _isFlushing = false; }
         if (!_effects.IsEmpty) _host.ScheduleEffects();
+    }
+
+    /// <summary>Resets a form once the state that its action set is on the page, because that can change the defaults.</summary>
+    internal void ResetForm(Fiber form)
+    {
+        _formsToReset.Add(form);
+        RequestFlush();
+    }
+
+    private void ResetForms()
+    {
+        foreach (var form in _formsToReset.Where(form => !form.IsRemoved)) _committer.ResetForm(form);
+        _formsToReset.Clear();
+        SendOperations();
     }
 
     private void RenderAndCommit()
@@ -144,11 +162,18 @@ public sealed class Root
     internal void Dispatch(int node, string type, IJsObject native)
     {
         if (!_committer.Elements.TryGetValue(node, out var target)) return;
-        Batch(() => _events.Dispatch(target, type, native));
+        Batch(() =>
+        {
+            _events.Dispatch(target, type, native);
+            if (type == "submit") _forms.Submit(target, ButtonOf(native), native);
+        });
         if (type != "change" || target.IsRemoved) return;
         _committer.RestoreControls(target);
         SendOperations();
     }
+
+    private Fiber? ButtonOf(IJsObject submit) =>
+        submit.Get("submitter") is IJsObject button ? _committer.Elements.GetValueOrDefault(_host.GetId(button)) : null;
 
     /// <param name="from">The element that the pointer left, or 0 when it came from outside.</param>
     internal void DispatchEnterLeave(string kind, int from, int to, IJsObject native) => Batch(() => _events.DispatchEnterLeave(

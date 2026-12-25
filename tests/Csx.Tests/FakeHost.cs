@@ -81,6 +81,7 @@ internal sealed class FakeHost : IDomHost
     void IDomHost.ScheduleEffects() => HasEffects = true;
     void IDomHost.RegisterContainer(int id, IJsObject element) => _nodes[id] = (FakeNode)element;
     IJsObject IDomHost.GetNode(int id) => _nodes[id];
+    int IDomHost.GetId(IJsObject element) => element is FakeNode node && _nodes.ContainsValue(node) ? IdOf(node) : 0;
     void IDomHost.ReportError(Exception error) => Errors.Add(error);
     void IDomHost.Warn(string message) => Warnings.Add(message);
 }

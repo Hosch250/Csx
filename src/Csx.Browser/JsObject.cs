@@ -26,6 +26,9 @@ public interface IJsRuntime
 
     /// <summary>Creates a ResizeObserver or IntersectionObserver. The callback gets the array of entries.</summary>
     IJsObject CreateObserver(string type, Action<IJsObject> callback, double threshold);
+
+    /// <summary>Creates a FormData with a form's fields. The submitter is the button that was used, if any.</summary>
+    IJsObject CreateFormData(IJsObject form, IJsObject? submitter);
 }
 
 /// <summary>Lets generic code create a wrapper without reflection.</summary>

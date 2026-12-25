@@ -51,10 +51,13 @@ public sealed class CssBuildTests : IDisposable
         File.WriteAllText(path, text);
     }
 
-    /// <summary>What it refers to is already built, as this test project refers to the same.</summary>
+    /// <summary>
+    /// What it refers to is already built, as this test project refers to the same. The shared compiler can have the
+    /// generator of another working copy loaded, so this has one of its own.
+    /// </summary>
     private async Task BuildAsync()
     {
-        var start = new ProcessStartInfo("dotnet", ["build", "-c", Configuration, "-p:BuildProjectReferences=false", "-nodeReuse:false"])
+        var start = new ProcessStartInfo("dotnet", ["build", "-c", Configuration, "-p:BuildProjectReferences=false", "-p:UseSharedCompilation=false", "-nodeReuse:false"])
         {
             WorkingDirectory = _project.FullName, RedirectStandardOutput = true,
         };

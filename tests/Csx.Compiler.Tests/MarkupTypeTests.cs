@@ -9,6 +9,16 @@ public class MarkupTypeTests
     [InlineData("<select value=\"a\" onChange={e => set(e.Target.Value)}><option value=\"a\">A</option></select>")]
     [InlineData("<textarea onChange={async e => { await Task.Yield(); set(e.Target.Value); }}/>")]
     [InlineData("<form onSubmit={e => e.PreventDefault()} onChange={e => set(e.Target.TagName)}/>")]
+    [InlineData("<form action=\"/save\"/>")]
+    [InlineData("<form action={null}/>")]
+    [InlineData("<form action={\"/save\"}/>")]
+    [InlineData("<form action={() => set(\"\")}/>")]
+    [InlineData("<form action={data => set(data.Get(\"name\") ?? \"\")}/>")]
+    [InlineData("<form action={async () => { await Task.Yield(); }}/>")]
+    [InlineData("<form action={async data => { await Task.Yield(); set(data.GetFile(\"f\")!.Name); }}/>")]
+    [InlineData("<form action={Actions.Save}/>")]
+    [InlineData("<form><button formAction={Actions.Save}/><input type=\"submit\" formAction={() => { }}/></form>")]
+    [InlineData("<Submit formAction={Actions.Save}/>")]
     [InlineData("<Box value=\"a\" onChange={e => set(e.Target.Value)}/>")]
     [InlineData("<div style={new() { color = \"red\", marginTop = 8 }} onKeyDown={e => set(e.Key)} onScroll={() => set(\"\")}/>")]
     [InlineData("<svg viewBox=\"0 0 1 1\"><path d=\"M0 0\" strokeWidth={1.5}/></svg>")]
@@ -17,6 +27,8 @@ public class MarkupTypeTests
     [InlineData("<a href=\"/javascript:\">ok</a>")]
     public Task Compiles(string markup) => Harness.Expect($$"""
         Node Box([Rest] Html.InputProps? rest) => <input {...rest}/>;
+        Node Submit([Rest] Html.ButtonProps? rest) => <button {...rest}/>;
+        static class Actions { public static async Task Save(FormData data) => await Task.Yield(); }
         Node A(Action<string> set) => {{markup}};
         """);
 

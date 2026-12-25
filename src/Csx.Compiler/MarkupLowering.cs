@@ -211,8 +211,8 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         CheckSafety(attribute);
         var value = LowerValue(attribute);
         output.AddName(attribute.NameSpan).Add(" = ");
-        // Html.onClick.Of accepts every handler shape (spec 5.3). A literal null would be ambiguous there.
-        var isHandler = attribute.Name is ['o', 'n', >= 'A' and <= 'Z', ..] && attribute.Value is MarkupHole && value.Text.Trim() != "null";
+        // Html.onClick.Of accepts every handler shape (spec 5.3), and Html.action.Of every form action. A literal null would be ambiguous there.
+        var isHandler = attribute.Name is ['o', 'n', >= 'A' and <= 'Z', ..] or "action" or "formAction" && attribute.Value is MarkupHole && value.Text.Trim() != "null";
         var holder = attribute.Name == "onChange" && control is not null ? control + "OnChange" : attribute.Name;
         if (isHandler) output.Add("global::Csx.Html.").AddFor(attribute.NameSpan, holder).Add(".Of(").Add(value).Add(")");
         else output.Add(value);

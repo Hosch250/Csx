@@ -28,6 +28,7 @@ public static partial class Dom
         public void ScheduleEffects() => JsScheduleEffects(root);
         public void RegisterContainer(int id, IJsObject element) => JsRegisterContainer(root, id, JsHandle.ToNative(element));
         public IJsObject GetNode(int id) => new JsHandle(() => JsGetNode(root, id));
+        public int GetId(IJsObject element) => JsGetId(root, JsHandle.ToNative(element));
         public void ReportError(Exception error) => Console.Error.WriteLine($"CSX: unhandled exception. {error}");
         public void Warn(string message) => Console.Error.WriteLine($"CSX warning: {message}");
     }
@@ -49,6 +50,9 @@ public static partial class Dom
 
     [JSImport("getNode", "csx-dom")]
     private static partial JSObject JsGetNode(int root, int id);
+
+    [JSImport("getId", "csx-dom")]
+    private static partial int JsGetId(int root, JSObject element);
 
     [JSImport("loadAssembly", "csx-dom")]
     private static partial Task JsLoadAssembly(string name);

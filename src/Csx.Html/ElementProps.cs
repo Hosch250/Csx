@@ -38,7 +38,12 @@ public static partial class Html
             {
                 if (value is null) return;
                 key = value.key ?? key;
-                foreach (var (name, text) in value._attributes) _attributes[name] = text;
+                foreach (var (name, text) in value._attributes)
+                {
+                    _attributes[name] = text;
+                    // A URL replaces a function too.
+                    if (name is "action" or "formaction") SubmitAction = value.SubmitAction;
+                }
                 foreach (var (type, handler) in value._handlers) _handlers[type] = handler;
                 StyleValue = value.StyleValue ?? StyleValue;
                 InnerHtmlValue = value.InnerHtmlValue ?? InnerHtmlValue;

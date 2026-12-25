@@ -22,6 +22,7 @@ export async function connect(runtime) {
     },
     registerContainer: (root, id, element) => { roots[root].nodes.set(id, element); },
     getNode: (root, id) => roots[root].nodes.get(id),
+    getId: (root, element) => roots[root].ids.get(element) ?? 0,
     loadAssembly: async name => {
       // Blazor's lazy loading uses it too. It returns false when the assembly was already loaded.
       await runtime.INTERNAL.loadLazyAssembly(name + ".wasm");

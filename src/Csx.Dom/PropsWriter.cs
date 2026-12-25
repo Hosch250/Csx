@@ -14,6 +14,7 @@ internal sealed class PropsWriter(DomBuffer buffer, Action<string> listen, Actio
         WriteStyle(node, old?.StyleValue?.Values ?? NoStyle, props?.StyleValue?.Values ?? NoStyle);
         if (props?.InnerHtmlValue != old?.InnerHtmlValue) buffer.SetHtml(node, props?.InnerHtmlValue ?? "");
         foreach (var (type, _) in props?.Handlers.Keys ?? []) listen(type);
+        if (props?.SubmitAction is not null) listen("submit");
     }
 
     private void WriteAttributes(int node, Html.ElementProps? old, Html.ElementProps? props)
@@ -49,17 +50,23 @@ internal sealed class PropsWriter(DomBuffer buffer, Action<string> listen, Actio
     /// Writes a form control's value. After its attributes and children, because a type can reset the value, and a
     /// select needs its options.
     /// </summary>
-    public void WriteControl(int node, ControlState control, bool isNew)
+    /// <param name="old">Null for a new element.</param>
+    public void WriteControl(int node, ControlState control, ControlState? old)
     {
-        if (isNew)
-        {
-            // The defaults are what resetting the form goes back to.
-            if ((control.DefaultValue ?? control.Value) is { } text) buffer.SetDefaultValue(node, text);
-            if ((control.DefaultChecked ?? control.Checked) is { } isChecked) buffer.SetDefaultChecked(node, isChecked);
-            if (control.Selected is null && control.DefaultSelected is { } selected) buffer.SetSelected(node, selected);
-        }
+        WriteDefaults(node, control, old);
         if (control.IsControlled) listen("change");
         RestoreControl(node, control);
+    }
+
+    /// <summary>The defaults are what resetting the form goes back to. After mounting, they don't change what is shown.</summary>
+    private void WriteDefaults(int node, ControlState control, ControlState? old)
+    {
+        var isNew = old is null;
+        var text = control.DefaultValue ?? (isNew ? control.Value : null);
+        if (text is not null && text != old?.DefaultValue) buffer.SetDefaultValue(node, text, isNew);
+        var isChecked = control.DefaultChecked ?? (isNew ? control.Checked : null);
+        if (isChecked is not null && isChecked != old?.DefaultChecked) buffer.SetDefaultChecked(node, isChecked.Value, isNew);
+        if (control.DefaultSelected is { } selected && old?.DefaultSelected?.SequenceEqual(selected) != true) buffer.SetDefaultSelected(node, selected, isNew);
     }
 
     /// <summary>Makes a controlled control show its value again. The page skips it when it already does.</summary>

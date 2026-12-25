@@ -4,7 +4,7 @@ import { className, escape, pascal } from "./csharp.mjs";
 
 // Written by hand in Csx.Html, or meaningless outside React.
 const handWritten = new Set(["children", "dangerouslySetInnerHTML", "suppressContentEditableWarning", "suppressHydrationWarning",
-  "style", "key", "ref", "defaultValue", "defaultChecked", "autoFocus"]);
+  "style", "key", "ref", "defaultValue", "defaultChecked", "autoFocus", "action", "formAction"]);
 const handWrittenOnControls = new Set(["value", "checked"]);
 const skippedElements = new Set(["webview", "noindex"]);
 const domEventNames = { onDoubleClick: "dblclick", onFocus: "focusin", onBlur: "focusout" };

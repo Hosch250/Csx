@@ -47,6 +47,14 @@ internal sealed class Committer
                 RestoreControl(other);
     }
 
+    /// <summary>Clears a form after its action. What components control keeps showing their state.</summary>
+    public void ResetForm(Fiber form)
+    {
+        _buffer.ResetForm(form.NodeId);
+        // All of them, because a field can be outside the form and name it in its "form" attribute.
+        foreach (var element in Elements.Values) RestoreControl(element);
+    }
+
     private void RestoreControl(Fiber fiber)
     {
         if (fiber.CommittedProps?.Control is { IsControlled: true } control) _props.RestoreControl(fiber.NodeId, control);
@@ -109,7 +117,7 @@ internal sealed class Committer
         _props.Write(fiber.NodeId, old, props);
         MutateChildren(fiber, fiber.NodeId);
         // A select also needs this when only its options changed.
-        if (props is not null && (fiber.NeedsUpdate || fiber.Tag == "select")) _props.WriteControl(fiber.NodeId, props.Control, isNew);
+        if (props is not null && (fiber.NeedsUpdate || fiber.Tag == "select")) _props.WriteControl(fiber.NodeId, props.Control, isNew ? null : old?.Control ?? ControlState.None);
 
         if (!Equals(old?.RefValue?.Target, props?.RefValue?.Target))
         {

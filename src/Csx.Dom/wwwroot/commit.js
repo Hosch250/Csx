@@ -35,9 +35,9 @@ const operations = [
   /* SetStyle */ (root, id, r) => root.nodes.get(id).style.setProperty(r.string(), r.string()),
   /* SetHtml */ (root, id, r) => { root.nodes.get(id).innerHTML = r.string(); },
   /* SetValue */ (root, id, r) => setValue(root.nodes.get(id), r.string()),
-  /* SetDefaultValue */ (root, id, r) => { root.nodes.get(id).defaultValue = r.string(); },
+  /* SetDefaultValue */ (root, id, r) => setDefault(root.nodes.get(id), "value", "defaultValue", r.string(), r.int()),
   /* SetChecked */ (root, id, r) => { root.nodes.get(id).checked = r.int() === 1; },
-  /* SetDefaultChecked */ (root, id, r) => { root.nodes.get(id).defaultChecked = r.int() === 1; },
+  /* SetDefaultChecked */ (root, id, r) => setDefault(root.nodes.get(id), "checked", "defaultChecked", r.int() === 1, r.int()),
   /* SetSelected */ (root, id, r) => setSelected(root.nodes.get(id), r.strings()),
   /* Insert */ (root, id, r) => root.nodes.get(id).insertBefore(root.nodes.get(r.int()), root.nodes.get(r.int() || -1) ?? null),
   /* Remove */ (root, id) => root.nodes.get(id).remove(),
@@ -46,6 +46,9 @@ const operations = [
   /* Show */ (root, id) => show(root.nodes.get(id)),
   /* Listen */ (root, id, r) => root.listen(root.nodes.get(id), r.string()),
   /* Focus */ (root, id) => root.focusLater(id),
+  /* SetDefaultSelected */ (root, id, r) => setDefaultSelected(root.nodes.get(id), r.strings(), r.int()),
+  // Not node.reset(), because a field can be called "reset".
+  /* ResetForm */ (root, id) => HTMLFormElement.prototype.reset.call(root.nodes.get(id)),
 ];
 
 export function applyCommit(root, bytes) {
@@ -76,6 +79,19 @@ function setValue(node, value) {
   if (node.value === value) return;
   if (node.type === "number" && node.value !== "" && Number(node.value) === Number(value)) return;
   node.value = value;
+}
+
+/** Until the user changes a control, the browser shows its default. When "shows" is 0, it has to keep what it has. */
+function setDefault(node, property, defaultProperty, value, shows) {
+  const shown = node[property];
+  node[defaultProperty] = value;
+  if (!shows && node[property] !== shown) node[property] = shown;
+}
+
+function setDefaultSelected(select, values, shows) {
+  const shown = Array.from(select.selectedOptions, option => option.value);
+  for (const option of select.options) option.defaultSelected = values.includes(option.value);
+  setSelected(select, shows ? values : shown);
 }
 
 function setSelected(select, values) {

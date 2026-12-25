@@ -18,6 +18,7 @@ internal sealed class DomBuffer
     {
         CreateElement = 1, CreateSvgElement, CreateText, SetText, SetAttribute, RemoveAttribute, SetStyle, SetHtml,
         SetValue, SetDefaultValue, SetChecked, SetDefaultChecked, SetSelected, Insert, Remove, Forget, Hide, Show, Listen, Focus,
+        SetDefaultSelected, ResetForm,
     }
 
     private readonly MemoryStream _stream = new();
@@ -34,14 +35,22 @@ internal sealed class DomBuffer
     public void SetHtml(int node, string html) => Write(Op.SetHtml, node, html);
 
     public void SetValue(int node, string value) => Write(Op.SetValue, node, value);
-    public void SetDefaultValue(int node, string value) => Write(Op.SetDefaultValue, node, value);
+    /// <param name="shows">Whether the control shows its default. Otherwise it keeps what it has.</param>
+    public void SetDefaultValue(int node, string value, bool shows) { Write(Op.SetDefaultValue, node, value); Write(shows ? 1 : 0); }
     public void SetChecked(int node, bool value) { Write(Op.SetChecked, node); Write(value ? 1 : 0); }
-    public void SetDefaultChecked(int node, bool value) { Write(Op.SetDefaultChecked, node); Write(value ? 1 : 0); }
+    /// <inheritdoc cref="SetDefaultValue"/>
+    public void SetDefaultChecked(int node, bool value, bool shows) { Write(Op.SetDefaultChecked, node); Write(value ? 1 : 0); Write(shows ? 1 : 0); }
 
     /// <summary>Selects exactly these options of a select.</summary>
-    public void SetSelected(int node, IReadOnlyList<string> values)
+    public void SetSelected(int node, IReadOnlyList<string> values) => Write(Op.SetSelected, node, values);
+    /// <inheritdoc cref="SetDefaultValue"/>
+    public void SetDefaultSelected(int node, IReadOnlyList<string> values, bool shows) { Write(Op.SetDefaultSelected, node, values); Write(shows ? 1 : 0); }
+    /// <summary>Sets the fields of a form back to their defaults.</summary>
+    public void ResetForm(int node) => Write(Op.ResetForm, node);
+
+    private void Write(Op op, int node, IReadOnlyList<string> values)
     {
-        Write(Op.SetSelected, node);
+        Write(op, node);
         Write(values.Count);
         foreach (var value in values) Write(value);
     }

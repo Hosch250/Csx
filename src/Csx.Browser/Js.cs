@@ -41,7 +41,7 @@ public static class Js
     public static IReadOnlyList<T> List<T>(object? value) where T : IJsWrapper<T> => Items(value).Select(Wrap<T>).ToArray();
     public static IReadOnlyList<string> Strings(object? value) => Items(value).Select(String).ToArray();
 
-    private static IEnumerable<object?> Items(object? value)
+    internal static IEnumerable<object?> Items(object? value)
     {
         if (value is not IJsObject list) yield break;
         var length = (int)Number(list.Get("length"));
