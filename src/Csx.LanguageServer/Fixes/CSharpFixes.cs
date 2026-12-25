@@ -7,7 +7,7 @@ namespace Csx.LanguageServer;
 /// <summary>The fixes that .cs files have too, moved from the lowered code to the .csxm file.</summary>
 internal static class CSharpFixes
 {
-    private static readonly TextFixProvider[] Providers = [new AddDependencyFix(), new UseUpdaterFix(), new CallUpdateFix(), new TakeTokenFix(), new ImmutableStateFix()];
+    private static readonly TextFixProvider[] Providers = [new AddDependencyFix(), new UseUpdaterFix(), new CallUpdateFix(), new TakeTokenFix(), new AsyncTransitionFix(), new ImmutableStateFix()];
 
     public static IEnumerable<TextFix> For(CheckedFile check, Diagnostic diagnostic, CancellationToken cancel) => Providers
         .Where(p => p.FixableDiagnosticIds.Contains(diagnostic.Id))

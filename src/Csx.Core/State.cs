@@ -5,39 +5,94 @@ namespace Csx;
 
 public delegate void Setter<T>(T value);
 
-/// <summary>One piece of hook state. Setters are delegates bound to their cell, which is how Update finds it.</summary>
-public sealed class StateCell<T>(T initial, IComponentInstance component)
+/// <summary>
+/// One piece of hook state. Setters are delegates bound to their cell, which is how Update finds it. While transitions
+/// are pending there are two values: one without what they set, for urgent renders, and one with all updates in order.
+/// </summary>
+public sealed class StateCell<T>
 {
+    private readonly IComponentInstance _component;
+    private readonly Action _finish;
+    private readonly Journaled<(IEqualityComparer<T>? Value, bool _)> _comparer = new(default);
     private Setter<T>? _setter;
+    private T _urgent;
+    private T _latest;
+    private bool _hasPending;
 
-    public T Value { get; private set; } = initial;
+    public StateCell(T initial, IComponentInstance component)
+    {
+        _component = component;
+        _finish = Finish;
+        _urgent = _latest = initial;
+    }
+
+    /// <summary>What the current render has to show.</summary>
+    public T Value => Journal.Current is null ? _urgent : _latest;
     public Setter<T> Setter => _setter ??= Set;
     /// <summary>The one from the latest render. Null for C# equality.</summary>
-    internal IEqualityComparer<T>? Comparer { get; set; }
-
-    public void Set(T value)
+    internal IEqualityComparer<T>? Comparer
     {
-        if ((Comparer ?? EqualityComparer<T>.Default).Equals(Value, value)) return;
-        Value = value;
-        component.RequestUpdate();
+        get => _comparer.State.Value;
+        set { if (value != Comparer) _comparer.Edit().Value = value; }
     }
+
+    public void Set(T value) => Update(_ => value);
+
+    internal void Update(Func<T, T> updater)
+    {
+        if (_component.BeginUpdate()) UpdateInTransition(updater);
+        else UpdateNow(updater);
+    }
+
+    private void UpdateNow(Func<T, T> updater)
+    {
+        var next = updater(_urgent);
+        // One object with changes in it must not get them twice.
+        var latest = !_hasPending || IsSameObject(_urgent, _latest) ? next : updater(_latest);
+        var (isChanged, isLatestChanged) = (IsChange(_urgent, next), _hasPending && IsChange(_latest, latest));
+        if (isChanged) _urgent = next;
+        if (isLatestChanged || (isChanged && !_hasPending)) _latest = latest;
+
+        if (isLatestChanged) _component.RequestTransition(_finish);
+        if (isChanged) _component.RequestUpdate();
+    }
+
+    private void UpdateInTransition(Func<T, T> updater)
+    {
+        var next = updater(_latest);
+        if (!IsChange(_latest, next)) return;
+        _latest = next;
+        _hasPending = true;
+        _component.RequestTransition(_finish);
+    }
+
+    /// <summary>The transitions are on the page, so there's one value again.</summary>
+    private void Finish()
+    {
+        _urgent = _latest;
+        _hasPending = false;
+    }
+
+    private bool IsChange(T old, T next) => !(Comparer ?? EqualityComparer<T>.Default).Equals(old, next);
+    private static bool IsSameObject(T first, T second) => !typeof(T).IsValueType && ReferenceEquals(first, second);
 }
 
 /// <summary>State that changes only through a reducer.</summary>
 internal sealed class ReducerCell<TState, TAction>
 {
     private readonly StateCell<TState> _state;
+    private readonly Journaled<(Func<TState, TAction, TState> Value, bool _)> _reducer = new(((state, _) => state, false));
 
     public ReducerCell(TState initial, IComponentInstance component)
     {
         _state = new(initial, component);
-        Dispatch = action => _state.Set(Reducer(_state.Value, action));
+        Dispatch = action => _state.Update(state => Reducer(state, action));
     }
 
     public TState State => _state.Value;
     public IEqualityComparer<TState>? Comparer { set => _state.Comparer = value; }
     /// <summary>The one from the latest render.</summary>
-    public Func<TState, TAction, TState> Reducer { get; set; } = (state, _) => state;
+    public Func<TState, TAction, TState> Reducer { get => _reducer.State.Value; set => _reducer.Edit().Value = value; }
     public Action<TAction> Dispatch { get; }
 }
 
@@ -85,6 +140,6 @@ public static class SetterExtensions
     {
         if (setter.Target is not StateCell<T> cell)
             throw new InvalidOperationException("Update only works on a setter returned by UseState.");
-        cell.Set(updater(cell.Value));
+        cell.Update(updater);
     }
 }

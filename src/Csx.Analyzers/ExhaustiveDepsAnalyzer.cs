@@ -55,11 +55,11 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
         symbol is IParameterSymbol or ILocalSymbol { IsConst: false }
         && symbol.DeclaringSyntaxReferences.All(r => !function.FullSpan.Contains(r.Span));
 
-    /// <summary>What hooks return the same on every render: setters, dispatchers and refs.</summary>
+    /// <summary>What hooks return the same on every render: setters, dispatchers, refs and startTransition.</summary>
     private static bool IsStable(ISymbol symbol, SyntaxNodeAnalysisContext context)
     {
         if (symbol is not ILocalSymbol local) return false;
-        if (local.Type is { Name: "Setter" or "Ref", ContainingNamespace.Name: "Csx" }) return true;
+        if (local.Type is { Name: "Setter" or "Ref" or "TransitionStarter", ContainingNamespace.Name: "Csx" }) return true;
         // var (state, dispatch) = UseReducer(…)
         var declaration = local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(context.CancellationToken);
         return declaration is SingleVariableDesignationSyntax { Parent: ParenthesizedVariableDesignationSyntax { Variables: [_, var second] } }

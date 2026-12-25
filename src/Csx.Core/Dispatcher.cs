@@ -16,7 +16,17 @@ public interface IDispatcher
 /// <summary>A component in the tree, as its hooks see it.</summary>
 public interface IComponentInstance
 {
+    /// <summary>
+    /// Must come before each change of state. Returns whether the change belongs to a transition, which can be because of
+    /// the code that makes it, or because a transition renders right now.
+    /// </summary>
+    bool BeginUpdate();
+
     void RequestUpdate();
+
+    /// <summary>Asks for a render in the next transition.</summary>
+    /// <param name="finish">Called when that transition is on the page.</param>
+    void RequestTransition(Action? finish);
 
     /// <summary>Sends an exception to the nearest ErrorBoundary.</summary>
     void ReportError(Exception error);

@@ -21,13 +21,15 @@ public sealed class Ref<T>(T? initial = default) : IRefTarget<T>
 
 internal sealed class MemoCell<T>(T value, Deps deps)
 {
-    public T Value { get; private set; } = value;
+    private readonly Journaled<(T Value, Deps Deps)> _state = new((value, deps));
+
+    public T Value => _state.State.Value;
 
     public T Update(Func<T> compute, Deps next)
     {
-        if (next.IsSameAs(deps)) return Value;
-        deps = next;
-        return Value = compute();
+        if (next.IsSameAs(_state.State.Deps)) return Value;
+        _state.Edit() = (compute(), next);
+        return Value;
     }
 }
 
@@ -67,7 +69,9 @@ public static partial class State
             void Check()
             {
                 var (read, last) = latest.Current;
-                if (!EqualityComparer<T>.Default.Equals(read(), last)) setVersion.Update(v => v + 1);
+                if (EqualityComparer<T>.Default.Equals(read(), last)) return;
+                // At once, also from a transition: components that read the store must not show different values of it.
+                TransitionScope.Run(false, () => setVersion.Update(v => v + 1));
             }
             Check(); // It may have changed since the render.
             return subscribe(Check);

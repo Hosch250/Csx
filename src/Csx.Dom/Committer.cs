@@ -66,8 +66,11 @@ internal sealed class Committer
     private void Mutate(Fiber fiber, int container)
     {
         if (!fiber.HasWork) return;
-        foreach (var deleted in fiber.Deletions ?? []) Unmount(deleted, removeNodes: true);
-        fiber.Deletions = null;
+        if (fiber.HasDeletions)
+        {
+            foreach (var deleted in fiber.Deletions) Unmount(deleted, removeNodes: true);
+            fiber.ClearDeletions();
+        }
 
         switch (fiber.Kind)
         {
@@ -172,7 +175,8 @@ internal sealed class Committer
         if (!state.IsWaiting) Mutate(content, container);
         if (state.IsHidden == state.IsWaiting || !content.IsMounted) return;
         state.IsHidden = state.IsWaiting;
-        foreach (var node in TopNodes(content, intoPortals: true))
+        // What the new content no longer has is still on the page too, until the commit that shows it.
+        foreach (var node in TopNodes(content, forSuspense: true))
         {
             if (state.IsHidden) _buffer.Hide(node);
             else _buffer.Show(node);
@@ -188,7 +192,7 @@ internal sealed class Committer
     private void Place(Fiber fiber, int container)
     {
         var before = FindNext(fiber);
-        foreach (var node in TopNodes(fiber, intoPortals: false).Reverse())
+        foreach (var node in TopNodes(fiber).Reverse())
         {
             _buffer.Insert(container, node, before);
             before = node;
@@ -221,12 +225,14 @@ internal sealed class Committer
     }
 
     /// <summary>The outermost DOM nodes that the fiber has on the page.</summary>
-    private static IEnumerable<int> TopNodes(Fiber fiber, bool intoPortals)
+    /// <param name="forSuspense">Also those in portals, and those that the next commit removes.</param>
+    private static IEnumerable<int> TopNodes(Fiber fiber, bool forSuspense = false)
     {
         if (fiber.Kind is FiberKind.Host or FiberKind.Text) return fiber.NodeId == 0 ? [] : [fiber.NodeId];
-        if (fiber.Kind == FiberKind.Portal && !intoPortals) return [];
+        if (fiber.Kind == FiberKind.Portal && !forSuspense) return [];
         var nodes = new List<int>();
-        for (var child = fiber.Child; child is not null; child = child.Sibling) nodes.AddRange(TopNodes(child, intoPortals));
+        for (var child = fiber.Child; child is not null; child = child.Sibling) nodes.AddRange(TopNodes(child, forSuspense));
+        if (forSuspense) nodes.AddRange(fiber.Deletions.SelectMany(deleted => TopNodes(deleted, forSuspense)));
         return nodes;
     }
 
@@ -249,7 +255,7 @@ internal sealed class Committer
         removeNodes = fiber.Kind != FiberKind.Host && (removeNodes || fiber.Kind == FiberKind.Portal);
         for (var child = fiber.Child; child is not null; child = child.Sibling) Unmount(child, removeNodes);
         // Removed earlier, in content that Suspense held back.
-        foreach (var deleted in fiber.Deletions ?? []) Unmount(deleted, removeNodes);
+        foreach (var deleted in fiber.Deletions) Unmount(deleted, removeNodes);
     }
 
     private void CleanUpLayoutEffects(Fiber fiber)

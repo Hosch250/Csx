@@ -20,6 +20,10 @@ internal sealed class FakeHost : IDomHost
     public List<string> Warnings { get; } = [];
     public int Scheduled { get; private set; }
     public bool HasEffects { get; private set; }
+    public bool HasTransition { get; private set; }
+    /// <summary>How far the clock moves whenever the renderer looks at it. With 5 ms, a transition stops after every fiber.</summary>
+    public TimeSpan Tick { get; set; }
+    private TimeSpan _now;
 
     public FakeHost() => Root = new(this);
 
@@ -37,8 +41,18 @@ internal sealed class FakeHost : IDomHost
         {
             HasEffects = false;
             Root.Flush();
-            if (++flushes > 100) throw new InvalidOperationException("The effects never settle.");
-        } while (HasEffects);
+            ContinueTransition();
+            if (++flushes > 1000) throw new InvalidOperationException("The effects never settle.");
+        } while (HasEffects || HasTransition);
+        return Html;
+    }
+
+    /// <summary>Does the next slice of a transition.</summary>
+    public string ContinueTransition()
+    {
+        if (!HasTransition) return Html;
+        HasTransition = false;
+        Root.ContinueTransition();
         return Html;
     }
 
@@ -79,6 +93,8 @@ internal sealed class FakeHost : IDomHost
 
     void IDomHost.ScheduleFlush() => Scheduled++;
     void IDomHost.ScheduleEffects() => HasEffects = true;
+    void IDomHost.ScheduleTransition() => HasTransition = true;
+    TimeSpan IDomHost.Now => _now += Tick;
     void IDomHost.RegisterContainer(int id, IJsObject element) => _nodes[id] = (FakeNode)element;
     IJsObject IDomHost.GetNode(int id) => _nodes[id];
     int IDomHost.GetId(IJsObject element) => element is FakeNode node && _nodes.ContainsValue(node) ? IdOf(node) : 0;

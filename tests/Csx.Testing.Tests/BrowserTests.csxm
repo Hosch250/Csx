@@ -25,6 +25,18 @@ public class BrowserTests {
   }
 
   [Fact]
+  public void WaitsForTransitions() {
+    var load = new TaskCompletionSource();
+    var screen = Render(<SlowTabs load={load.Task}/>);
+    screen.GetByRole("button", "Next").Click();
+    Assert.Equal("Tab 1, deferred 1", screen.GetByRole("status").Text);
+    screen.GetByRole("button", "Load").Click();
+    Assert.Equal("Tab 1, deferred 1, pending", screen.GetByRole("status").Text);
+    load.SetResult();
+    Assert.Equal("Tab 9, deferred 9", screen.GetByRole("status").Text);
+  }
+
+  [Fact]
   public void SelectsSeveralOptions() {
     FormData? sent = null;
     var screen = Render(
@@ -124,4 +136,20 @@ Node Endless() {
   var (count, setCount) = UseState(0);
   UseEffect(() => setCount(count + 1), [count]);
   return <p>{count}</p>;
+}
+
+Node SlowTabs(Task load) {
+  var (tab, setTab) = UseState(0);
+  var (isPending, startTransition) = UseTransition();
+  var deferred = UseDeferredValue(tab);
+  return (
+    <div>
+      <button onClick={() => startTransition(() => setTab(t => t + 1))}>Next</button>
+      <button onClick={() => startTransition.Async(async () => {
+        await load;
+        setTab(9);
+      })}>Load</button>
+      <output>Tab {tab}, deferred {deferred}{isPending ? ", pending" : ""}</output>
+    </div>
+  );
 }

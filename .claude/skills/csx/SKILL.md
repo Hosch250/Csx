@@ -64,7 +64,7 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 | error boundary class | `<ErrorBoundary fallback={(error, reset) => <p>{error.Message}</p>}>` |
 | `import styles from` | generated constants, see Styles |
 
-Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong ones are compile errors. `UseTransition`, `UseDeferredValue`, `UseActionState`, `UseFormStatus`, `UseOptimistic` and `UseImperativeHandle` don't exist.
+Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong ones are compile errors. `UseActionState`, `UseFormStatus`, `UseOptimistic` and `UseImperativeHandle` don't exist.
 
 ## State
 
@@ -74,6 +74,14 @@ Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong one
 - Use the updater after an `await`, in timers, and when setting twice in a row (CSX1303). It can't be `async`.
 - Give the type when the first value doesn't: `UseState<string?>(null)`, `UseState<ImmutableList<Order>>([])`.
 - `UseReducer<TState, TAction>(reduce, initial)`: records make good actions.
+
+## Slow updates
+
+- `var (isPending, startTransition) = UseTransition();` and `startTransition(() => setFilter(x))`: the old page stays usable while the new one renders. A transition to `[Lazy]` content keeps the old content instead of the `<Suspense>` fallback.
+- An async one is `startTransition.Async(async () => { … })`. Passing an `async` function to `startTransition` itself is error CSX1304. State set after an `await` still belongs to the transition.
+- `var shown = UseDeferredValue(text);` lags behind `text`. Pass it to the slow part, and mark that component `[Memo]`, or it renders with every key anyway.
+- Never put the text of an `<input>` in a transition: the box would lag.
+- Components can render more than once before anything shows, so rendering must not change anything outside, refs included.
 
 ## Effects and async
 

@@ -15,6 +15,9 @@ Node HooksPage() => (
     <h2>Less work</h2>
     <MemoDemo/>
     <CallbackDemo/>
+    <h2>Slow parts of a page</h2>
+    <TransitionDemo/>
+    <DeferredValueDemo/>
     <h2>Shared values</h2>
     <ContextDemo/>
     <ExternalStoreDemo/>

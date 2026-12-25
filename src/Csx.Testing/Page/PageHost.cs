@@ -48,6 +48,10 @@ internal sealed class PageHost : IDomHost
     public void ScheduleFlush() => _page.Loop.Post(Root.Flush);
     public void ScheduleEffects() => _page.Loop.Post(Root.Flush);
 
+    public void ScheduleTransition() => _page.Loop.Post(Root.ContinueTransition);
+    /// <summary>Stands still, so a transition renders without pauses, and a test never sees half of one.</summary>
+    public TimeSpan Now => TimeSpan.Zero;
+
     public void RegisterContainer(int id, IJsObject element)
     {
         _nodes[id] = (PageNode)element;

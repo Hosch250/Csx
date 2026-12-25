@@ -28,28 +28,25 @@ public readonly struct Deps : IEnumerable<object?>
 /// <summary>An effect of one component. The hooks schedule it during rendering, and the renderer runs it after the commit.</summary>
 public sealed class EffectCell(IComponentInstance component)
 {
-    private Deps _deps;
-    private bool _isScheduledOnce;
-    private Func<Action?>? _next;
+    private readonly Journaled<(Deps Deps, bool IsScheduledOnce, Func<Action?>? Next)> _state = new(default);
     private Action? _cleanup;
 
     /// <summary>Layout effects run before the browser paints, the others after.</summary>
     public bool IsLayout { get; init; }
-    public bool IsPending => _next is not null;
+    public bool IsPending => _state.State.Next is not null;
     internal IComponentInstance Component => component;
 
     internal void Schedule(Func<Action?> effect, Deps deps)
     {
-        if (_isScheduledOnce && deps.IsSameAs(_deps)) return;
-        _isScheduledOnce = true;
-        _deps = deps;
-        _next = effect;
+        var state = _state.State;
+        if (state.IsScheduledOnce && deps.IsSameAs(state.Deps)) return;
+        _state.Edit() = (deps, true, effect);
     }
 
     public void Run()
     {
-        var effect = _next;
-        _next = null;
+        var effect = _state.State.Next;
+        _state.Edit().Next = null;
         _cleanup = effect?.Invoke();
     }
 

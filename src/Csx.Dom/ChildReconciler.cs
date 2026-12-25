@@ -23,7 +23,7 @@ internal static class ChildReconciler
     {
         child.MarkRemoved();
         // One that never got to the page needs no cleaning up.
-        if (child.IsMounted) (parent.Deletions ??= []).Add(child);
+        if (child.IsMounted) parent.AddDeletion(child);
     }
 
     /// <summary>Null for nothing, a string, an Element, or a list.</summary>

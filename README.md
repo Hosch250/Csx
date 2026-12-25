@@ -175,7 +175,7 @@ Without the templates:
 
 ## What's missing
 
-- **Hooks:** `UseTransition` and `UseDeferredValue`, which need concurrent rendering, React 19's `UseActionState`, `UseFormStatus` and `UseOptimistic`, and the rarely needed `UseImperativeHandle`, `UseInsertionEffect`, `UseDebugValue` and `UseEffectEvent`.
+- **Hooks:** React 19's `UseActionState`, `UseFormStatus` and `UseOptimistic`, and the rarely needed `UseImperativeHandle`, `UseInsertionEffect`, `UseDebugValue` and `UseEffectEvent`.
 - **Checks:** a `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.

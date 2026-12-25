@@ -232,7 +232,9 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 | `UseCallback` | `TDelegate UseCallback<TDelegate>(TDelegate, Deps)` | |
 | `UseRef` | `Ref<T> UseRef<T>(T initial = default)` | `.Current` |
 | `XContext.Use()` | `T Use()`, on each context class | reads the nearest provided value (4.5) |
-| `UseId`, `UseTransition`, `UseDeferredValue`, `UseSyncExternalStore` | as in React | `UseTransition` and `UseDeferredValue` arrive with concurrent rendering (section 12) |
+| `UseTransition` | `(bool isPending, TransitionStarter startTransition) UseTransition()` | updates that may take their time (4.6) |
+| `UseDeferredValue` | `T UseDeferredValue<T>(T value)`, also takes a value for the first render | (4.6) |
+| `UseId`, `UseSyncExternalStore` | as in React | |
 
 `Deps` has `[CollectionBuilder]` so that `[a, b]` works (C# 12). The `None` and `Once` statics stand for React's "no array" and `[]`.
 
@@ -355,6 +357,32 @@ var theme = ThemeContext.Use();
 - **What the generator adds:** the `value` and `children` props, the component code for the provider, and `static Theme Use()`. `Use()` is a hook (4.3), with the same rules as the others.
 - **Equality.** Consumers re-render when the provided value changes by C# equality (4.2). React compares by reference, so a provider that builds a new object on every render re-renders every consumer. Here, a new record with the same values re-renders nothing.
 
+### 4.6 Transitions
+
+A transition is an update that may take its time. While it renders, the page stays as it was and keeps working.
+
+```csharp
+var (isPending, startTransition) = UseTransition();
+<button onClick={() => startTransition(() => setFilter(next))}>…</button>
+
+// Or on the receiving side: the text box is always up to date, and the list follows.
+var shown = UseDeferredValue(text);
+<input value={text} onChange={e => setText(e.Target.Value)}/>
+<BigList filter={shown}/>        // needs [Memo], or it renders with every key anyway
+```
+
+- **`isPending`** turns true at once, and false together with the transition's result.
+- **`StartTransition(() => …)`**, without the hook, is for code outside of components.
+- **Urgent updates come first.** Everything outside a transition is urgent. It interrupts a transition that is rendering, which then starts over. After 5 seconds of that, the transition renders without pauses, so it always ends.
+- **State has two values** while a transition is pending: one with only the urgent updates, and one with all of them in their order. So with updaters no update is lost, whichever renders first. An updater can run once for each, one more reason why it must be pure (4.1).
+- **All transitions render together.** React can finish independent ones separately. Here, one that waits for code also holds up the others.
+- **Lazy code (5.11).** A transition doesn't replace content on the page with the fallback of its `<Suspense>`. The old content stays, with `isPending`, until the code is there. A `<Suspense>` that is new shows its fallback as usual.
+- **Async transitions:** `startTransition.Async(async () => { … })`. `isPending` stays true until the task is done, and exceptions go to the nearest `ErrorBoundary`. State set after an `await` still belongs to the transition; React needs another `startTransition` there. Each update shows when it's rendered, not all of them at the end, which also differs from React.
+  - It's a method of its own because a delegate has no overloads. `startTransition(async () => …)` would compile to `async void`, so it's error **CSX1304**, with a fix.
+- **`UseSyncExternalStore`** is always urgent, also in a transition, so that components never show different values of one store.
+- **Rendering must have no side effects.** A render can be thrown away before it reaches the page. State, memos and effects are taken back then. A `Ref` that a component changes while it renders isn't.
+- `Root.Render`, `Culture.Set` and errors from effects are urgent.
+
 ## 5. Runtime model
 
 ### 5.1 Core types (`Csx.Core`, which doesn't know the browser)
@@ -470,7 +498,7 @@ React only offers error boundaries as class components, and CSX has no classes, 
 
 ### 5.9 Async data and Suspense for data (later, not v1)
 
-In v1, components load data in an async effect (4.1) and keep it in state. Suspending while data loads (the nearest `<Suspense>` shows its fallback) comes later, together with concurrent rendering (section 12).
+In v1, components load data in an async effect (4.1) and keep it in state. Suspending while data loads (the nearest `<Suspense>` shows its fallback) comes later (section 12). Transitions (4.6) are ready for it: they already keep the old content while code loads.
 
 **The constraint.** A component renders many times. Without caching, every render would start the request again, so the running task must be cached in the component's fiber and keyed by its inputs. React has the same problem: its `use(promise)` also needs the promise cached.
 
@@ -722,7 +750,9 @@ Each markup construct lowers to the C# construct whose Roslyn behavior is the on
 
 ## 7. The renderer (`Csx.Dom`)
 
-- A C# reconciler on the React design: a fiber tree, keyed diffing of children, hooks stored on each fiber, an update queue, and render and commit phases. v1 is synchronous with batched updates. Concurrent rendering comes later.
+- A C# reconciler on the React design: a fiber tree, keyed diffing of children, hooks stored on each fiber, and render and commit phases. Updates are batched.
+- **Urgent updates** render synchronously. **Transitions** (4.6) render in slices of 5 ms. Between them the browser handles input and paints. The commit is never split, because half of one would show.
+- **Fibers are changed in place**, also by a transition. Before its first change to an object, a transition saves the old state in a `Journal`. When the app's code runs between slices, in an event handler for example, the old and the new state are exchanged first, so the code sees the page as it is. An urgent update puts the old state back for good. React keeps two trees instead. This way urgent rendering, which most apps do nearly always, stays simple and only pays for checking whether there's a journal: about 10% of the time to render, measured with 4,000 small components.
 - Runs on .NET `browser-wasm` and talks to the page through `System.Runtime.InteropServices.JavaScript` (`[JSImport]`/`[JSExport]`). **It doesn't use any Blazor package or Blazor's JavaScript.**
 - The commit phase writes DOM operations (create, set attribute, insert, remove, set text) into one binary buffer. A JavaScript host of about 300 lines applies the buffer in a single interop call per commit.
 - Events are delegated: one listener per event type on the root, sent to .NET by handler id, as React does.
@@ -818,7 +848,7 @@ Editor ──LSP──► Csx.LanguageServer
   - the lowering is shaped so Roslyn's own messages already read well (6.4);
   - the language server shows a CSX wording for the most common ones, for example CS7036 becomes "`<Greeting>` is missing the required prop `name`", with the Roslyn code still visible;
   - the MSBuild logger `Csx.Logger` gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on, and the logger's DLL in `.csx/`: MSBuild loads loggers before it restores packages, and stops if one is missing. The DLL is small and has no wording in it. It passes MSBuild's own console output through, and asks `Csx.Compiler` in the project's `Csx.Sdk` about each error in a `.csxm` file, so a new `Csx.Sdk` brings its new wording along. Projects without these two files get Roslyn's wording on the command line, plus the CSX wording in the editor.
-- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0009, CSX0201, CSX0311 and CSX1201), and for missing using directives.
+- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, CSX1304, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0009, CSX0201, CSX0311 and CSX1201), and for missing using directives.
 
 ### 9.5 Diagnostic codes
 
@@ -894,12 +924,13 @@ samples/  tests/  docs/
 |---|---|---|
 | 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, a renderer with no diffing | the counter works in a browser |
 | 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
-| 2. Reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
+| 2. Reconciler (built) | fibers, keys, every hook in 4.1, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
 | 3. Language server (built) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
+| Concurrent rendering (built) | `UseTransition`, `UseDeferredValue`, interruptible rendering (4.6, 7) | randomly interrupted transitions end up like updates that were never interrupted |
 | 4. NuGet (built) | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | Testing (built) | `Csx.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
 | Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render |
-| 5. Later | Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, DevTools | |
+| 5. Later | Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), server-side rendering, DevTools | |
 
 ## 13. Decisions
 
@@ -914,7 +945,9 @@ samples/  tests/  docs/
 | Children | `Node` is a C# 15 union; a child lowers to `Html.Child(expr)`, so lists convert and ternaries can mix kinds | 3.4, 5.1 |
 | Event handlers | a union, `Handler<E>`, filled through overloads: `onClick={x}` lowers to `Html.onClick.Of(x)` | 5.3 |
 | `bool` children | compile error; no conversion to `Node` | 3.4 |
-| Async data and Suspense for data | later, with concurrent rendering; a `UseTask` hook preferred over async components | 5.9 |
+| Concurrent rendering | one tree and a journal to undo changes, not React's two trees; all transitions render together | 4.6, 7 |
+| Async transitions | a method, `startTransition.Async(…)`, because a delegate has no overloads | 4.6 |
+| Async data and Suspense for data | later; a `UseTask` hook preferred over async components | 5.9 |
 | Components as values | `X.Component`, a `Component<TProps>`; uppercase tags lower to `X.Create(…)` for both types and values; not `typeof` | 2.4 |
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
 | `[Lazy]` and `<Suspense>` for code | built | 5.11 |

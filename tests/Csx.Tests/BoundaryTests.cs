@@ -9,6 +9,14 @@ public class BoundaryTests
     private bool _fails = true;
     private Action? _reset;
 
+    // When several components wait for the same code, .NET would continue some of them on other threads. A browser has only one.
+    public BoundaryTests() => SynchronizationContext.SetSynchronizationContext(new OneThread());
+
+    private sealed class OneThread : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback callback, object? state) => callback(state);
+    }
+
     private Element Bad(string message = "bad") => Probe.Create(() => _fails ? throw new FormatException(message) : "good");
 
     private Element Boundary(List<Exception>? caught, params Node?[] children) => ErrorBoundary.Create(
@@ -141,6 +149,85 @@ public class BoundaryTests
         _host.Click("sibling1"); // still there, only hidden
         code.Loading.SetResult();
         Assert.Equal("<div><button>sibling2</button>textpage<p></p></div>", _host.Settle());
+    }
+
+    /// <summary>Shows "home", or the lazy page in the same Suspense.</summary>
+    private (Setter<int> SetPage, Setter<int> SetCount, TransitionStarter Start) RenderPages(LazyCode code, Func<int, Element> page)
+    {
+        (Setter<int>, Setter<int>, TransitionStarter) result = default;
+        _host.Render(Boundary(null, Probe.Create(() =>
+        {
+            var (shown, setPage) = UseState(0);
+            var (count, setCount) = UseState(0);
+            var (isPending, start) = UseTransition();
+            result = (setPage, setCount, start);
+            return Fragment.Create([isPending ? "pending " : "", $"{count} ", Suspense.Create(fallback: "loading", children: [shown == 0 ? "home" : page(shown)])]);
+        })));
+        return result;
+    }
+
+    [Fact]
+    public void A_transition_keeps_the_old_page_until_code_has_loaded()
+    {
+        var code = new LazyCode();
+        var (setPage, setCount, start) = RenderPages(code, _ => code.Create(() => "page"));
+        start(() => setPage(1));
+        Assert.Equal("pending 0 home", _host.Settle());
+        Assert.False(_host.HasTransition);
+        setCount(1);
+        Assert.Equal("pending 1 home", _host.Settle());
+        code.Loading.SetResult();
+        Assert.Equal("1 page", _host.Settle());
+        Assert.Equal(1, code.Loads);
+    }
+
+    [Fact]
+    public void A_transition_shows_the_fallback_of_a_new_suspense()
+    {
+        var code = new LazyCode();
+        var (setPage, _, start) = RenderPages(code, _ => Suspense.Create(fallback: "inner", children: [code.Create(() => "page")]));
+        start(() => setPage(1));
+        Assert.Equal("0 inner", _host.Settle());
+        code.Loading.SetResult();
+        Assert.Equal("0 page", _host.Settle());
+    }
+
+    [Fact]
+    public void Leaving_a_page_that_still_loads_ends_the_transition()
+    {
+        var code = new LazyCode();
+        var (setPage, _, start) = RenderPages(code, _ => code.Create(() => "page"));
+        start(() => setPage(1));
+        _host.Settle();
+        start(() => setPage(0));
+        Assert.Equal("0 home", _host.Settle());
+        code.Loading.SetResult();
+        Assert.Equal("0 home", _host.Settle());
+    }
+
+    [Fact]
+    public void Code_that_fails_in_a_transition_goes_to_the_boundary_after_one_try()
+    {
+        var code = new LazyCode();
+        var (setPage, _, start) = RenderPages(code, _ => code.Create(() => "page"));
+        start(() => setPage(1));
+        _host.Settle();
+        code.Loading.SetException(new IOException("offline"));
+        Assert.Equal("caught offline", _host.Settle());
+        Assert.Equal(1, code.Loads);
+    }
+
+    [Fact]
+    public void An_urgent_update_to_lazy_content_still_shows_the_fallback()
+    {
+        var code = new LazyCode();
+        var (setPage, _, start) = RenderPages(code, _ => code.Create(() => "page"));
+        start(() => setPage(1));
+        _host.Settle();
+        setPage(2);
+        Assert.Equal("0 loading", _host.Settle());
+        code.Loading.SetResult();
+        Assert.Equal("0 page", _host.Settle());
     }
 
     [Fact]

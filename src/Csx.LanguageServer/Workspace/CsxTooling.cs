@@ -18,7 +18,7 @@ internal sealed class CsxTooling : AnalyzerReference
 
     public static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers =
     [
-        new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer(), new AsyncEffectAnalyzer(),
+        new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer(), new AsyncEffectAnalyzer(), new AsyncTransitionAnalyzer(),
         new ListKeyAnalyzer(), new MutableStateAnalyzer(), new SetterAnalyzer(),
     ];
 

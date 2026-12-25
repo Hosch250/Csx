@@ -1,6 +1,6 @@
 namespace Csx.Compiler.Tests;
 
-/// <summary>CSX1301 to CSX1303, and CSX1004: state and effects that go wrong only at run time.</summary>
+/// <summary>CSX1301 to CSX1304, and CSX1004: state and effects that go wrong only at run time.</summary>
 public class StateTests
 {
     private static Task Expect(string body, params string[] ids) => Harness.Expect($$"""
@@ -54,6 +54,19 @@ public class StateTests
         var result = await Harness.Compile(new() { ["A.csxm"] = "Node A() { var (n, setN) = UseState(0); Action a = () => setN(async x => { await Task.Yield(); return x; }); return <p>{n}</p>; }" });
         Assert.Contains("CSX1302", result.Diagnostics.Select(d => d.Id));
     }
+
+    [Theory]
+    [InlineData("var (p, start) = UseTransition(); Action a = () => start([|async|] () => { await Task.Yield(); setN(1); });")]
+    [InlineData("Action a = () => StartTransition([|async|] () => { await Task.Yield(); setN(1); });")]
+    [InlineData("Action a = () => State.StartTransition([|async|] () => await Task.Yield());")]
+    public Task Reports_async_transitions_that_nothing_waits_for(string body) => Expect(body, "CSX1304");
+
+    [Theory]
+    [InlineData("var (p, start) = UseTransition(); Action a = () => start.Async(async () => { await Task.Yield(); setN(1); });")]
+    [InlineData("var (p, start) = UseTransition(); Action a = () => start(() => { setN(1); Func<Task> f = async () => await Task.Yield(); });")]
+    [InlineData("var (p, start) = UseTransition(); UseEffect(() => start(() => setN(1)), []);")]
+    [InlineData("var slow = UseDeferredValue(n); Action a = () => StartTransition(() => setN(slow));")]
+    public Task Accepts_transitions(string body) => Expect(body);
 
     [Theory]
     [InlineData("var (list, _) = [|UseState<List<int>>|]([]);")]

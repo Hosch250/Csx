@@ -3,7 +3,7 @@ using Csx.Browser;
 namespace Csx;
 
 /// <summary>A tree of components in one place on the page: schedules rendering, commits and effects (spec 7).</summary>
-public sealed class Root
+public sealed partial class Root
 {
     private const int MaxNestedUpdates = 50;
 
@@ -11,6 +11,7 @@ public sealed class Root
     private readonly DomBuffer _buffer = new();
     private readonly EffectQueue _effects;
     private readonly TreeRenderer _renderer;
+    private readonly TransitionWork _transition;
     private readonly Committer _committer;
     private readonly EventDispatcher _events;
     private readonly FormSubmitter _forms;
@@ -30,12 +31,13 @@ public sealed class Root
     {
         _host = host;
         _effects = new(this);
-        _renderer = new(this);
+        _tree = new(this, FiberKind.Root, null, null, null) { Pending = Array.Empty<Node?>() };
+        _renderer = new(this, _tree);
+        _transition = new(_renderer, host);
         _committer = new(this, _buffer, _effects);
         _events = new(this);
         _forms = new(this);
         MissingKeys = new(this);
-        _tree = new(this, FiberKind.Root, null, null, null) { Pending = Array.Empty<Node?>() };
         Culture.Changed += OnCultureChanged;
     }
 
@@ -48,6 +50,7 @@ public sealed class Root
 
     public void Render(Node? tree)
     {
+        _transition.Discard();
         _tree.Pending = new[] { tree };
         _tree.IsDirty = true;
         Flush();
@@ -63,21 +66,44 @@ public sealed class Root
 
     private void OnCultureChanged()
     {
-        _renderAll = _tree.IsDirty = true;
+        _renderAll = true;
         RequestFlush();
+    }
+
+    /// <inheritdoc cref="IComponentInstance.BeginUpdate"/>
+    internal bool BeginUpdate()
+    {
+        if (Journal.Current is not null) return true;
+        _transition.Park();
+        return TransitionScope.IsCurrent;
     }
 
     internal void RequestUpdate(Fiber fiber)
     {
+        _transition.Park();
         if (fiber.IsRemoved) return;
         if (_renderer.IsRendering(fiber))
         {
             fiber.IsDirty = true; // HookDispatcher renders it again right away
             return;
         }
+        _transition.Discard();
         fiber.MarkDirty();
         RequestFlush();
     }
+
+    internal void RequestTransition(Fiber fiber, Action? finish)
+    {
+        _transition.Park();
+        if (fiber.IsRemoved) return;
+        _transition.Add(fiber, finish);
+        // A component that sets its own state while it renders in a transition renders again at once.
+        if (finish is not null && Journal.Current is not null && _renderer.IsRendering(fiber)) fiber.IsDirty = true;
+        if (!_isFlushing) _transition.Schedule();
+    }
+
+    internal void RetryTransition() => _transition.Retry();
+    internal Task Load(LazyAssembly assembly) => _transition.Load(assembly);
 
     private void RequestFlush()
     {
@@ -87,27 +113,73 @@ public sealed class Root
     }
 
     /// <summary>Runs the waiting effects, and renders what changed.</summary>
-    internal void Flush()
+    internal void Flush() => Work(() =>
+    {
+        _isFlushScheduled = false;
+        _transition.Park();
+        _effects.Flush();
+        RenderChanges();
+        ResetForms();
+    });
+
+    /// <summary>Renders a part of what transitions changed, and commits once all of it is there.</summary>
+    internal void ContinueTransition() => Work(() =>
+    {
+        _transition.IsScheduled = false;
+        if (!_transition.HasStarted || _renderAll)
+        {
+            _transition.Discard();
+            _effects.Flush();
+            RenderChanges();
+            // A transition keeps a copy of the effects' state, so none may be waiting. This comes back when they have run.
+            if (!_effects.IsEmpty) return;
+        }
+
+        var isDone = false;
+        try { isDone = _transition.Render(); }
+        catch (Exception error) { _failure = error; }
+        if (!isDone && _failure is null) return;
+        if (_failure is null && (_renderer.WouldHideContent || Suspense.IsWaiting))
+        {
+            _transition.WaitForCode();
+            return;
+        }
+
+        _afterCommit.AddRange(_transition.AfterCommit);
+        _transition.AfterCommit.Clear();
+        _transition.Finish();
+        Commit();
+        if (_tree.HasDirtyDescendant) _effects.Flush();
+        RenderChanges();
+        ResetForms();
+    });
+
+    private void Work(Action action)
     {
         if (_isFlushing) return;
-        _isFlushScheduled = false;
         _isFlushing = true;
         Culture.Apply();
         try
         {
-            _effects.Flush();
-            for (var i = 0; _tree.IsDirty || _tree.HasDirtyDescendant || _failure is not null; i++)
-            {
-                if (i == MaxNestedUpdates)
-                    _failure = new InvalidOperationException("A layout effect sets state every time it runs, which never ends. Check its deps.");
-                RenderAndCommit();
-                // Layout effects can ask for another render. Effects of this one come before it.
-                if (_tree.HasDirtyDescendant) _effects.Flush();
-            }
-            ResetForms();
+            // Rendering and effects don't belong to the transition that the caller may be in.
+            if (TransitionScope.IsCurrent) TransitionScope.Run(false, action);
+            else action();
         }
         finally { _isFlushing = false; }
         if (!_effects.IsEmpty) _host.ScheduleEffects();
+        _transition.Schedule();
+    }
+
+    private void RenderChanges()
+    {
+        for (var i = 0; _tree.IsDirty || _tree.HasDirtyDescendant || _renderAll || _failure is not null; i++)
+        {
+            if (i == MaxNestedUpdates)
+                _failure = new InvalidOperationException("A layout effect sets state every time it runs, which never ends. Check its deps.");
+            RenderAndCommit();
+            // Layout effects can ask for another render. Effects of this one come before it.
+            if (_tree.HasDirtyDescendant) _effects.Flush();
+        }
     }
 
     /// <summary>Resets a form once the state that its action set is on the page, because that can change the defaults.</summary>
@@ -126,14 +198,23 @@ public sealed class Root
 
     private void RenderAndCommit()
     {
+        _transition.Discard();
         var all = _renderAll;
         _renderAll = false;
         try
         {
-            if (_failure is null) _renderer.Render(_tree, all);
+            if (_failure is null)
+            {
+                _renderer.Start(all);
+                _renderer.Run();
+            }
         }
         catch (Exception error) { _failure = error; }
+        Commit();
+    }
 
+    private void Commit()
+    {
         var failure = _failure;
         if (failure is not null) Clear();
         if (Suspense.IsWaiting)
@@ -145,6 +226,8 @@ public sealed class Root
         }
 
         _committer.Commit(_tree);
+        // What a transition waited for may be gone now.
+        _transition.Retry();
         if (failure is not null) ReportUnhandled(failure);
         var callbacks = _afterCommit.ToArray();
         _afterCommit.Clear();
@@ -160,43 +243,13 @@ public sealed class Root
         _tree.IsDirty = _tree.HasDirtyDescendant = false;
     }
 
-    /// <summary>Handles an event on an element, then renders at most once.</summary>
-    internal void Dispatch(int node, string type, IJsObject native)
-    {
-        if (!_committer.Elements.TryGetValue(node, out var target)) return;
-        Batch(() =>
-        {
-            _events.Dispatch(target, type, native);
-            if (type == "submit") _forms.Submit(target, ButtonOf(native), native);
-        });
-        if (type != "change" || target.IsRemoved) return;
-        _committer.RestoreControls(target);
-        SendOperations();
-    }
-
-    private Fiber? ButtonOf(IJsObject submit) =>
-        submit.Get("submitter") is IJsObject button ? _committer.Elements.GetValueOrDefault(_host.GetId(button)) : null;
-
-    /// <param name="from">The element that the pointer left, or 0 when it came from outside.</param>
-    internal void DispatchEnterLeave(string kind, int from, int to, IJsObject native) => Batch(() => _events.DispatchEnterLeave(
-        kind, _committer.Elements.GetValueOrDefault(from), _committer.Elements.GetValueOrDefault(to), native));
-
-    private void Batch(Action action)
-    {
-        Culture.Apply();
-        var wasBatching = _isBatching;
-        _isBatching = true;
-        try { action(); }
-        finally { _isBatching = wasBatching; }
-        if (!_isBatching) Flush();
-    }
-
     /// <summary>
     /// Sends an exception to the nearest boundary. An error in a fallback goes on to the next one, but not an error from
     /// cleaning up the content that the fallback replaced.
     /// </summary>
     internal void CaptureError(Fiber fiber, Exception error)
     {
+        _transition.Discard();
         for (var parent = fiber.Parent; parent is not null; parent = parent.Parent)
         {
             if (parent is not { Kind: FiberKind.ErrorBoundary, IsRemoved: false, Boundary: { } state }) continue;
@@ -212,7 +265,7 @@ public sealed class Root
     }
 
     /// <summary>Calls the boundary's onError, once the commit is done.</summary>
-    internal void NotifyBoundary(Fiber boundary, Exception error) => _afterCommit.Add(() =>
+    internal void NotifyBoundary(Fiber boundary, Exception error) => (Journal.Current is null ? _afterCommit : _transition.AfterCommit).Add(() =>
     {
         if (((ErrorBoundary)boundary.Pending!).OnError is not { } onError)
         {

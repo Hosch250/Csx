@@ -7,6 +7,11 @@ import { listen } from "./events.js";
 const roots = [];
 let dotnetDom; // the [JSExport] methods of Csx.Dom
 
+// The browser handles input and paints between messages. Timers would do that too, but they wait for 4 ms each.
+const transitionChannel = new MessageChannel();
+const waitingTransitions = [];
+transitionChannel.port1.onmessage = () => dotnetDom.ContinueTransition(waitingTransitions.shift());
+
 /** Connects Csx.Dom to a created .NET runtime. Call it before runMain. */
 export async function connect(runtime) {
   runtime.setModuleImports("csx-browser", browserImports);
@@ -19,6 +24,10 @@ export async function connect(runtime) {
       const run = () => setTimeout(() => dotnetDom.Flush(root));
       if (document.hidden) run();
       else requestAnimationFrame(run);
+    },
+    scheduleTransition(root) {
+      waitingTransitions.push(root);
+      transitionChannel.port2.postMessage(null);
     },
     registerContainer: (root, id, element) => { roots[root].nodes.set(id, element); },
     getNode: (root, id) => roots[root].nodes.get(id),

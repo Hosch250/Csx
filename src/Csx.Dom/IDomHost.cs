@@ -14,6 +14,12 @@ internal interface IDomHost
     /// <summary>Calls <see cref="Root.Flush"/> after the browser has painted.</summary>
     void ScheduleEffects();
 
+    /// <summary>Calls <see cref="Root.ContinueTransition"/> soon, after the browser had time for events and for painting.</summary>
+    void ScheduleTransition();
+
+    /// <summary>The time since some fixed moment.</summary>
+    TimeSpan Now { get; }
+
     /// <summary>Gives an existing element an id, so that a portal can render into it.</summary>
     void RegisterContainer(int id, IJsObject element);
 

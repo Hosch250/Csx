@@ -52,6 +52,15 @@ public class QuickFixTests
     public Task An_effect_without_a_token() => ExpectInBody(
         "Use$$Effect(async () => { await Task.Delay(1); }, []);", "UseEffect(async cancel => { await Task.Delay(1); }, []);");
 
+    [Fact]
+    public Task A_transition_that_must_wait() => Expect(
+        "Node A() { var (p, start) = UseTransition(); return <button onClick={() => start(as$$ync () => await Task.Delay(1))}/>; }",
+        "Node A() { var (p, start) = UseTransition(); return <button onClick={() => start.Async(async () => await Task.Delay(1))}/>; }");
+
+    [Fact]
+    public async Task StartTransition_has_nothing_that_waits() => Assert.Empty(await (await TestWorkspace.CreateAsync(
+        "Node A() => <button onClick={() => StartTransition(as$$ync () => await Task.Delay(1))}/>;")).FixesAsync());
+
     [Theory]
     [InlineData("var (a, setA) = Use$$State<List<int>>([]);", "var (a, setA) = UseState<ImmutableList<int>>([]);")]
     [InlineData("var (a, setA) = Use$$State<int[]>([]);", "var (a, setA) = UseState<ImmutableArray<int>>([]);")]

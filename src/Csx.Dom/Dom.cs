@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
@@ -26,6 +27,8 @@ public static partial class Dom
         public void Commit(byte[] operations) => JsCommit(root, operations);
         public void ScheduleFlush() => JsScheduleFlush(root);
         public void ScheduleEffects() => JsScheduleEffects(root);
+        public void ScheduleTransition() => JsScheduleTransition(root);
+        public TimeSpan Now => Stopwatch.GetElapsedTime(0);
         public void RegisterContainer(int id, IJsObject element) => JsRegisterContainer(root, id, JsHandle.ToNative(element));
         public IJsObject GetNode(int id) => new JsHandle(() => JsGetNode(root, id));
         public int GetId(IJsObject element) => JsGetId(root, JsHandle.ToNative(element));
@@ -44,6 +47,9 @@ public static partial class Dom
 
     [JSImport("scheduleEffects", "csx-dom")]
     private static partial void JsScheduleEffects(int root);
+
+    [JSImport("scheduleTransition", "csx-dom")]
+    private static partial void JsScheduleTransition(int root);
 
     [JSImport("registerContainer", "csx-dom")]
     private static partial void JsRegisterContainer(int root, int id, JSObject element);
@@ -78,4 +84,7 @@ public static partial class Dom
 
     [JSExport]
     internal static void Flush(int root) => Roots[root].Flush();
+
+    [JSExport]
+    internal static void ContinueTransition(int root) => Roots[root].ContinueTransition();
 }
