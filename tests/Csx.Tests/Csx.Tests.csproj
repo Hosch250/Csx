@@ -17,8 +17,8 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <!-- Only so that it's built first, for LoggerTests. -->
-    <ProjectReference Include="../../src/Csx.Logger/Csx.Logger.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- Only so that it's built first, for LoggerTests. GlobalPropertiesToRemove is as in FromSource.targets. -->
+    <ProjectReference Include="../../src/Csx.Logger/Csx.Logger.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
   <Import Project="../../src/Csx.Sdk/FromSource.targets" />
 </Project>

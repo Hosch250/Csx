@@ -65,7 +65,7 @@ var screen = Render(<TodoApp title="Todos"/>);            // .csxm
 var screen = Render(TodoApp.Create(title: "Todos"));      // .cs
 ```
 
-`dotnet test` runs both kinds. Running a test in a `.csxm` file from VS Code's Test Explorer hasn't been tried.
+`dotnet test` runs both kinds. So does the Test Explorer of C# Dev Kit in VS Code, where clicking a test opens it in its `.csxm` file.
 
 There's no layout, and CSS files aren't loaded, so an element that only a class hides counts as visible. See [the tests of the Notes sample](samples/Notes/Tests/NotesAppTests.csxm) for more examples, and [the spec](SPEC.md#10-testing-csxtesting) for the details.
 

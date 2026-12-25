@@ -9,7 +9,7 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Dom/Csx.Dom.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Compiler/Csx.Compiler.csproj;$(MSBuildThisFileDirectory)../Csx.Generator/Csx.Generator.csproj;$(MSBuildThisFileDirectory)../Csx.Analyzers/Csx.Analyzers.csproj;$(MSBuildThisFileDirectory)../Csx.CodeFixes/Csx.CodeFixes.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <!-- Only so that it's built first. -->
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Build/Csx.Build.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- Only so that it's built first. Test Explorer builds with TargetFramework=net11.0, which this project must not get. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Csx.Build/Csx.Build.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
 </Project>
