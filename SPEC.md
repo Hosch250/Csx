@@ -558,6 +558,15 @@ Code splitting matters even more on Dom than in React: a .NET WebAssembly app do
 - The .NET SDK does the bundling, with what it has for Blazor's CSS isolation. `Csx.Sdk` adds that to libraries, and a task in `Csx.Build` writes the renamed files in place of Blazor's scoped ones. This relies on targets inside the SDK that aren't documented (`Csx.Css.targets`).
 - The CSS of a library with `[Lazy]` components loads at startup, with the rest.
 
+### 5.13 Routing: `Csx.Router` (later, not built)
+
+An optional package, released with the other CSX packages at the same version. The app template includes it, so most apps get it without looking for it.
+
+- **Why a package:** `Csx.Core` doesn't know the browser, and `Csx.Dom` has no reason to care about addresses. Widgets, single-screen tools and server-rendered sites don't need a router. A package can also change its API, or be replaced, without touching the renderer. Download size isn't the reason: trimming should remove a router that nothing uses.
+- **First version:** a `Link` component, the current address, navigation, query strings, and scroll handling. Matching a route stays a C# `switch`. There is no route table unless apps turn out to need one.
+- **State:** the current address lives in a context, not in static fields. Then a test can start at any address, and two apps on one page don't interfere.
+- **Needed first:** `pushState`, `replaceState` and `state` on `History` in `Csx.Browser`.
+
 ## 6. Compilation
 
 ### 6.1 Pipeline
@@ -1084,7 +1093,7 @@ samples/  tests/  docs/
 | Testing (built for Dom) | `Csx.Testing`: rendering in memory, queries, user actions (10). Its Node run comes with React (JS) | the example in section 10 passes; the Todo sample has tests |
 | 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
 | Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |
-| 6. Later | the optional React (WASM) target (benchmark both designs in 7.2 first), Suspense for data (5.9), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, Dom DevTools, more of the BCL for React (JS), translating decompiled packages | |
+| 6. Later | the optional React (WASM) target (benchmark both designs in 7.2 first), Suspense for data (5.9), `Csx.Router` (5.13), Visual Studio client, hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), concurrent rendering, server-side rendering, Dom DevTools, more of the BCL for React (JS), translating decompiled packages | |
 
 ## 13. Decisions
 
@@ -1107,6 +1116,7 @@ samples/  tests/  docs/
 | Portals | built-in `<Portal target={…}>`, like React's `createPortal` | 5.10 |
 | `[Lazy]` and `<Suspense>` for code | built for Dom; React (JS) comes with its phase | 5.11 |
 | Styles | CSS Modules: `X.module.css` becomes the class `XStyles` with constants; not Blazor's scope attributes, which can't be passed to a child component | 5.12 |
+| Routing | later; an optional package, `Csx.Router`, that the app template includes; not part of Core or Dom | 5.13 |
 | Tests under Node (React (JS)) | ordinary xUnit; `Csx.Testing` supplies JavaScript versions of the xUnit subset tests use | 10 |
 | A lambda as children | allowed when the `children` parameter is a delegate type; lowers to the `children:` argument | 2.3 |
 | How tags lower | a generated static `Create` method per component, so generic type arguments are inferred | 6.3 |

@@ -153,6 +153,7 @@ Without the templates:
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).
 - **Testing:** a template for a test project, elements inside `dangerouslySetInnerHTML`, and dragging. Running the tests under Node comes with the React targets.
+- **Routing:** a router package, and `pushState`, `replaceState` and `state` on `History`, which it needs.
 - **Editors:** `lorem` and shorthands such as `input:email` in Emmet abbreviations, renaming a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem
