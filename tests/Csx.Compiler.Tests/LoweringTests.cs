@@ -32,6 +32,36 @@ public class LoweringTests
         Assert.Equal(Accessibility.Public, result.Compilation.GetTypeByMetadataName("Other.Two")!.DeclaredAccessibility);
     }
 
+    [Theory]
+    [InlineData("public static class Item { public static int X() => 1; }")]
+    [InlineData("public record Item { public int X { get; init; } }")]
+    [InlineData("public struct Item { public int X; }")]
+    [InlineData("public interface Item { int X { get; } }")]
+    [InlineData("public partial class Item : Context<string> { public static string Default => \"\"; }")]
+    [InlineData("public record Item(int X);")]
+    [InlineData("public enum Item { X }")]
+    public async Task Types_can_come_before_components_in_a_declared_namespace(string type)
+    {
+        var result = await Harness.Compile(new() { ["A.csxm"] = $"namespace Other;\n\n{type}\n\npublic Node One() => <p/>;\n{type.Replace("Item", "Item2")}\n[Memo] Node Two() {{ return <One/>; }}" });
+        Assert.Empty(result.Diagnostics);
+        Assert.All(["One", "Two", "Item", "Item2"], name => Assert.NotNull(result.Compilation.GetTypeByMetadataName($"Other.{name}")));
+    }
+
+    [Fact]
+    public Task Errors_below_a_declared_namespace_are_where_they_belong() => Harness.Expect("""
+        namespace Other;
+        using System.Text;
+        static class Item { public static int X() => [|missing|]; }
+        Node A() => <p>{[|unknown|]}</p>;
+        """, "CS0103", "CS0103");
+
+    [Theory]
+    [InlineData("namespace Other\nNode A() => <p/>;")]
+    [InlineData("namespace ;\nNode A() => <p/>;")]
+    [InlineData("namespace One;\nnamespace Two;\nNode A() => <p/>;")]
+    public async Task Wrong_namespace_lines_are_errors(string source) =>
+        Assert.NotEmpty((await Harness.Compile(new() { ["A.csxm"] = source })).Diagnostics);
+
     [Fact]
     public async Task Design_time_builds_get_signatures_only()
     {

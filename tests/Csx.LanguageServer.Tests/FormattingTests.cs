@@ -86,6 +86,11 @@ public class FormattingTests
         "using System;\nnamespace My.App;\n\npublic record Item(int Id);\n\npublic Node Table<T>(T item) =>\n  <p/>;\n\nNode A() => (\n  <>\n    <Table<int> item={1}/>\n  </>\n);");
 
     [Fact]
+    public Task Formats_components_after_a_class_in_a_declared_namespace() => Expect(
+        "// a\nusing System ;\n\nnamespace  My.App ; // b\nusing System.Text ;\n\nstatic class Item {\npublic static int X( ) => 1;\n}\n\nNode A(int n)  {\nreturn <p/>;\n}",
+        "// a\nusing System;\n\nnamespace My.App; // b\nusing System.Text;\n\nstatic class Item {\n  public static int X() => 1;\n}\n\nNode A(int n) {\n  return <p/>;\n}");
+
+    [Fact]
     public async Task Uses_the_line_breaks_and_tabs_of_the_file() => Assert.Equal(
         "Node A() {\r\n\treturn (\r\n\t\t<p>\r\n\t\t\tx\r\n\t\t</p>\r\n\t);\r\n}\r\n",
         await Format("Node A() {\r\nreturn (\r\n<p>\r\nx   \r\n</p>\r\n);\r\n}\r\n", 4, insertSpaces: false));

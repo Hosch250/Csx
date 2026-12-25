@@ -34,7 +34,7 @@ Files use **`.csxm`**. Plain `.csx` is already taken: it is the C# script format
 - `using` directives, including `using static` and `global using`.
 - An optional file-scoped namespace. Without one, the namespace is `RootNamespace` plus the folder path, as Razor does it.
 - Any number of **component declarations** (2.3).
-- Ordinary C# type declarations: records for state, enums, static helper classes, and classes of custom hooks (4.4).
+- Ordinary C# type declarations: records for state, enums, static helper classes, and classes of custom hooks (4.4). Types and components can come in any order.
 
 A component declaration is a top-level function that returns `Node`. Top-level functions aren't allowed in C# outside the entry file, so the lowering moves each one into a generated type (6.3). No new keyword is needed.
 

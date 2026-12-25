@@ -49,7 +49,17 @@ internal sealed class CSharpFormatter
 
     public static string Placeholder(int index) => $"__csx{index}__";
 
-    public string FormatFile(string source, CodeSyntax code) => Format(WithPlaceholders(source, code)).ToFullString();
+    public string FormatFile(string source, CodeSyntax code)
+    {
+        var (root, declared) = TopLevelCode.Parse(WithPlaceholders(source, code), _parseOptions, _cancel);
+        var text = Format(root).ToFullString();
+        if (declared is null) return text;
+
+        var standIn = TopLevelCode.StandInFor(declared);
+        var line = Format(declared.WithMembers(default).WithUsings(default).WithExterns(default).WithoutTrivia()).ToFullString();
+        var start = text.IndexOf(standIn, StringComparison.Ordinal);
+        return text.Remove(start, standIn.Length).Insert(start, line.Trim());
+    }
 
     /// <summary>Formats an expression.</summary>
     /// <param name="sourceIndent">Of the line that the hole starts on.</param>
@@ -85,7 +95,8 @@ internal sealed class CSharpFormatter
     }
 
     private SyntaxNode Parse(string code) => CSharpSyntaxTree.ParseText(code, _parseOptions, cancellationToken: _cancel).GetRoot(_cancel);
-    private SyntaxNode Format(string code) => Formatter.Format(Parse(code), _workspace, _options, _cancel);
+    private SyntaxNode Format(string code) => Format(Parse(code));
+    private SyntaxNode Format(SyntaxNode root) => Formatter.Format(root, _workspace, _options, _cancel);
 
     /// <summary>Changes every line but the first, except for those that start inside a string, whose spaces matter.</summary>
     private static string MapIndents(SyntaxNode root, Func<string, string> map)
