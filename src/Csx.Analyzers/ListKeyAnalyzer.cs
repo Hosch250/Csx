@@ -124,7 +124,7 @@ public sealed class ListKeyAnalyzer : DiagnosticAnalyzer
             if (element.Expression is not MemberAccessExpressionSyntax tag) continue;
             if (context.SemanticModel.GetSymbolInfo(element, context.CancellationToken).Symbol is not IMethodSymbol method || !HookCall.IsInCsx(method.ReturnType, "Element")) continue;
             var isHtml = HookCall.IsInCsx(method.ContainingType, "Html");
-            if (isHtml ? !LacksKey(element) : !method.Parameters.Any(p => p.Name == "key") || HasArgument(element, method, "key")) continue;
+            if (isHtml ? !LacksKey(element) : !method.Parameters.Any(p => p.Name == "key") || HookCall.ArgumentFor(element, method, "key") is not null) continue;
             // In "Card.Create(…)", "Card" is the tag's name. A fragment has none, and "Create" stands for its "<".
             var isNamed = !isHtml && !HookCall.IsInCsx(method.ContainingType, "Fragment");
             context.ReportDiagnostic(Diagnostic.Create(NoKey, isNamed ? tag.Expression.GetLocation() : tag.Name.GetLocation()));
@@ -140,10 +140,4 @@ public sealed class ListKeyAnalyzer : DiagnosticAnalyzer
             || a.Left is ImplicitElementAccessSyntax { ArgumentList.Arguments: [{ Expression: LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NumericLiteralExpression } }] }),
         _ => false,
     };
-
-    private static bool HasArgument(InvocationExpressionSyntax call, IMethodSymbol method, string name)
-    {
-        var position = method.Parameters.Select(p => p.Name).ToList().IndexOf(name);
-        return call.ArgumentList.Arguments.Select((a, i) => a.NameColon is { } named ? named.Name.Identifier.ValueText == name : i == position).Any(isIt => isIt);
-    }
 }

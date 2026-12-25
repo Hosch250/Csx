@@ -220,8 +220,8 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 
 | Hook | Signature, roughly | Notes |
 |---|---|---|
-| `UseState` | `(T value, Setter<T> set) UseState<T>(T initial)`, also takes `Func<T>` | the setter takes a value or an updater (below): `set(5)` or `set(prev => prev + 1)` |
-| `UseReducer` | `(TState, Action<TAction>) UseReducer(Func<TState,TAction,TState>, TState)` | |
+| `UseState` | `(T value, Setter<T> set) UseState<T>(T initial)`, also takes `Func<T>`, and a comparer (4.2) | the setter takes a value or an updater (below): `set(5)` or `set(prev => prev + 1)` |
+| `UseReducer` | `(TState, Action<TAction>) UseReducer(Func<TState,TAction,TState>, TState)` | also takes a comparer (4.2) |
 | `UseEffect` | `UseEffect(Func<Action?> effect, Deps deps)` | returns a cleanup, or `null` for none. Deps are a collection expression: `[id, filter]` |
 | `UseEffect` (no cleanup) | `UseEffect(Action effect, Deps deps)` | for effects with nothing to clean up. A lambda that returns an `Action` still binds to the cleanup overload, because C# prefers a delegate with a matching return type over a `void` one |
 | `UseEffect` (async) | `UseEffect(Func<CancellationToken, Task> effect, Deps deps)` | the token is cancelled on cleanup. This is better than React, where you track stale responses by hand |
@@ -274,6 +274,21 @@ Each warning has a fix that rewrites the call to the updater form (`setCount(c =
 React uses `Object.is`. CSX uses `EqualityComparer<T>.Default`: value equality for records and value types, reference equality for other classes. This applies both to skipping a state update and to comparing deps.
 
 Analyzer **CSX1301** (warning) reports state of a mutable collection type (`List<T>`, `Dictionary<,>`, arrays) and suggests `ImmutableArray<T>`, `ImmutableList<T>` or records.
+
+**A comparer for state.** `UseState` and `UseReducer` take an optional `IEqualityComparer<T>`, which decides whether a new value is a change. The one from the latest render is used.
+
+```csharp
+// Renders only when the content differs. ImmutableArray and ImmutableList compare by reference otherwise.
+var sameContent = EqualityComparer<ImmutableArray<int>>.Create((a, b) => a.SequenceEqual(b));
+var (ids, setIds) = UseState([], sameContent);
+
+// Renders after every set, also when it's the same list with a change in it.
+var (list, setList) = UseState([], StateComparer.AlwaysChanged<List<int>>());
+setList(l => { l.Add(1); return l; });
+```
+
+- **A comparer of the content doesn't help with changes in place.** The old and the new value are then the same object, so they're always equal, and nothing renders. That's why CSX1301 still reports a mutable collection with a comparer, unless it's `StateComparer.AlwaysChanged`.
+- **It only applies to setting that state.** Deps, `[Memo]` and contexts still use C# equality, so with a list that is changed in place, an effect with `[list]` doesn't run again, and a `[Memo]` component that gets the list doesn't render. Immutable collections have neither problem.
 
 ### 4.3 Rules of hooks, checked at compile time
 

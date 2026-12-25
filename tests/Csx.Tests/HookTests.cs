@@ -143,4 +143,54 @@ public class HookTests
         Assert.Equal("<div>default,a,b,a</div>", _host.Render(Html.div(null,
             Reader(), ",", ThemeContext.Create("a", Reader(), ",", ThemeContext.Create("b", Reader()), ",", Reader()))));
     }
+
+    [Fact]
+    public void A_comparer_decides_what_a_change_is()
+    {
+        var renders = 0;
+        Setter<int[]> set = null!;
+        var sameContent = EqualityComparer<int[]>.Create((a, b) => a!.SequenceEqual(b!));
+        _host.Render(Probe.Create(() => { renders++; (var list, set) = UseState([1, 2], sameContent); return list.Length; }));
+        set([1, 2]);
+        _host.Settle();
+        Assert.Equal(1, renders);
+        set([1, 2, 3]);
+        _host.Settle();
+        Assert.Equal(("3", 2), (_host.Html, renders));
+    }
+
+    [Fact]
+    public void AlwaysChanged_renders_changes_in_place()
+    {
+        Setter<List<int>> set = null!;
+        Action<int> add = null!;
+        var always = StateComparer.AlwaysChanged<List<int>>();
+        _host.Render(Probe.Create(() =>
+        {
+            (var list, set) = UseState([], always);
+            (var added, add) = UseReducer((List<int> all, int n) => { all.Add(n); return all; }, [], always);
+            return $"{list.Count} {added.Count}";
+        }));
+        set.Update(list => { list.Add(1); return list; });
+        Assert.Equal("1 0", _host.Settle());
+        add(5);
+        Assert.Equal("1 1", _host.Settle());
+    }
+
+    [Fact]
+    public void The_comparer_of_the_latest_render_is_used()
+    {
+        Setter<int> set = null!;
+        Node Tree(int step) => Probe.Create(() =>
+        {
+            (var n, set) = UseState(0, EqualityComparer<int>.Create((a, b) => Math.Abs(a - b) < step));
+            return n;
+        });
+        _host.Render(Tree(10));
+        set(5);
+        Assert.Equal("0", _host.Settle());
+        _host.Render(Tree(2));
+        set(5);
+        Assert.Equal("5", _host.Settle());
+    }
 }

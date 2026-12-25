@@ -61,12 +61,22 @@ public class StateTests
     [InlineData("var (list, _) = State.[|UseState|](new[] { 1 });")]
     [InlineData("var (list, _) = [|UseState<ISet<int>?>|](null);")]
     [InlineData("var (list, _) = [|UseReducer|]((List<int> l, int i) => l, new List<int>());")]
+    [InlineData("var (list, _) = [|UseState<List<int>>|]([], null);")]
+    [InlineData("var (list, _) = [|UseState<List<int>>|]([], EqualityComparer<List<int>>.Create((a, b) => a!.SequenceEqual(b!)));")]
+    [InlineData("var never = EqualityComparer<List<int>>.Create((a, b) => false); var (list, _) = [|UseState|]([], never);")]
+    [InlineData("var (list, _) = [|UseReducer|]((List<int> l, int i) => l, new List<int>(), EqualityComparer<List<int>>.Create((a, b) => false));")]
     public Task Reports_mutable_collections(string body) => Expect(body, "CSX1301");
 
     [Theory]
     [InlineData("var (list, _) = UseState<System.Collections.Immutable.ImmutableList<int>>([]);")]
     [InlineData("var (list, _) = UseState<IReadOnlyList<int>>([]);")]
     [InlineData("var list = UseRef(new List<int>());")]
+    [InlineData("var (list, _) = UseState<List<int>>([], StateComparer.AlwaysChanged<List<int>>());")]
+    [InlineData("var always = StateComparer.AlwaysChanged<List<int>>(); var (list, setList) = UseState([], always); Action a = () => setList(l => { l.Add(1); return l; });")]
+    [InlineData("var (list, _) = UseState(comparer: StateComparer.AlwaysChanged<int[]>(), initial: () => new[] { 1 });")]
+    [InlineData("var (list, _) = UseState<int[]?>(null, StateComparer.AlwaysChanged<int[]?>());")]
+    [InlineData("var (list, _) = UseReducer((List<int> l, int i) => l, new List<int>(), StateComparer.AlwaysChanged<List<int>>());")]
+    [InlineData("var same = EqualityComparer<System.Collections.Immutable.ImmutableArray<int>>.Create((a, b) => a.SequenceEqual(b)); var (ids, setIds) = UseState([], same);")]
     public Task Accepts_other_collections(string body) => Expect(body);
 
     [Theory]

@@ -68,6 +68,7 @@ Attributes have React's names (`className`, `htmlFor`, `onClick`), and wrong one
 ## State
 
 - **Never change state in place.** Equality is C# equality, so use records and `ImmutableList<T>` or `ImmutableArray<T>`, not `List<T>` or arrays (CSX1301).
+- `UseState` and `UseReducer` take an optional `IEqualityComparer<T>` as the last argument, for example to skip renders when a new list has the same content. It doesn't make `List<T>` safe: a comparer of the content never sees a change in place. If state must be changed in place, pass `StateComparer.AlwaysChanged<List<int>>()`, which also turns off CSX1301. Deps and `[Memo]` still don't see such a change.
 - **The updater form** `setCount(c => c + 1)` works only on a name from `var (count, setCount) = UseState(…)` in a `.csxm` file. Everywhere else (`.cs` files, a setter that came in as a prop) write `setCount.Update(c => c + 1)`.
 - Use the updater after an `await`, in timers, and when setting twice in a row (CSX1303). It can't be `async`.
 - Give the type when the first value doesn't: `UseState<string?>(null)`, `UseState<ImmutableList<Order>>([])`.

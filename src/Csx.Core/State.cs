@@ -12,10 +12,12 @@ public sealed class StateCell<T>(T initial, IComponentInstance component)
 
     public T Value { get; private set; } = initial;
     public Setter<T> Setter => _setter ??= Set;
+    /// <summary>The one from the latest render. Null for C# equality.</summary>
+    internal IEqualityComparer<T>? Comparer { get; set; }
 
     public void Set(T value)
     {
-        if (EqualityComparer<T>.Default.Equals(Value, value)) return;
+        if ((Comparer ?? EqualityComparer<T>.Default).Equals(Value, value)) return;
         Value = value;
         component.RequestUpdate();
     }
@@ -33,6 +35,7 @@ internal sealed class ReducerCell<TState, TAction>
     }
 
     public TState State => _state.Value;
+    public IEqualityComparer<TState>? Comparer { set => _state.Comparer = value; }
     /// <summary>The one from the latest render.</summary>
     public Func<TState, TAction, TState> Reducer { get; set; } = (state, _) => state;
     public Action<TAction> Dispatch { get; }
@@ -48,24 +51,29 @@ public sealed class NullLiteral
 /// <summary>The hooks (spec 4.1).</summary>
 public static partial class State
 {
-    public static (T value, Setter<T> set) UseState<T>(T initial) => UseState(() => initial);
+    /// <param name="comparer">Decides whether a new value is a change, which renders the component. Without one, C# equality does.</param>
+    public static (T value, Setter<T> set) UseState<T>(T initial, IEqualityComparer<T>? comparer = null) => UseState(() => initial, comparer);
 
     /// <summary>State whose first value is only computed on the first render.</summary>
-    public static (T value, Setter<T> set) UseState<T>(Func<T> initial)
+    /// <param name="comparer">Decides whether a new value is a change, which renders the component. Without one, C# equality does.</param>
+    public static (T value, Setter<T> set) UseState<T>(Func<T> initial, IEqualityComparer<T>? comparer = null)
     {
         var cell = Dispatcher.Required.UseCell(component => new StateCell<T>(initial(), component));
+        cell.Comparer = comparer;
         return (cell.Value, cell.Setter);
     }
 
     /// <summary>For UseState&lt;string?&gt;(null), which would be ambiguous between the other two.</summary>
     [EditorBrowsable(EditorBrowsableState.Never), OverloadResolutionPriority(1)]
-    public static (T value, Setter<T> set) UseState<T>(NullLiteral? initial) => UseState<T>(() => default!);
+    public static (T value, Setter<T> set) UseState<T>(NullLiteral? initial, IEqualityComparer<T>? comparer = null) => UseState<T>(() => default!, comparer);
 
+    /// <param name="comparer">Decides whether a new state is a change, which renders the component. Without one, C# equality does.</param>
     public static (TState state, Action<TAction> dispatch) UseReducer<TState, TAction>(
-        Func<TState, TAction, TState> reducer, TState initial)
+        Func<TState, TAction, TState> reducer, TState initial, IEqualityComparer<TState>? comparer = null)
     {
         var cell = Dispatcher.Required.UseCell(component => new ReducerCell<TState, TAction>(initial, component));
         cell.Reducer = reducer;
+        cell.Comparer = comparer;
         return (cell.State, cell.Dispatch);
     }
 }

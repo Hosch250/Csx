@@ -36,8 +36,11 @@ public sealed class MutableStateAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCall(SyntaxNodeAnalysisContext context)
     {
         var call = (InvocationExpressionSyntax)context.Node;
-        if (HookCall.Find(call, context.SemanticModel, context.CancellationToken, "UseState", "UseReducer") is not { TypeArguments: [var state, ..] }) return;
+        if (HookCall.Find(call, context.SemanticModel, context.CancellationToken, "UseState", "UseReducer") is not { TypeArguments: [var state, ..] } hook) return;
         if (ImmutableNameFor(state) is not { } better) return;
+        // Any other comparer may find a list equal to itself after a change in it.
+        if (HookCall.ArgumentFor(call, hook, "comparer") is { } comparer
+            && HookCall.IsInCsx(context.SemanticModel.GetTypeInfo(comparer, context.CancellationToken).Type, "AlwaysChangedComparer")) return;
         context.ReportDiagnostic(Diagnostic.Create(Mutable, HookCall.NameOf(call.Expression)!.GetLocation(),
             state.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), better));
     }

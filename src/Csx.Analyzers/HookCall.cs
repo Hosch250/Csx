@@ -21,6 +21,13 @@ internal static class HookCall
         NameOf(call.Expression) is { } name && hooks.Contains(name.Identifier.ValueText)
         && model.GetSymbolInfo(call, cancel).Symbol is IMethodSymbol { ContainingType: { Name: "State", ContainingNamespace.Name: "Csx" } } method ? method : null;
 
+    /// <summary>What a call passes for a parameter, by name or by position. Null when it passes nothing.</summary>
+    public static ExpressionSyntax? ArgumentFor(InvocationExpressionSyntax call, IMethodSymbol method, string parameter)
+    {
+        var position = method.Parameters.Select(p => p.Name).ToList().IndexOf(parameter);
+        return call.ArgumentList.Arguments.Where((a, i) => a.NameColon is { } named ? named.Name.Identifier.ValueText == parameter : i == position).FirstOrDefault()?.Expression;
+    }
+
     /// <summary>The hook that takes the function together with deps, such as UseEffect. Null when there's none.</summary>
     public static (string Hook, ExpressionSyntax Deps)? WithDepsOf(AnonymousFunctionExpressionSyntax function, SemanticModel model, CancellationToken cancel)
     {

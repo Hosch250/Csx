@@ -3,6 +3,7 @@ using System.Composition;
 using Csx.Analyzers;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -18,6 +19,9 @@ public sealed class ImmutableStateFix : TextFixProvider
     {
         if (node.FirstAncestorOrSelf<GenericNameSyntax>(n => n.Span == diagnostic.Location.SourceSpan) is not { TypeArgumentList.Arguments: [var type, ..] }) return null;
         if (model.GetTypeInfo(type, cancel).Type is not { } state || MutableStateAnalyzer.ImmutableNameFor(state) is not { } better) return null;
+        // A comparer for the old type wouldn't fit the new one.
+        if (node.FirstAncestorOrSelf<InvocationExpressionSyntax>() is { } call && model.GetSymbolInfo(call, cancel).Symbol is IMethodSymbol hook
+            && HookCall.ArgumentFor(call, hook, "comparer") is { } comparer && !comparer.IsKind(SyntaxKind.NullLiteralExpression)) return null;
         if (type is NullableTypeSyntax nullable) type = nullable.ElementType;
         var change = type switch
         {

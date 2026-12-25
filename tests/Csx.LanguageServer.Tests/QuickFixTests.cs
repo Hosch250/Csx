@@ -60,6 +60,15 @@ public class QuickFixTests
         $"Node A() {{\n  {before}\n  return <p/>;\n}}", $"using System.Collections.Immutable;\n\nNode A() {{\n  {after}\n  return <p/>;\n}}");
 
     [Fact]
+    public async Task No_other_type_for_state_with_a_comparer()
+    {
+        var workspace = await TestWorkspace.CreateAsync(
+            "Node A() { var (a, _) = Use$$State<List<int>>([], EqualityComparer<List<int>>.Default); return <p/>; }");
+        Assert.StartsWith("CSX1301", Assert.Single(await workspace.DiagnosticsAsync()));
+        Assert.Empty(await workspace.FixesAsync());
+    }
+
+    [Fact]
     public Task An_import_goes_among_the_others() => Expect(
         "using System.Text;\r\n\r\nNode A() { var (a, _) = Use$$State<List<int>>([]); return <p/>; }",
         "using System.Collections.Immutable;\r\nusing System.Text;\r\n\r\nNode A() { var (a, _) = UseState<ImmutableList<int>>([]); return <p/>; }");
