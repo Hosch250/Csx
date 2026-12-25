@@ -34,7 +34,8 @@ internal sealed record ComponentDeclaration(
         {
             var rest = Props.FirstOrDefault(p => p.IsRest);
             var kind = rest is null ? RestKind.None : rest.IsIntrinsicProps ? RestKind.Intrinsic : RestKind.Component;
-            return new(Name, Props.Where(p => p != rest).Select(p => p.PlainName).ToList(), rest?.Name ?? "", kind, rest?.TypeName ?? "", IsLazy);
+            return new(Name, Props.Where(p => p != rest).Select(p => p.PlainName).ToList(), rest?.Name ?? "", kind, rest?.TypeName ?? "", IsLazy,
+                Props.FirstOrDefault(p => p.PlainName == "children" && p.IsFunction)?.Type.ToString().TrimEnd('?'));
         }
     }
 
@@ -54,6 +55,9 @@ internal sealed record Prop(ParameterSyntax Parameter)
 
     /// <summary>[Rest] for an HTML element's props, such as "Html.ButtonProps?", and not for a component's "Card.Props".</summary>
     public bool IsIntrinsicProps => TypeName is not "Props" && TypeName.EndsWith("Props", StringComparison.Ordinal);
+
+    /// <summary>Only for .NET's own delegates: whether another type is one isn't known before C# binds names.</summary>
+    public bool IsFunction => TypeName is "Func" or "Action";
 
     /// <summary>The type's last name, without "?".</summary>
     public string TypeName

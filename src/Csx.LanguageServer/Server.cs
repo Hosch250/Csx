@@ -42,6 +42,7 @@ internal sealed class Server
         documentHighlightProvider = true,
         renameProvider = new { prepareProvider = true },
         linkedEditingRangeProvider = true,
+        codeActionProvider = new { codeActionKinds = new[] { QuickFixes.Kind } },
         documentFormattingProvider = true,
         documentRangeFormattingProvider = true,
         semanticTokensProvider = new { legend = new { tokenTypes = Coloring.TokenTypes, tokenModifiers = Array.Empty<string>() }, full = true },
@@ -169,6 +170,14 @@ internal sealed class Server
     [JsonRpcMethod("textDocument/linkedEditingRange", UseSingleObjectParameterDeserialization = true)]
     public Task<LinkedEditingRanges?> LinkedEditing(PositionParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument,
         (_, file) => Task.FromResult(TagEditing.LinkedNames(file, file.Text.ToOffset(parameters.Position))), cancel);
+
+    [JsonRpcMethod("textDocument/codeAction", UseSingleObjectParameterDeserialization = true)]
+    public Task<List<CodeAction>?> CodeActions(CodeActionParams parameters, CancellationToken cancel) => OnFile<List<CodeAction>>(parameters.TextDocument, async (snapshot, file) =>
+    {
+        // The editor asks at every move of the caret.
+        if (parameters.Context is not { Diagnostics.Length: > 0, Only: var only } || only?.Contains(QuickFixes.Kind) == false) return [];
+        return await QuickFixes.GetAsync(snapshot, file, file.Text.ToSpan(parameters.Range), cancel);
+    }, cancel);
 
     [JsonRpcMethod("textDocument/formatting", UseSingleObjectParameterDeserialization = true)]
     public Task<List<TextEdit>?> Format(FormattingParams parameters, CancellationToken cancel) => OnFile<List<TextEdit>>(parameters.TextDocument, async (snapshot, file) =>

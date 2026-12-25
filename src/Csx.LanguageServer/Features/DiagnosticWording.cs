@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Csx.CodeFixes;
 using Csx.Compiler;
 using Microsoft.CodeAnalysis;
 
@@ -7,7 +8,8 @@ namespace Csx.LanguageServer;
 /// <summary>Says the most common C# errors about tags in terms of the markup (spec 9.4). The code stays Roslyn's.</summary>
 internal static partial class DiagnosticWording
 {
-    public static string For(Diagnostic diagnostic, CsxFile file)
+    /// <param name="model">Of the document that the diagnostic is in.</param>
+    public static string For(Diagnostic diagnostic, CsxFile file, SemanticModel model, CancellationToken cancel)
     {
         var message = diagnostic.GetMessage();
         var span = file.Code.ToSource(diagnostic.Location.SourceSpan);
@@ -25,9 +27,10 @@ internal static partial class DiagnosticWording
             return diagnostic.Id switch
             {
                 "CS1739" => $"<{owner.Name}> has no prop '{attribute.Name}'.",
-                "CS0117" => $"<{owner.Name}> has no attribute '{attribute.Name}'.",
                 _ => message,
             };
+        if (diagnostic.Id == "CS1660" && CallUpdateFix.SetterCalledWith(model.SyntaxTree.GetRoot(cancel).FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true), model, cancel) is { } setter)
+            return $"A setter takes the new value. To pass an updater, use '{setter}.Update(…)'.";
         return message;
     }
 

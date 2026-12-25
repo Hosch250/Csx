@@ -8,13 +8,17 @@ public class DiagnosticsTests
     [InlineData("Node A() => <Card/>;", "CS7036 'Card' <Card> is missing the required prop 'title'.")]
     [InlineData("Node A() => <Card title=\"x\" size={3}/>;", "CS1739 'size' <Card> has no prop 'size'.")]
     [InlineData("Node A() => <dvi/>;", "CS0117 'dvi' HTML has no element '<dvi>'. The name of a component starts with an uppercase letter.")]
-    [InlineData("Node A() => <p clas=\"x\"/>;", "CS0117 'clas' <p> has no attribute 'clas'.")]
+    [InlineData("Node A() => <p clas=\"x\"/>;", "CSX0201 'clas' <p> has no attribute 'clas'. Did you mean 'className'?")]
     [InlineData("Node A() => <Crad/>;", "CS0103 'Crad' There's no component 'Crad' here. Check the name, or add a using directive for its namespace.")]
     [InlineData("Node A() => <Card title={5}/>;", "CS1503 '5' ")]
     [InlineData("Node A() => <p>{nope}</p>;", "CS0103 'nope' The name 'nope' does not exist in the current context")]
     [InlineData("Node A() => <p>x;", "CSX0001 '<p' The element '<p>' is never closed.")]
     [InlineData("Node A() { if (true) UseState(0); return <p/>; }", "CSX1001 ")]
     [InlineData("Node a() => <p/>;", "CSX0301 'a' ")]
+    [InlineData("Node A(Setter<int> setN) { setN(n => n + 1); return <p/>; }", "CS1660 '=>' A setter takes the new value. To pass an updater, use 'setN.Update(…)'.")]
+    [InlineData("Node A(int[] all) => <ul>{all.Select(i => <li/>)}</ul>;", "CSX1201 'li' ")]
+    [InlineData("Node A() { UseEffect(async () => { await Task.Yield(); }, []); return <p/>; }", "CSX1004 'UseEffect' ")]
+    [InlineData("Node List(Func<int, Node> children) => children(1);\nNode A() => <List>x</List>;", "CSX0311 'x' ")]
     public async Task One_error(string source, string expected)
     {
         var found = await (await TestWorkspace.CreateAsync(Card + source)).DiagnosticsAsync();
@@ -30,6 +34,18 @@ public class DiagnosticsTests
     {
         var found = await (await TestWorkspace.CreateAsync("Node A() { return <p>{nope}</p> }\nNode B() => <p>{nada}</p>;")).DiagnosticsAsync();
         Assert.Collection(found, e => Assert.StartsWith("CS1002", e), e => Assert.StartsWith("CS0103 'nada'", e));
+    }
+
+    [Fact]
+    public async Task A_name_clash_causes_no_other_errors()
+    {
+        var workspace = await TestWorkspace.CreateAsync(
+            ("Test.csxm", "Node Order() => <p/>;\nNode A() => <p/>;$$"), ("Order.cs", "namespace App; public record Order(int Id);"), ("Box.csxm", "Node Box() => <p/>;"));
+        Assert.StartsWith("CSX0304 'Order' The component 'Order' has the same name as the record 'Order' in Order.cs.", Assert.Single(await workspace.DiagnosticsAsync()));
+        await workspace.ChangeAsync("Test.csxm", "Node Box() => <p/>;$$");
+        Assert.StartsWith("CSX0304 'Box' The component 'Box' has the same name as the component 'Box' in Box.csxm.", Assert.Single(await workspace.DiagnosticsAsync()));
+        await workspace.ChangeAsync("Box.csxm", "Node Box() => <p/>;$$");
+        Assert.StartsWith("CSX0304 'Box'", Assert.Single(await workspace.DiagnosticsAsync()));
     }
 
     [Fact]

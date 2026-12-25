@@ -19,7 +19,13 @@ public enum Bodies
 /// <param name="DefaultNamespace">Used when the file doesn't declare a namespace. May be empty.</param>
 public sealed record LoweringOptions(
     string Path, string DefaultNamespace, ComponentIndex Components, Bodies Bodies = Bodies.Valid,
-    CSharpParseOptions? ParseOptions = null);
+    CSharpParseOptions? ParseOptions = null)
+{
+    public NameClashes Clashes { get; init; } = NameClashes.None;
+}
+
+/// <summary>What a file declares that matters for the other files of its project.</summary>
+public sealed record FileDeclarations(IReadOnlyList<ComponentSignature> Components, IReadOnlyList<DeclaredType> Types);
 
 /// <param name="Code">With #line directives, for the C# compiler.</param>
 /// <param name="Text">The same code without them, for editor features, which map positions themselves.</param>
@@ -39,7 +45,8 @@ public sealed class Lowering
     private readonly CodeSyntax _syntax;
     private readonly MappedText _code;
     private readonly CompilationUnitSyntax _unit;
-    private readonly bool _hasSyntaxErrors;
+    private readonly bool _hasMarkupErrors;
+    private readonly HashSet<string> _written = [];
 
     private Lowering(string source, LoweringOptions options)
     {
@@ -49,10 +56,10 @@ public sealed class Lowering
         _diagnostics.AddRange(errors);
 
         // With the markup replaced, what's left is C# that Roslyn can parse, top-level functions included.
-        var code = new MarkupLowering(source, options.Components, _diagnostics).Lower(_syntax);
+        var code = new MarkupLowering(source, options.Components, _diagnostics, keepsErrors: options.Bodies == Bodies.All).Lower(_syntax);
         _code = SetterRewriter.Rewrite(code, ParseCSharp(code));
         _unit = ParseCSharp(_code);
-        _hasSyntaxErrors = errors.Count > 0 || HasSyntaxError(_unit);
+        _hasMarkupErrors = errors.Count > 0;
     }
 
     /// <summary>For a project with [Lazy] components. Tells Csx.Sdk and the projects that reference this one.</summary>
@@ -60,11 +67,14 @@ public sealed class Lowering
 
     public static LoweringResult Lower(string source, LoweringOptions options) => new Lowering(source, options).Lower();
 
-    /// <summary>The components a file declares, for the <see cref="ComponentIndex"/> of the whole project.</summary>
-    public static IReadOnlyList<ComponentSignature> FindComponents(string source, CSharpParseOptions? parseOptions = null)
+    /// <summary>For the <see cref="ComponentIndex"/> and the <see cref="NameClashes"/> of the whole project.</summary>
+    public static FileDeclarations FindDeclarations(string source, string path, string defaultNamespace, CSharpParseOptions? parseOptions = null)
     {
-        var lowering = new Lowering(source, new("", "", ComponentIndex.Empty, ParseOptions: parseOptions));
-        return lowering.Members.Select(ComponentDeclaration.From).OfType<ComponentDeclaration>().Select(c => c.Signature).ToList();
+        var lowering = new Lowering(source, new(path, defaultNamespace, ComponentIndex.Empty, ParseOptions: parseOptions));
+        var components = lowering.Members.Select(ComponentDeclaration.From).OfType<ComponentDeclaration>().ToList();
+        var types = lowering.Members.Select(m => DeclaredType.From(m, path, defaultNamespace)).OfType<DeclaredType>()
+            .Concat(components.Select(c => new DeclaredType(lowering.NamespaceName, c.Name, c.TypeParameters?.Parameters.Count ?? 0, DeclaredType.Component, path)));
+        return new(components.Select(c => c.Signature).ToList(), types.ToList());
     }
 
     private CompilationUnitSyntax ParseCSharp(MappedText code) =>
@@ -72,6 +82,8 @@ public sealed class Lowering
 
     private FileScopedNamespaceDeclarationSyntax? Namespace =>
         _unit.Members.OfType<FileScopedNamespaceDeclarationSyntax>().FirstOrDefault();
+
+    private string NamespaceName => Namespace?.Name.ToString() ?? _options.DefaultNamespace;
 
     /// <summary>Members before a file-scoped namespace are an error in C#, but they shouldn't disappear.</summary>
     private IEnumerable<MemberDeclarationSyntax> Members =>
@@ -91,7 +103,7 @@ public sealed class Lowering
         foreach (var member in Members) LowerMember(output, member);
 
         var text = output.Build();
-        return new(LineDirectives.Write(text, _source, _options.Path), text, _syntax, _diagnostics, _hasSyntaxErrors);
+        return new(LineDirectives.Write(text, _source, _options.Path), text, _syntax, _diagnostics, _hasMarkupErrors || HasSyntaxError(_unit));
     }
 
     private void LowerMember(MappedText.Builder output, MemberDeclarationSyntax member)
@@ -100,7 +112,7 @@ public sealed class Lowering
         if (ComponentDeclaration.From(member) is { } component)
         {
             var withBody = _options.Bodies == Bodies.All || (_options.Bodies == Bodies.Valid && isValid);
-            if (DeclarationChecks.Check(component, Report))
+            if (DeclarationChecks.Check(component, Report) && CheckName(component))
                 new ComponentWriter(_code, component, Path.GetFileName(_options.Path), output).Write(withBody);
         }
         else if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
@@ -112,6 +124,15 @@ public sealed class Lowering
         {
             Report(DiagnosticIds.NotAllowedAtTopLevel, "A .csxm file can contain only using directives, a file-scoped namespace, components and types.", member);
         }
+    }
+
+    /// <summary>Returns whether to write the component. Another one with its name would only add C#'s errors to this one.</summary>
+    private bool CheckName(ComponentDeclaration component)
+    {
+        var isFirst = _written.Add(component.Name);
+        if (_options.Clashes.Of(NamespaceName, component.Name, _options.Path) is not { } clash) return true;
+        Report(DiagnosticIds.NameClash, $"The component '{component.Name}' has the same name as the {clash.Other.Kind} '{clash.Other.Name}' in {Path.GetFileName(clash.Other.Path)}. Rename one of them, or put them in different namespaces.", component.Identifier);
+        return _options.Bodies == Bodies.All || (clash.Other.Kind == DeclaredType.Component && clash.IsFirst && isFirst);
     }
 
     private void WriteContext(MappedText.Builder output, MemberDeclarationSyntax member)
@@ -130,7 +151,7 @@ public sealed class Lowering
     /// <summary>Reports Roslyn's own syntax errors, except in the code around bad markup, where they'd be noise.</summary>
     private void ReportSyntaxErrors()
     {
-        if (_diagnostics.Count > 0) return;
+        if (_hasMarkupErrors) return;
         foreach (var error in SyntaxErrors(_unit))
             _diagnostics.Add(new(error.Id, error.GetMessage(), _code.ToSource(error.Location.SourceSpan)));
     }

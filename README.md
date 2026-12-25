@@ -82,11 +82,11 @@ npm run generate
 - **Targets:** only Dom. The React targets aren't started.
 - **Hooks:** `UseTransition` and `UseDeferredValue`, which need concurrent rendering.
 - **HTML:** functions as a form's `action`.
-- **Checks:** name clashes (CSX0304), a wrong kind of render-prop child (CSX0311), an async effect without a token (CSX1004), a list element without a key (CSX1201; the renderer doesn't warn either), and the state rules (CSX1301 to CSX1303). An unknown attribute is an error, but in Roslyn's words instead of CSX0201's. The analyzers have no code fixes.
+- **Checks:** the renderer doesn't warn about missing keys, so only lists that the analyzer recognizes (CSX1201) are checked. A `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
 - **Contexts:** a context class in a `.cs` file can't be nested in another class.
 - **Culture:** switching at runtime to a culture whose data the browser didn't download at startup hasn't been tested.
-- **Editors:** code fixes, adding a using directive during completion, Emmet expansion, going to the definition of a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
+- **Editors:** adding a using directive during completion, Emmet expansion, going to the definition of a CSS class, and showing the errors in `.module.css` files. In a `.cs` file, C# Dev Kit sees the components, but it doesn't find or rename their uses in `.csxm` files.
 
 ## Known build problem
 

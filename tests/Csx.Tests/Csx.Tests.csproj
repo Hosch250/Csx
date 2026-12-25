@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- The tests write components as lambdas (Probe.cs), where the rules of hooks can't see that they're components. -->
-    <NoWarn>$(NoWarn);CSX1001;CSX1002;CSX1003</NoWarn>
+    <NoWarn>$(NoWarn);CSX1001;CSX1002;CSX1003;CSX1201;CSX1301</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Xunit" />

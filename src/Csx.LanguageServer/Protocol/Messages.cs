@@ -37,6 +37,11 @@ public sealed record Diagnostic(Range Range, DiagnosticSeverity Severity, string
 public enum DiagnosticSeverity { Error = 1, Warning = 2, Information = 3 }
 public sealed record PublishDiagnosticsParams(string Uri, List<Diagnostic> Diagnostics);
 
+public sealed record CodeActionParams(DocumentId TextDocument, Range Range, CodeActionContext Context);
+/// <param name="Diagnostics">Of other extensions too, so nothing is known about their form.</param>
+public sealed record CodeActionContext(JsonElement[] Diagnostics, string[]? Only);
+public sealed record CodeAction(string Title, string Kind, List<Diagnostic> Diagnostics, WorkspaceEdit Edit, bool IsPreferred);
+
 public sealed record MarkupContent(string Value, string Kind = "markdown");
 public sealed record Hover(MarkupContent Contents, Range Range);
 public sealed record PrepareRename(Range Range, string Placeholder);

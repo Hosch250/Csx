@@ -68,7 +68,7 @@ A top-level function that returns anything other than `Node` is error **CSX0302*
 
   - It lowers to the same named argument as any other prop: `List.Create(items: orders, children: o => …)`. So `T` is inferred from `items`, and the lambda's parameter is typed, with completion inside it.
   - Anything else between the tags is error **CSX0311**, which names the expected delegate type. That includes text, more than one child, and markup that isn't a lambda.
-  - The lowering recognizes only a lambda here. Pass a method or a variable as a named prop: `children={renderOrder}`. **CSX0311** isn't implemented yet; until then, anything else is Roslyn's error that a collection can't convert to the delegate type.
+  - The lowering recognizes only a lambda here. Pass a method or a variable as a named prop: `children={renderOrder}`. The language server offers that as a code fix. In the same project, the lowering knows only `Func` and `Action` as delegate types; with another one, wrong content is Roslyn's error that a collection can't convert to it.
   - It's only syntax: passing the same function as a named prop works too. React developers will expect `<List>{item => …}</List>` to work, and since hooks arrived React code uses render props much less, so custom hooks are often the simpler choice.
 - **Remaining props: `[Rest]`.** One parameter can be marked `[Rest]`. It collects every attribute the caller passes that isn't a declared parameter, the counterpart of React's `{ variant, ...rest }`:
 
@@ -211,7 +211,7 @@ Style uses target-typed `new` instead of a JavaScript object literal:
 - **Anything else is a compile error**, not React's runtime "Objects are not valid as a React child".
 - Because the child is an argument of type `Node?`, a ternary can mix kinds: `{isLoading ? "Loading…" : <Table rows={rows}/>}`. C# gives the conditional the target type `Node?`.
 - Conditionals use the ternary: `{isOpen ? <Panel/> : null}`. C# has no truthy `&&`, so `{isOpen && <Panel/>}` doesn't compile, and CSX doesn't add one.
-- Lists: `{orders.Select(o => <Row key={o.Id} order={o}/>)}`. Analyzer **CSX1201** warns when an element in a list has no `key`.
+- Lists: `{orders.Select(o => <Row key={o.Id} order={o}/>)}`. Analyzer **CSX1201** warns when an element in a list has no `key`. Its code fix adds one if the item has an `Id` or `Key`, or is a string, number or enum itself.
 
 ## 4. Hooks
 
@@ -389,7 +389,7 @@ Csx.Dom.CreateRoot("#app").Render(App.Create());
 
 ### 5.4 Intrinsic element catalog
 
-This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly, and both targets share it. Unknown attributes on an intrinsic element are a compile error, **CSX0201**. `data-*` and `aria-*` are always allowed.
+This is generated C# (`Csx.Html.DivProps` and so on), built from React's DOM type definitions (`@types/react`) by `tools/catalog`. The output is checked in, so a build doesn't need Node. That way attribute names, value types and event types match React exactly, and both targets share it. Unknown attributes on an intrinsic element are a compile error, **CSX0201**, which suggests the attribute that was probably meant (`className` for `class`). `data-*` and `aria-*` are always allowed.
 
 ### 5.5 HTML safety
 
@@ -933,7 +933,7 @@ Editor ──LSP──► Csx.LanguageServer
   - the lowering is shaped so Roslyn's own messages already read well (6.4);
   - the language server shows a CSX wording for the most common ones, for example CS7036 becomes "`<Greeting>` is missing the required prop `name`", with the Roslyn code still visible;
   - `Csx.Sdk` ships an MSBuild logger that gives the same wording on the command line. A NuGet package can't add a logger to `dotnet build` by itself, so the `dotnet new csx` templates add a `Directory.Build.rsp` that turns it on. Projects not made from a template get Roslyn's wording on the command line, plus the CSX wording in the editor.
-- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix.
+- Every CSX diagnostic has a documented code, a help link and, where it makes sense, a code fix. The fixes for C# (CSX1003, CSX1004, CSX1301, CSX1303, and an updater passed to a setter from a prop) are in `Csx.CodeFixes`, which is in the `Csx.Sdk` package, so they work in `.cs` files too. For `.csxm` files, the language server runs them on the lowered code and maps the changes back. It adds the fixes for markup (CSX0201, CSX0311, CSX1201 and casts).
 
 ### 9.5 Diagnostic codes
 
@@ -990,7 +990,8 @@ src/
   Csx.Browser/         generated browser API bindings (5.7)
   Csx.Build/           MSBuild tasks: find the lazy assemblies (5.11), write the CSS (5.12)
   Csx.Generator/       incremental source generator (wraps Csx.Compiler)
-  Csx.Analyzers/       CSX1xxx rules and code fixes
+  Csx.Analyzers/       CSX1xxx rules
+  Csx.CodeFixes/       fixes for them, apart because the compiler can't load Roslyn's Workspaces
   Csx.Dom/             reconciler and WebAssembly DOM host (+ js/host.ts)
   Csx.JsCompiler/      C# to JavaScript translator, source maps, CSX3xxx analyzers
   Csx.React/           React root and shared React interop ([JsComponent], [JsModule])

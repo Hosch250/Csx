@@ -6,6 +6,9 @@ namespace Csx.Compiler;
 public sealed record CsxDiagnostic(string Id, string Message, TextSpan Span)
 {
     public bool IsWarning => Id == DiagnosticIds.RawHtml;
+
+    /// <summary>What probably belongs there instead of the text in <see cref="Span"/>. For a quick fix.</summary>
+    public string? Replacement { get; init; }
 }
 
 public static class DiagnosticIds
@@ -19,16 +22,19 @@ public static class DiagnosticIds
     public const string UnescapedCharacter = "CSX0007";
     public const string AttributeBeforeSpread = "CSX0008";
 
+    public const string UnknownAttribute = "CSX0201";
     public const string RawHtml = "CSX0202";
     public const string ScriptUrl = "CSX0203";
 
     public const string LowercaseComponent = "CSX0301";
     public const string NotANode = "CSX0302";
     public const string BadRefParameter = "CSX0303";
+    public const string NameClash = "CSX0304";
     public const string SecondRest = "CSX0305";
     public const string BadRestType = "CSX0306";
     public const string ReservedProp = "CSX0307";
     public const string NotAllowedAtTopLevel = "CSX0308";
+    public const string NotAFunction = "CSX0311";
     public const string LazyNotPublic = "CSX0312";
 
     public const string CssNameClash = "CSX0401";

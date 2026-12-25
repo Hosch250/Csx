@@ -14,7 +14,8 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
         "CSX1003", "Missing dependency", "The deps of '{0}' leave out '{1}', so it can use an old value. Add it to the list.",
         "Csx.Hooks", DiagnosticSeverity.Warning, isEnabledByDefault: true);
 
-    private static readonly HashSet<string> Hooks = ["UseEffect", "UseLayoutEffect", "UseMemo", "UseCallback"];
+    /// <summary>For the code fix: what to add to the list.</summary>
+    internal const string NameProperty = "Name";
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Missing];
 
@@ -22,17 +23,15 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
+        // Not of the function alone: when an editor checks one file, Roslyn drops what is reported outside the analyzed node.
         context.RegisterSyntaxNodeAction(AnalyzeCall, SyntaxKind.InvocationExpression);
     }
 
     private static void AnalyzeCall(SyntaxNodeAnalysisContext context)
     {
-        var call = (InvocationExpressionSyntax)context.Node;
-        if (call.ArgumentList.Arguments is not [{ Expression: AnonymousFunctionExpressionSyntax function }, { Expression: var deps }]) return;
-        var name = (call.Expression is MemberAccessExpressionSyntax access ? access.Name : call.Expression as SimpleNameSyntax)?.Identifier.ValueText;
-        if (name is null || !Hooks.Contains(name)) return;
-        if (context.SemanticModel.GetSymbolInfo(call, context.CancellationToken).Symbol?.ContainingType is not { Name: "State", ContainingNamespace.Name: "Csx" }) return;
-        if (ListedIn(deps) is not { } listed) return;
+        if (((InvocationExpressionSyntax)context.Node).ArgumentList.Arguments is not [{ Expression: AnonymousFunctionExpressionSyntax function }, _]) return;
+        if (HookCall.WithDepsOf(function, context.SemanticModel, context.CancellationToken) is not var (name, deps)) return;
+        if (HookCall.ListedIn(deps) is not { } listed) return;
 
         var reported = new HashSet<string>();
         foreach (var identifier in function.DescendantNodes().OfType<IdentifierNameSyntax>())
@@ -40,19 +39,14 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
             if (context.SemanticModel.GetSymbolInfo(identifier, context.CancellationToken).Symbol is not { } symbol) continue;
             if (!IsReactive(symbol, function) || IsStable(symbol, context)) continue;
             // "user.Name" is covered by "user" and by "user.Name", but not by "user.Id".
-            if (PathsFrom(identifier).Any(listed.Contains) || !reported.Add(symbol.Name)) continue;
-            context.ReportDiagnostic(Diagnostic.Create(Missing, deps.GetLocation(), name, symbol.Name));
+            if (PathsFrom(identifier).Any(listed.Contains) || reported.Contains(symbol.Name)) continue;
+            // That's CSX1303, which has a better way out than a longer list.
+            if (StateSet.IsReadForItself(identifier, symbol, context.SemanticModel, context.CancellationToken)) continue;
+            reported.Add(symbol.Name);
+            var properties = ImmutableDictionary<string, string?>.Empty.Add(NameProperty, identifier.Identifier.Text);
+            context.ReportDiagnostic(Diagnostic.Create(Missing, deps.GetLocation(), properties, name, symbol.Name));
         }
     }
-
-    /// <summary>The deps as text. Null when they can't be read, or when there's nothing to leave out (Deps.None).</summary>
-    private static HashSet<string>? ListedIn(ExpressionSyntax deps) => deps switch
-    {
-        CollectionExpressionSyntax list when list.Elements.All(e => e is ExpressionElementSyntax) =>
-            new(list.Elements.Cast<ExpressionElementSyntax>().Select(e => WithoutTrivia(e.Expression))),
-        MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Once" } => [],
-        _ => null,
-    };
 
     /// <summary>A parameter or local of the component, not of the function itself.</summary>
     private static bool IsReactive(ISymbol symbol, AnonymousFunctionExpressionSyntax function) =>
@@ -74,13 +68,11 @@ public sealed class ExhaustiveDepsAnalyzer : DiagnosticAnalyzer
     /// <summary>"user", "user.Address", "user.Address.City": the use of a variable, and every value on the way to it.</summary>
     private static IEnumerable<string> PathsFrom(ExpressionSyntax expression)
     {
-        yield return WithoutTrivia(expression);
+        yield return HookCall.WithoutTrivia(expression);
         while (expression.Parent is MemberAccessExpressionSyntax parent && parent.Expression == expression)
         {
             expression = parent;
-            yield return WithoutTrivia(expression);
+            yield return HookCall.WithoutTrivia(expression);
         }
     }
-
-    private static string WithoutTrivia(SyntaxNode node) => string.Concat(node.DescendantTokens().Select(t => t.Text));
 }

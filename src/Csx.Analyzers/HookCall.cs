@@ -1,0 +1,44 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Csx.Analyzers;
+
+/// <summary>Recognizes calls of the hooks in Csx.State.</summary>
+internal static class HookCall
+{
+    private static readonly HashSet<string> WithDeps = ["UseEffect", "UseLayoutEffect", "UseMemo", "UseCallback"];
+
+    public static SimpleNameSyntax? NameOf(ExpressionSyntax expression) => expression switch
+    {
+        SimpleNameSyntax name => name,
+        MemberAccessExpressionSyntax access => access.Name,
+        _ => null,
+    };
+
+    /// <summary>The method when it's one of these hooks, or else null. Names are cheap to check, so that comes first.</summary>
+    public static IMethodSymbol? Find(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancel, params string[] hooks) =>
+        NameOf(call.Expression) is { } name && hooks.Contains(name.Identifier.ValueText)
+        && model.GetSymbolInfo(call, cancel).Symbol is IMethodSymbol { ContainingType: { Name: "State", ContainingNamespace.Name: "Csx" } } method ? method : null;
+
+    /// <summary>The hook that takes the function together with deps, such as UseEffect. Null when there's none.</summary>
+    public static (string Hook, ExpressionSyntax Deps)? WithDepsOf(AnonymousFunctionExpressionSyntax function, SemanticModel model, CancellationToken cancel)
+    {
+        if (function.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Arguments: [var first, { Expression: var deps }], Parent: InvocationExpressionSyntax call } }) return null;
+        if (first.Expression != function || Find(call, model, cancel, [.. WithDeps]) is not { } hook) return null;
+        return (hook.Name, deps);
+    }
+
+    /// <summary>The deps as text. Null when they can't be read, or when there's nothing to leave out (Deps.None).</summary>
+    public static HashSet<string>? ListedIn(ExpressionSyntax deps) => deps switch
+    {
+        CollectionExpressionSyntax list when list.Elements.All(e => e is ExpressionElementSyntax) =>
+            new(list.Elements.Cast<ExpressionElementSyntax>().Select(e => WithoutTrivia(e.Expression))),
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Once" } => [],
+        _ => null,
+    };
+
+    public static string WithoutTrivia(SyntaxNode node) => string.Concat(node.DescendantTokens().Select(t => t.Text));
+
+    public static bool IsInCsx(ITypeSymbol? type, string name) => type is { ContainingNamespace: { Name: "Csx", ContainingNamespace.IsGlobalNamespace: true } } && type.Name == name;
+}

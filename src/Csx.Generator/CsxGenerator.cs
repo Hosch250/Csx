@@ -2,6 +2,7 @@ using System.Text;
 using Csx.Compiler;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Csx.Generator;
@@ -19,9 +20,12 @@ public sealed class CsxGenerator : IIncrementalGenerator
 
         var parseOptions = context.ParseOptionsProvider.Select((options, _) => (CSharpParseOptions)options);
 
-        var ownComponents = files.Combine(parseOptions)
-            .SelectMany((input, cancel) => Lowering.FindComponents(Text(input.Left, cancel), input.Right))
-            .Collect();
+        var declarations = files.Combine(settings).Combine(parseOptions).Select((input, cancel) =>
+        {
+            var ((file, project), options) = input;
+            return Lowering.FindDeclarations(Text(file, cancel), file.Path, project.DefaultNamespace(file.Path), options);
+        });
+        var ownComponents = declarations.SelectMany((found, _) => found.Components).Collect();
         context.RegisterSourceOutput(ownComponents.Select((found, _) => found.Any(c => c.IsLazy)), (output, isLazy) =>
         {
             if (isLazy) output.AddSource("LazyAssembly.g.cs", Lowering.LazyAssemblyCode);
@@ -31,14 +35,24 @@ public sealed class CsxGenerator : IIncrementalGenerator
             .Combine(context.CompilationProvider.Select((compilation, _) => LibraryComponents.Find(compilation)))
             .Select((both, _) => new ComponentIndex(both.Left).Concat(both.Right));
 
-        var inputs = files.Combine(components).Combine(settings).Combine(parseOptions);
+        var clashes = FindClashes(context, declarations);
+        var inputs = files.Combine(components).Combine(clashes).Combine(settings).Combine(parseOptions);
         context.RegisterSourceOutput(inputs, (output, input) =>
         {
-            var (((file, index), project), options) = input;
+            var ((((file, index), clashed), project), options) = input;
             Generate(output, file, new(
                 file.Path, project.DefaultNamespace(file.Path), index,
-                project.IsDesignTime ? Bodies.None : Bodies.Valid, options), project);
+                project.IsDesignTime ? Bodies.None : Bodies.Valid, options) { Clashes = clashed }, project);
         });
+    }
+
+    private static IncrementalValueProvider<NameClashes> FindClashes(IncrementalGeneratorInitializationContext context, IncrementalValuesProvider<FileDeclarations> declarations)
+    {
+        var csharpTypes = context.SyntaxProvider.CreateSyntaxProvider(
+            (node, _) => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax,
+            (found, _) => DeclaredType.From(found.Node, found.Node.SyntaxTree.FilePath)).Where(type => type is not null);
+        return declarations.SelectMany((found, _) => found.Types).Collect().Combine(csharpTypes.Collect())
+            .Select((both, _) => NameClashes.Find(both.Left.Concat(both.Right.Select(type => type!))));
     }
 
     private static void Generate(SourceProductionContext output, AdditionalText file, LoweringOptions options, ProjectSettings project)

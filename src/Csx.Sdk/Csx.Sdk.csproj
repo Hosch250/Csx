@@ -14,6 +14,7 @@
     <ProjectReference Include="../Csx.Generator/Csx.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../Csx.Build/Csx.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../Csx.Analyzers/Csx.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Csx.CodeFixes/Csx.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Sdk/*" Pack="true" PackagePath="Sdk/" />
@@ -22,5 +23,6 @@
     <None Include="../Csx.Generator/bin/$(Configuration)/netstandard2.0/Csx.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="../Csx.Generator/bin/$(Configuration)/netstandard2.0/Csx.Compiler.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="../Csx.Analyzers/bin/$(Configuration)/netstandard2.0/Csx.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+    <None Include="../Csx.CodeFixes/bin/$(Configuration)/netstandard2.0/Csx.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
 </Project>

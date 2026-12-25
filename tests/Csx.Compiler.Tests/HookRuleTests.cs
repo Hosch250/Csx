@@ -24,7 +24,7 @@ public class HookRuleTests
     [Theory]
     [InlineData("var (a, _) = UseState(0); if (a > 0) return null;")]
     [InlineData("if (UseState(true).value) { }")]
-    [InlineData("foreach (var i in UseState(new[] { 1 }).value) { }")]
+    [InlineData("foreach (var i in UseState(\"a\").value) { }")]
     [InlineData("var x = UseState(true).value ? 1 : 2;")]
     [InlineData("var t = Hooks.UseTwice(); Func<int> f = () => { return 1; }; UseState(f());")]
     public Task Accepts_hooks_that_always_run(string body) => Harness.Expect($$"""

@@ -128,6 +128,29 @@ const tests = {
     assert.equal(document.getText(error.range), "compxleted");
     await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   },
+
+  async "quick fixes change the markup and the C#"() {
+    const { document } = await open("Effects.csxm");
+    const original = document.getText();
+    const mistakes = [["<output>{(tenths", "<output class=\"x\">{(tenths", "CSX0201", "Change to 'className'", "<output className=\"x\">{(tenths"], ["[isRunning]);", "[]);", "CSX1003", "Add 'isRunning' to the deps", "[isRunning]);"]];
+    for (const [right, wrong, code, title, fixed] of mistakes) {
+      const start = original.indexOf(right);
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(start + right.length)), wrong);
+      await vscode.workspace.applyEdit(edit);
+
+      const [problem] = await until(code, () => vscode.languages.getDiagnostics(document.uri).some(d => d.code === code) && vscode.languages.getDiagnostics(document.uri));
+      const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", document.uri, problem.range, "quickfix");
+      const fix = actions.find(a => a.title === title);
+      assert.ok(fix, `no fix for ${code} in ${actions.map(a => a.title)}`);
+      await vscode.workspace.applyEdit(fix.edit);
+      assert.equal(document.getText(), original.replace(right, fixed));
+
+      await vscode.commands.executeCommand("workbench.action.files.revert");
+      await until("the original text", () => document.getText() === original, 10);
+    }
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
 };
 
 exports.run = async () => {

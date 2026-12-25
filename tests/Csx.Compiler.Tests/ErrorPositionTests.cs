@@ -26,7 +26,7 @@ public class ErrorPositionTests
     [InlineData("<p>{[|true|]}</p>", "CS1503")]
     [InlineData("<p>\n  {1}\n    {[|DateTime.Now|]}</p>", "CS1503")]
     [InlineData("<[|blink|]/>", "CS0117")]
-    [InlineData("<p [|colour|]=\"red\"/>", "CS0117")]
+    [InlineData("<p [|colour|]=\"red\"/>", "CSX0201")]
     [InlineData("<p id={[|5|]}/>", "CS0029")]
     [InlineData("<p [|id/>|]", "CS0029")]
     [InlineData("<p onClick={e => F(e.[|Oops|])}/>", "CS1061")]

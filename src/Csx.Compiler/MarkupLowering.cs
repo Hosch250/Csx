@@ -6,7 +6,11 @@ using Microsoft.CodeAnalysis.Text;
 namespace Csx.Compiler;
 
 /// <summary>Replaces markup with the C# calls of spec 6.4.</summary>
-internal sealed class MarkupLowering(string source, ComponentIndex components, List<CsxDiagnostic> diagnostics)
+/// <param name="keepsErrors">
+/// Whether to lower what was reported as an error too. Builds leave it out, because C# would report it again. The editor
+/// needs it, to complete code in it.
+/// </param>
+internal sealed class MarkupLowering(string source, ComponentIndex components, List<CsxDiagnostic> diagnostics, bool keepsErrors)
 {
     public MappedText Lower(CodeSyntax code)
     {
@@ -29,7 +33,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
     {
         output.Add("global::Csx.Html.").AddName(element.NameSpan).Add("(");
         if (element.Attributes.Count == 0) output.Add("null");
-        else AddIntrinsicProps(output, element.Attributes, ControlOf(element.Name));
+        else AddIntrinsicProps(output, element.Name, element.Attributes, components.Html?.PropsTypeOf(element.Name), ControlOf(element.Name));
         foreach (var child in element.Children)
         {
             output.Add(", ");
@@ -55,7 +59,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
 
     private void AddArguments(MappedText.Builder output, MarkupElement element)
     {
-        var signature = components.Find(element.Name);
+        var signature = components.FindRest(element.Name);
         var rest = element.Attributes.Where(a => IsRest(a, signature)).ToList();
         var separator = "";
         foreach (var attribute in element.Attributes.Except(rest))
@@ -71,7 +75,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         if (rest.Count > 0)
         {
             output.Add($"{separator}{signature!.RestName}: ");
-            if (signature.Rest == RestKind.Intrinsic) AddIntrinsicProps(output, rest, ControlOf(signature.RestType));
+            if (signature.Rest == RestKind.Intrinsic) AddIntrinsicProps(output, element.Name, rest, signature.RestType, ControlOf(signature.RestType));
             else AddInitializer(output.Add("new() "), rest);
             separator = ", ";
         }
@@ -127,6 +131,16 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
             output.Add(code);
             return;
         }
+        if (components.ChildrenFunctionOf(element.Name) is { } function)
+        {
+            Report(DiagnosticIds.NotAFunction, $"The content of <{element.Name}> must be one lambda, of type '{function}'. Pass anything else as 'children={{…}}'.",
+                TextSpan.FromBounds(element.Children[0].Span.Start, element.Children[element.Children.Count - 1].Span.End));
+            if (!keepsErrors)
+            {
+                output.Add("default!");
+                return;
+            }
+        }
 
         output.Add("[");
         for (var i = 0; i < element.Children.Count; i++)
@@ -150,8 +164,9 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
     /// <summary>
     /// An object initializer. Spreads and names with "-" go through indexers on HtmlProps, which keeps the source order.
     /// </summary>
+    /// <param name="propsType">The type to look the attributes up in. Null when it isn't known.</param>
     /// <param name="control">See <see cref="ControlOf"/>.</param>
-    private void AddIntrinsicProps(MappedText.Builder output, IReadOnlyList<MarkupAttribute> attributes, string? control)
+    private void AddIntrinsicProps(MappedText.Builder output, string tag, IReadOnlyList<MarkupAttribute> attributes, string? propsType, string? control)
     {
         output.Add("new() { ");
         var spreads = 0;
@@ -159,10 +174,20 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         {
             if (attribute.IsSpread) output.Add($"[{spreads++}] = ").Add(LowerValue(attribute));
             else if (attribute.Name.Contains("-")) AddDashedAttribute(output, attribute);
-            else AddIntrinsicProperty(output, attribute, control);
+            else if (IsKnown(tag, attribute, propsType) || keepsErrors) AddIntrinsicProperty(output, attribute, control);
+            else continue;
             output.Add(", ");
         }
         output.Add("}");
+    }
+
+    private bool IsKnown(string tag, MarkupAttribute attribute, string? propsType)
+    {
+        if (components.Html is not { } html || !html.Lacks(propsType, attribute.Name)) return true;
+        var meant = html.Suggest(propsType, attribute.Name);
+        var hint = meant is null ? "" : $" Did you mean '{meant}'?";
+        diagnostics.Add(new(DiagnosticIds.UnknownAttribute, $"<{tag}> has no attribute '{attribute.Name}'.{hint}", attribute.NameSpan) { Replacement = meant });
+        return false;
     }
 
     /// <summary>The form controls have their own Html.xOnChange, which types e.Target. Null for other elements.</summary>

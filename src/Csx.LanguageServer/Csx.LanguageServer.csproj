@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Csx.Analyzers/Csx.Analyzers.csproj" />
+    <ProjectReference Include="../Csx.CodeFixes/Csx.CodeFixes.csproj" />
     <ProjectReference Include="../Csx.Compiler/Csx.Compiler.csproj" />
     <ProjectReference Include="../Csx.Generator/Csx.Generator.csproj" />
   </ItemGroup>

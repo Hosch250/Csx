@@ -57,8 +57,9 @@ internal static class Harness
             options, new ProjectOptions(designTime));
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);
 
-        var analyzed = await output.WithAnalyzers([new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer()]).GetAllDiagnosticsAsync();
-        var diagnostics = generatorDiagnostics.Concat(analyzed).Where(d => d.Severity >= DiagnosticSeverity.Warning);
+        var analyzed = await output.WithAnalyzers([new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer(),
+            new AsyncEffectAnalyzer(), new ListKeyAnalyzer(), new MutableStateAnalyzer(), new SetterAnalyzer()]).GetAllDiagnosticsAsync();
+        var diagnostics = generatorDiagnostics.Concat(analyzed).Where(d => d.Severity >= DiagnosticSeverity.Warning || d.Id.StartsWith("CSX"));
         return new(output, diagnostics.ToList());
     }
 

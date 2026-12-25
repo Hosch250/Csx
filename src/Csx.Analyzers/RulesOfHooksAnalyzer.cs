@@ -32,7 +32,7 @@ public sealed class RulesOfHooksAnalyzer : DiagnosticAnalyzer
     {
         var call = (InvocationExpressionSyntax)context.Node;
         // Names are cheap to check, so do it before asking for the symbol.
-        if (NameOf(call.Expression) is not { } name || !IsHookName(name.Identifier.ValueText)) return;
+        if (HookCall.NameOf(call.Expression) is not { } name || !IsHookName(name.Identifier.ValueText)) return;
         if (context.SemanticModel.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol method || !IsHook(method)) return;
 
         var descriptor = Outside;
@@ -44,13 +44,6 @@ public sealed class RulesOfHooksAnalyzer : DiagnosticAnalyzer
         }
         context.ReportDiagnostic(Diagnostic.Create(descriptor, name.GetLocation(), method.Name, place));
     }
-
-    private static SimpleNameSyntax? NameOf(ExpressionSyntax expression) => expression switch
-    {
-        SimpleNameSyntax name => name,
-        MemberAccessExpressionSyntax access => access.Name,
-        _ => null,
-    };
 
     /// <summary>"UseState", or exactly "Use" for contexts.</summary>
     private static bool IsHookName(string name) =>

@@ -14,10 +14,13 @@ namespace Csx.LanguageServer;
 internal sealed class CsxTooling : AnalyzerReference
 {
     private static readonly CsxTooling Instance = new();
-    private static readonly string[] Replaced = ["Csx.Generator.dll", "Csx.Compiler.dll", "Csx.Analyzers.dll"];
+    private static readonly string[] Replaced = ["Csx.Generator.dll", "Csx.Compiler.dll", "Csx.Analyzers.dll", "Csx.CodeFixes.dll"];
 
     public static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers =
-        [new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer()];
+    [
+        new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer(), new AsyncEffectAnalyzer(),
+        new ListKeyAnalyzer(), new MutableStateAnalyzer(), new SetterAnalyzer(),
+    ];
 
     private static readonly ImmutableArray<ISourceGenerator> Generators =
         [new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator(), new StylesGenerator().AsSourceGenerator()];

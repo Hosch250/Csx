@@ -119,6 +119,12 @@ internal sealed class TestWorkspace
     public async Task<List<string>> DiagnosticsAsync() =>
         [.. (await Diagnostics.GetAsync(Snapshot, File, default)).Select(d => $"{d.Code} '{File.Text.ToString(File.Text.ToSpan(d.Range))}' {d.Message}")];
 
+    public Task<List<CodeAction>> FixesAsync() => QuickFixes.GetAsync(Snapshot, File, new(Caret, 0), default);
+
+    /// <summary>The file's text after a quick fix at the caret.</summary>
+    public string Apply(CodeAction fix) =>
+        File.Text.WithChanges(Assert.Single(fix.Edit.Changes).Value.Select(e => new TextChange(File.Text.ToSpan(e.Range), e.NewText)).OrderBy(c => c.Span.Start)).ToString();
+
     /// <summary>Checks spans against the marked ones, in every file.</summary>
     public void ExpectMarked(IEnumerable<(string Path, TextSpan Span)> actual) => Assert.Equal(
         _marks.SelectMany(m => m.Value.Select(span => Describe(m.Key, span))).Order(),

@@ -40,7 +40,7 @@ internal sealed record Snapshot(
         var lazyDocument = DocumentId.CreateNewId(id);
         var state = new CsxProject(
             id, ProjectSettings.Read(project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions), CsxTooling.ParseOptions(project), lazyDocument,
-            ImmutableSortedDictionary<string, IReadOnlyList<ComponentSignature>>.Empty, await FindLibraryComponentsAsync(project, cancel));
+            ImmutableSortedDictionary<string, FileDeclarations>.Empty, await FindLibraryComponentsAsync(project, cancel));
 
         var solution = project.Solution.AddDocument(lazyDocument, "LazyAssembly.g.cs", "");
         var added = Files.ToBuilder();
