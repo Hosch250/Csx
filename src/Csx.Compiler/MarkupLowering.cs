@@ -27,7 +27,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
 
     private void LowerIntrinsic(MappedText.Builder output, MarkupElement element)
     {
-        output.Add("global::Csx.Html.").AddFor(element.NameSpan, Escape(element.Name)).Add("(");
+        output.Add("global::Csx.Html.").AddName(element.NameSpan).Add("(");
         if (element.Attributes.Count == 0) output.Add("null");
         else AddIntrinsicProps(output, element.Attributes, ControlOf(element.Name));
         foreach (var child in element.Children)
@@ -65,7 +65,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
                 Report(DiagnosticIds.BadAttribute, $"'{attribute.Name}' needs an HTML element, or a component with a [Rest] parameter for one.", attribute.NameSpan);
                 continue;
             }
-            AddName(output.Add(separator), attribute).Add(": ").Add(LowerValue(attribute));
+            output.Add(separator).AddName(attribute.NameSpan).Add(": ").Add(LowerValue(attribute));
             separator = ", ";
         }
         if (rest.Count > 0)
@@ -110,7 +110,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         var separator = "{ ";
         foreach (var attribute in attributes)
         {
-            AddName(output.Add(separator), attribute).Add(" = ").Add(LowerValue(attribute));
+            output.Add(separator).AddName(attribute.NameSpan).Add(" = ").Add(LowerValue(attribute));
             separator = ", ";
         }
         if (childrenOf is not null) AddChildrenOf(output, childrenOf, separator, " = ");
@@ -185,7 +185,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
     {
         CheckSafety(attribute);
         var value = LowerValue(attribute);
-        AddName(output, attribute).Add(" = ");
+        output.AddName(attribute.NameSpan).Add(" = ");
         // Html.onClick.Of accepts every handler shape (spec 5.3). A literal null would be ambiguous there.
         var isHandler = attribute.Name is ['o', 'n', >= 'A' and <= 'Z', ..] && attribute.Value is MarkupHole && value.Text.Trim() != "null";
         var holder = attribute.Name == "onChange" && control is not null ? control + "OnChange" : attribute.Name;
@@ -221,13 +221,6 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
 
     private static bool IsLambda(MappedText code) =>
         SyntaxFactory.ParseExpression(code.Text) is AnonymousFunctionExpressionSyntax;
-
-    private static MappedText.Builder AddName(MappedText.Builder output, MarkupAttribute attribute) =>
-        output.AddFor(attribute.NameSpan, Escape(attribute.Name));
-
-    /// <summary>In one piece, because a #line directive between "@" and the name would separate them.</summary>
-    private static string Escape(string name) =>
-        SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 
     private static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
 

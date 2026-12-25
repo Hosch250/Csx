@@ -12,6 +12,8 @@ public sealed partial class Parser
 
     /// <summary>The names of the elements we're inside of, innermost first.</summary>
     private readonly Stack<string> _openElements = new();
+    /// <summary>The name in the close tag that was read last.</summary>
+    private TextSpan _closeNameSpan;
 
     private MarkupElement ParseElement()
     {
@@ -22,14 +24,17 @@ public sealed partial class Parser
         var attributes = new List<MarkupAttribute>();
         var children = new List<IMarkupChild>();
 
-        if (ParseAttributes(name, nameSpan, attributes))
+        TextSpan? closeNameSpan = null;
+        var hasChildren = ParseAttributes(name, nameSpan, attributes);
+        var openTagEnd = _position;
+        if (hasChildren)
         {
             _openElements.Push(name);
-            if (ParseChildren(children) != ChildrenEnd.CloseTag)
-                Report(DiagnosticIds.UnclosedElement, $"The element '<{name}>' is never closed.", start, name.Length + 1);
+            if (ParseChildren(children) == ChildrenEnd.CloseTag) closeNameSpan = _closeNameSpan;
+            else Report(DiagnosticIds.UnclosedElement, $"The element '<{name}>' is never closed.", start, name.Length + 1);
             _openElements.Pop();
         }
-        return new(name, nameSpan, typeArguments, attributes, children, TextSpan.FromBounds(start, _position));
+        return new(name, nameSpan, typeArguments, attributes, children, TextSpan.FromBounds(start, _position), openTagEnd, closeNameSpan);
     }
 
     private string ParseTagName()
@@ -160,6 +165,7 @@ public sealed partial class Parser
 
         if (name != expected)
             Report(DiagnosticIds.MismatchedCloseTag, $"'</{name}>' doesn't match '<{expected}>'.", start, _position - start);
+        _closeNameSpan = TextSpan.FromBounds(start + 2, _position);
         SkipTrivia();
         if (!TryTake(">")) Report(DiagnosticIds.MalformedTag, "This close tag's '>' is missing.", start, _position - start);
         return ChildrenEnd.CloseTag;

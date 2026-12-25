@@ -1,0 +1,88 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "CSX",
+  "scopeName": "source.csxm",
+  "patterns": [{ "include": "source.cs" }],
+  "injections": {
+    "L:source.csxm -comment -string": { "patterns": [{ "include": "#element-in-csharp" }] }
+  },
+  "repository": {
+    "element-in-csharp": {
+      "comment": "Markup starts where a C# expression can: after these characters, a return, or at the start of a line. Otherwise the same as #element.",
+      "name": "meta.element.csxm",
+      "begin": "(?<=[(\\[{,=>?:]|[(\\[{,=>?:]\\s|\\breturn|\\breturn\\s|^)\\s*(<)(?:((?:[\\p{L}_]\\w*\\.)*\\p{Lu}\\w*)|([\\p{Ll}_][\\w-]*)|(?=>))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.csxm" },
+        "2": { "name": "support.class.component.csxm entity.name.type.csxm" },
+        "3": { "name": "entity.name.tag.csxm" }
+      },
+      "end": "(/>)|(</)(?:((?:[\\p{L}_]\\w*\\.)*\\p{Lu}\\w*)|([\\p{Ll}_][\\w-]*))?\\s*(>)",
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.end.csxm" },
+        "2": { "name": "punctuation.definition.tag.begin.csxm" },
+        "3": { "name": "support.class.component.csxm entity.name.type.csxm" },
+        "4": { "name": "entity.name.tag.csxm" },
+        "5": { "name": "punctuation.definition.tag.end.csxm" }
+      },
+      "patterns": [{ "include": "#in-element" }]
+    },
+    "element": {
+      "name": "meta.element.csxm",
+      "begin": "(<)(?:((?:[\\p{L}_]\\w*\\.)*\\p{Lu}\\w*)|([\\p{Ll}_][\\w-]*))?",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.csxm" },
+        "2": { "name": "support.class.component.csxm entity.name.type.csxm" },
+        "3": { "name": "entity.name.tag.csxm" }
+      },
+      "end": "(/>)|(</)(?:((?:[\\p{L}_]\\w*\\.)*\\p{Lu}\\w*)|([\\p{Ll}_][\\w-]*))?\\s*(>)",
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.end.csxm" },
+        "2": { "name": "punctuation.definition.tag.begin.csxm" },
+        "3": { "name": "support.class.component.csxm entity.name.type.csxm" },
+        "4": { "name": "entity.name.tag.csxm" },
+        "5": { "name": "punctuation.definition.tag.end.csxm" }
+      },
+      "patterns": [{ "include": "#in-element" }]
+    },
+    "in-element": {
+      "patterns": [
+        { "include": "#type-arguments" },
+        { "include": "#children" },
+        { "include": "#comment" },
+        { "include": "#attribute-name" },
+        { "include": "#attribute-string" },
+        { "include": "#hole" }
+      ]
+    },
+    "type-arguments": {
+      "begin": "\\G<",
+      "end": ">",
+      "captures": { "0": { "name": "punctuation.definition.typeparameters.csxm" } },
+      "patterns": [{ "include": "source.cs#type" }, { "include": "source.cs#punctuation-comma" }]
+    },
+    "children": {
+      "contentName": "meta.children.csxm",
+      "begin": ">",
+      "beginCaptures": { "0": { "name": "punctuation.definition.tag.end.csxm" } },
+      "end": "(?=</)",
+      "patterns": [{ "include": "#element" }, { "include": "#hole" }, { "include": "#entity" }]
+    },
+    "attribute-name": { "name": "entity.other.attribute-name.csxm", "match": "[\\p{L}_][\\w-]*" },
+    "attribute-string": {
+      "name": "string.quoted.csxm",
+      "begin": "([\"'])",
+      "end": "\\1",
+      "patterns": [{ "include": "#entity" }]
+    },
+    "hole": {
+      "contentName": "meta.embedded.csharp",
+      "begin": "(\\{)\\s*(\\.\\.\\.)?",
+      "beginCaptures": { "1": { "name": "punctuation.section.embedded.begin.csxm" }, "2": { "name": "keyword.operator.spread.csxm" } },
+      "end": "\\}",
+      "endCaptures": { "0": { "name": "punctuation.section.embedded.end.csxm" } },
+      "patterns": [{ "include": "#element" }, { "include": "source.cs#comment" }, { "include": "source.cs#expression" }]
+    },
+    "entity": { "name": "constant.character.entity.csxm", "match": "&(?:\\w+|#\\d+|#[xX][0-9a-fA-F]+);" },
+    "comment": { "include": "source.cs#comment" }
+  }
+}

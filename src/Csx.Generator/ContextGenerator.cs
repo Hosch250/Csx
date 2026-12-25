@@ -24,7 +24,7 @@ public sealed class ContextGenerator : IIncrementalGenerator
     {
         var contexts = context.SyntaxProvider.CreateSyntaxProvider(
             (node, _) => node is ClassDeclarationSyntax { Parent: BaseNamespaceDeclarationSyntax or CompilationUnitSyntax } type
-                && ContextWriter.ValueTypeOf(type) is not null,
+                && ContextWriter.ValueTypeOf(type) is not null && !IsLowered(type.SyntaxTree),
             Read).Where(found => found is not null);
 
         context.RegisterSourceOutput(contexts, (output, found) =>
@@ -40,6 +40,9 @@ public sealed class ContextGenerator : IIncrementalGenerator
             output.AddSource($"{(space == "" ? "" : space + ".")}{name}.context.g.cs", SourceText.From(code, Encoding.UTF8));
         });
     }
+
+    /// <summary>In the language server, a .csxm file's C# is an ordinary document, with its contexts already completed.</summary>
+    private static bool IsLowered(SyntaxTree tree) => tree.FilePath.EndsWith(".csxm.g.cs", StringComparison.OrdinalIgnoreCase);
 
     private static ContextClass? Read(GeneratorSyntaxContext context, CancellationToken cancel)
     {

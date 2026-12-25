@@ -859,6 +859,7 @@ Editor ──LSP──► Csx.LanguageServer
 ```
 
 - On each edit, the server parses and lowers the `.csxm` file and swaps the document text in the workspace. It doesn't wait for the source generator, so typing stays fast.
+- The server reads `.cs` files from disk, so it sees changes in them once they're saved.
 - Requests at a `.csxm` position are mapped to the generated position, answered with Roslyn's feature APIs (`CompletionService`, `QuickInfoService`, `SymbolFinder`, `Renamer`, `Classifier`, code fixes), and the results are mapped back. Generated locations that come from another `.csxm` file map back to that file.
 - Questions only about markup, which Roslyn can't answer, are handled by the server itself:
   - tag-name completion after `<`: intrinsic elements plus the `IComponent` types in scope, found through Roslyn's `LookupSymbols`;
@@ -869,11 +870,11 @@ Editor ──LSP──► Csx.LanguageServer
 | Feature | How |
 |---|---|
 | Completion in C# code | mapped to Roslyn |
-| Completion of prop names | named-argument completion at the `Create(` position (6.4), with the trailing `:` removed |
+| Completion of prop names | the server: the parameters of the component's `Create`, or the properties of the HTML element's props type, that the tag doesn't have yet |
 | Completion of tags | the server (9.1) |
 | Hover | Roslyn quick info. On a tag, the component signature and XML docs |
 | Go to definition and find references | Roslyn, mapped back to `.csxm` or to SourceLink |
-| Rename | Roslyn rename. Edits in `.csxm` files are mapped back; both tags of an element are renamed |
+| Rename | the server, from Roslyn's references. A component or prop is several C# symbols (6.3), which are renamed as one; both tags of an element are renamed |
 | Diagnostics | parser errors (CSX0xxx) + mapped Roslyn errors (CSxxxx) + analyzers (CSX1xxx and up) |
 | Semantic coloring | the Roslyn classifier for C# spans, the server for markup |
 | Formatting | the server formats markup; C# holes go through Roslyn's formatter |
@@ -975,7 +976,7 @@ samples/  tests/  docs/
 | 0. Spike (built) | parser + lowering for `Counter.csxm`, compiled by hand, Dom target with no diffing | the counter works in a browser |
 | 1. Compiler (built) | full markup grammar, error recovery, `#line` maps, `Csx.Sdk`, rules-of-hooks analyzers | errors in `dotnet build` point at `.csxm` lines; the parser corpus tests pass |
 | 2. Dom reconciler (built) | fibers, keys, every hook in 4.1 except the concurrent ones, events, refs, contexts (4.5), HTML safety (5.5), `ErrorBoundary` (5.6), `Csx.Browser` (5.7), `Portal` (5.10), components as values (2.4), culture (5.8) | a TodoMVC sample; the reconciler passes ports of React's key and order tests |
-| 3. Language server | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
+| 3. Language server (in progress: everything in 9.2 but formatting) | completion, hover, definition, references, rename, diagnostics in VS Code | every row of 9.2 works on the samples |
 | 4. NuGet | a sample library package used from a sample app; SourceLink go to definition | `dotnet add package` and then `<Acme.Card>` works with no other step |
 | 5. React (JS), **stretch goal** | translator for the 7.3.3 subset, `@csx/runtime` with the core BCL subset, CSX3xxx analyzers, source maps, JavaScript builds in packages, `[JsComponent]`/`[JsModule]`, `@csx/vite` | the same TodoMVC source runs on Dom and React (JS); the test suite passes under Node |
 | Lazy loading (built for Dom) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy page in TodoMVC loads its assembly on first render, on Dom and React (JS) |

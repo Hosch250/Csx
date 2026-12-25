@@ -20,10 +20,13 @@ public sealed record CSharpText(TextSpan Span) : ICodePart;
 
 /// <summary>An element or, when <paramref name="Name"/> is empty, a fragment.</summary>
 /// <param name="NameSpan">The open tag's name. For a fragment, its "&lt;".</param>
+/// <param name="OpenTagEnd">Where the open tag ends, after its "&gt;" if it has one.</param>
+/// <param name="CloseNameSpan">The close tag's name. Null without a close tag.</param>
 /// <param name="TypeArguments">The span of "&lt;Order&gt;" in "&lt;List&lt;Order&gt; …&gt;".</param>
 public sealed record MarkupElement(
     string Name, TextSpan NameSpan, TextSpan? TypeArguments,
-    IReadOnlyList<MarkupAttribute> Attributes, IReadOnlyList<IMarkupChild> Children, TextSpan Span)
+    IReadOnlyList<MarkupAttribute> Attributes, IReadOnlyList<IMarkupChild> Children, TextSpan Span,
+    int OpenTagEnd, TextSpan? CloseNameSpan)
     : ICodePart, IMarkupChild
 {
     /// <summary>Case decides, as in React: lowercase is HTML, anything else is a component.</summary>

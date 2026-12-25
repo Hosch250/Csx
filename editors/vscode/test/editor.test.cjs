@@ -1,0 +1,127 @@
+// Runs inside VS Code, with the samples folder open. It never saves a file.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vscode = require("vscode");
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function until(what, get, seconds = 60) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(100)) {
+    const result = await get();
+    if (result) return result;
+  }
+  throw new Error(`Waited too long for ${what}. The text:\n${vscode.window.activeTextEditor?.document.getText()}`);
+}
+
+async function open(name) {
+  const [uri] = await vscode.workspace.findFiles(`**/${name}`);
+  return vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+}
+
+/** The position of "|" in the given piece of the document's text. */
+function at(document, marked) {
+  const start = document.getText().indexOf(marked.replace("|", ""));
+  assert.ok(start >= 0, `'${marked}' isn't in ${document.fileName}`);
+  return document.positionAt(start + marked.indexOf("|"));
+}
+
+/** Types at the position of "|", one character at a time. */
+async function type(editor, marked, text) {
+  if (marked) {
+    const caret = at(editor.document, marked);
+    editor.selection = new vscode.Selection(caret, caret);
+    await until("the caret to move", () => editor.selection.active.isEqual(caret), 5);
+  }
+  // The chat view takes the focus when VS Code starts.
+  await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+  for (const character of text) await vscode.commands.executeCommand("type", { text: character });
+}
+
+const ask = (command, document, marked, ...more) => vscode.commands.executeCommand(command, document.uri, at(document, marked), ...more);
+const nameOf = uri => uri.path.split("/").at(-1);
+
+const tests = {
+  async "correct code has no errors"() {
+    const { document } = await open("TodoApp.csxm");
+    // The hover is there once the projects are loaded.
+    await until("a hover", async () => (await ask("vscode.executeHoverProvider", document, "<New|Todo onAdd")).length > 0);
+    await sleep(1500);
+    assert.deepEqual(vscode.languages.getDiagnostics(document.uri), []);
+  },
+
+  async "hover shows a component's props"() {
+    const { document } = await open("TodoApp.csxm");
+    const [hover] = await ask("vscode.executeHoverProvider", document, "<New|Todo onAdd");
+    assert.match(hover.contents[0].value, /Node NewTodo\(Action<string> onAdd\)/);
+  },
+
+  async "go to definition crosses files and projects"() {
+    const { document } = await open("TodoApp.csxm");
+    const targets = [["<Todo|Item key", "TodoItem.csxm"], ["<TodoStats.Stats|Page active", "StatsPage.csxm"], ["TodoHooks.Use|Todos", "Todos.cs"]];
+    for (const [from, to] of targets) {
+      const found = await ask("vscode.executeDefinitionProvider", document, from);
+      assert.deepEqual(found.map(f => nameOf(f.uri ?? f.targetUri)), [to], from);
+    }
+  },
+
+  async "references and rename cover every file"() {
+    const { document } = await open("TodoItem.csxm");
+    const references = await ask("vscode.executeReferenceProvider", document, "Node Todo|Item(");
+    assert.deepEqual(references.map(r => nameOf(r.uri)).sort(), ["TodoApp.csxm", "TodoItem.csxm"]);
+
+    const edit = await ask("vscode.executeDocumentRenameProvider", document, "(Todo to|do,", "entry");
+    const changes = Object.fromEntries(edit.entries().map(([uri, edits]) => [nameOf(uri), edits.length]));
+    assert.equal(changes["TodoApp.csxm"], 1);
+    assert.ok(changes["TodoItem.csxm"] > 5);
+  },
+
+  async "completion offers props, tags and C#"() {
+    const { document } = await open("TodoApp.csxm");
+    const labels = async (marked, trigger) => (await ask("vscode.executeCompletionItemProvider", document, marked, trigger)).items.map(i => i.label.label ?? i.label);
+    // "todos" is the one at the caret. The others are set.
+    assert.deepEqual((await labels("<TodoList |todos", " ")).sort(), ["key", "todos"]);
+    assert.ok((await labels("<|NewTodo onAdd")).includes("ErrorBoundary"));
+    assert.ok((await labels("todos.|Count - active")).includes("FindAll"));
+  },
+
+  async "names in C# have semantic colors"() {
+    const { document } = await open("TodoApp.csxm");
+    const tokens = await vscode.commands.executeCommand("vscode.provideDocumentSemanticTokens", document.uri);
+    assert.ok(tokens.data.length > 100);
+  },
+
+  async "typing shows errors, and closes tags"() {
+    const editor = await open("StatsPage.csxm");
+    const { document } = editor;
+    await type(editor, "|<h2>Statistics", "<div");
+    await until("an error", () => vscode.languages.getDiagnostics(document.uri).length > 0);
+    await type(editor, null, ">");
+    await until("the close tag", () => document.getText().includes("<div></div><h2>"), 10);
+    await until("no errors", () => vscode.languages.getDiagnostics(document.uri).length === 0);
+    await until("the caret between the tags", () => editor.selection.active.isEqual(at(document, "<div>|</div>")), 5);
+
+    await type(editor, "{comp|leted} of", "x");
+    const [error] = await until("an error", () => vscode.languages.getDiagnostics(document.uri).length === 1 && vscode.languages.getDiagnostics(document.uri));
+    assert.equal(error.code, "CS0103");
+    assert.equal(document.getText(error.range), "compxleted");
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  },
+};
+
+exports.run = async () => {
+  // VS Code's own messages would bury these on the console.
+  const report = line => fs.appendFileSync(process.env.CSX_TEST_REPORT, line + "\n");
+  const failed = [];
+  for (const [name, test] of Object.entries(tests)) {
+    if (!name.includes(process.env.CSX_TEST_FILTER ?? "")) continue;
+    const start = Date.now();
+    try {
+      await test();
+      report(`ok     ${name} (${Date.now() - start} ms)`);
+    } catch (error) {
+      failed.push(name);
+      report(`FAILED ${name}\n${error.stack}`);
+    }
+  }
+  if (failed.length > 0) throw new Error(`${failed.length} failed`);
+};

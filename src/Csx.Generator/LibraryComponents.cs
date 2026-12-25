@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 namespace Csx.Generator;
 
 /// <summary>Finds the components in referenced assemblies that code here needs to know more about.</summary>
-internal static class LibraryComponents
+public static class LibraryComponents
 {
     /// <summary>Those with a [Rest] parameter.</summary>
     public static ComponentIndex Find(Compilation compilation) =>

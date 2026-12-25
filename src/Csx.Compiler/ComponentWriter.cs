@@ -91,7 +91,7 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
     {
         if (prop.Default is not { } defaultValue)
         {
-            Copy(prop.Type, prop.IsRequired ? "public required " : "public ").Add($" {prop.Name} {{ get; init; }}\n");
+            CopyName(Copy(prop.Type, prop.IsRequired ? "public required " : "public "), prop).Add(" { get; init; }\n");
             return;
         }
 
@@ -101,8 +101,8 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
         Copy(prop.Type, isConst ? "private const " : "private static readonly ").Add($" _default{index} = ");
         Copy(defaultValue).Add($";\nprivate readonly bool _isSet{index};\n");
         Copy(prop.Type, "private readonly ").Add($" _value{index};\n");
-        Copy(prop.Type, "public ").Add(
-            $" {prop.Name} {{ get => _isSet{index} ? _value{index} : _default{index}; init {{ _value{index} = value; _isSet{index} = true; }} }}\n");
+        CopyName(Copy(prop.Type, "public "), prop).Add(
+            $" {{ get => _isSet{index} ? _value{index} : _default{index}; init {{ _value{index} = value; _isSet{index} = true; }} }}\n");
     }
 
     private void WriteCreateMethods()
@@ -141,8 +141,8 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
     {
         if (prop.IsRest) output.Add("[global::Csx.Rest] ");
         return prop.Default is null
-            ? Copy(prop.Type).Add($" {prop.Name}{end}")
-            : Copy(prop.Type, "global::Csx.Optional<").Add($"> {prop.Name}{end}");
+            ? CopyName(Copy(prop.Type), prop).Add(end)
+            : CopyName(Copy(prop.Type, "global::Csx.Optional<").Add(">"), prop).Add(end);
     }
 
     private void WriteRender(bool withBody)
@@ -150,7 +150,7 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
         output.Add($"public static {Node} Render(Props props) => Body({string.Join(", ", component.Props.Select(p => "props." + p.Name))});\n");
         output.Add($"private static {Node} Body(");
         for (var i = 0; i < component.Props.Count; i++)
-            Copy(component.Props[i].Type, i == 0 ? "" : ", ").Add(" " + component.Props[i].Name);
+            CopyName(Copy(component.Props[i].Type, i == 0 ? "" : ", "), component.Props[i]);
         output.Add(")\n");
 
         SyntaxNode? body = withBody ? (SyntaxNode?)component.Body ?? component.ExpressionBody : null;
@@ -175,4 +175,7 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
     }
 
     private MappedText.Builder Copy(SyntaxNodeOrToken syntax, string before = "") => output.Add(before).Add(code, syntax.Span);
+
+    private MappedText.Builder CopyName(MappedText.Builder after, Prop prop) =>
+        after.Add(" ").Add(code, prop.Parameter.Identifier.Span, isName: true);
 }

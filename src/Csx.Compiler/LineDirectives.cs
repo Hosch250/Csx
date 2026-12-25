@@ -15,6 +15,7 @@ internal static class LineDirectives
         var position = 0;
         foreach (var segment in text.Segments)
         {
+            if (segment.Kind == MappingKind.NameCopy) continue;
             output.Append(text.Text, position, segment.Span.Start - position);
             WriteSegment(output, text.Text.Substring(segment.Span.Start, segment.Span.Length), segment.Source, source, path);
             position = segment.Span.End;
