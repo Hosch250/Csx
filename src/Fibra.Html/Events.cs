@@ -2,12 +2,6 @@ using Fibra.Browser;
 
 namespace Fibra;
 
-/// <summary>Lets a handler's event type create itself from the browser's event.</summary>
-public interface IEvent<TSelf> where TSelf : IEvent<TSelf>
-{
-    static abstract TSelf Read(IJsObject native);
-}
-
 /// <summary>
 /// What handlers receive (spec 5.3). The values are copied from the browser's event, so they stay valid after an await.
 /// Target is the live element.
@@ -24,7 +18,7 @@ public class Event : IEvent<Event>
     static Event IEvent<Event>.Read(IJsObject native) => new(native);
 
     /// <summary>Such as "click".</summary>
-    public string Type { get; internal set; } = "";
+    public string Type { get => field ??= Js.String(_native?.Get("type")); internal set; }
     /// <summary>The element that the event happened on.</summary>
     public DomElement? Target => field ??= Js.NullableWrap<DomElement>(_native?.Get("target"));
     /// <summary>The element whose handler is running. It's only set while the handler runs, up to the first await.</summary>

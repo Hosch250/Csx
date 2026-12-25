@@ -1,0 +1,72 @@
+Node RowsDemo() {
+  // A function as a ref keeps each row's element under its number, and forgets it when the row goes away.
+  var rows = UseRef(new Dictionary<int, HtmlLIElement>()).Current!;
+
+  void GoTo(int row) => rows[row].ScrollIntoView("center", behavior: "smooth");
+
+  return (
+    <Demo name="ScrollIntoView" about="Finds the element of a row through a function as its ref, and scrolls to it.">
+      <button onClick={() => GoTo(1)}>First</button>
+      <button onClick={() => GoTo(25)}>Middle</button>
+      <button onClick={() => GoTo(50)}>Last</button>
+      <ol className="rows">
+        {Enumerable.Range(1, 50).Select(row => (
+          <li key={row} ref={element => {
+            rows[row] = element;
+            return () => rows.Remove(row);
+          }}>Row {row}</li>
+        ))}
+      </ol>
+    </Demo>
+  );
+}
+
+Node DatasetDemo() {
+  var (color, setColor) = UseState("none");
+
+  // One handler for all buttons. "itemColor" is the attribute data-item-color.
+  void Pick(MouseEvent e) {
+    if (e.Target?.Closest("button")?.Dataset["itemColor"] is { } picked) setColor(picked);
+  }
+
+  return (
+    <Demo name="Dataset" about="Reads the data attributes of an element, here of the button that was clicked.">
+      <span onClick={Pick}>
+        <button data-item-color="red">Red</button>
+        <button data-item-color="green">Green</button>
+        <button data-item-color="blue">Blue</button>
+      </span>
+      <output>{color}</output>
+    </Demo>
+  );
+}
+
+Node DialogDemo() {
+  var dialog = UseRef<HtmlDialogElement>();
+  var (text, setText) = UseState("");
+  var (last, setLast) = UseState("not opened yet");
+
+  // Escape cancels a dialog, which then closes, unless the handler prevents it.
+  void Cancel(Event e) {
+    if (text == "") return;
+    e.PreventDefault();
+    setLast("still open, because there's text in it");
+  }
+
+  void Open() {
+    setLast("open");
+    dialog.Current?.ShowModal();
+  }
+
+  return (
+    <Demo name="Dialog" about="onCancel comes with the Escape key, and onClose whenever the dialog closes. With text in the box, Escape doesn't close it.">
+      <button onClick={Open}>Open</button>
+      <output>{last}</output>
+      <dialog ref={dialog} onCancel={Cancel} onClose={() => setLast("closed")}>
+        <input aria-label="Text" placeholder="Type something" value={text} onChange={e => setText(e.Target.Value)}/>
+        <button onClick={() => dialog.Current?.Close()}>Close</button>
+        <p>{last}</p>
+      </dialog>
+    </Demo>
+  );
+}

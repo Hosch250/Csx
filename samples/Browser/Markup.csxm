@@ -1,0 +1,28 @@
+Node SpreadDemo() {
+  var warning = new Badge.Props { text = "Warning", color = "darkorange" };
+  var loud = new Badge.Props { isBold = true };
+
+  return (
+    <Demo name="Spreads" about="A component can take several spreads, anywhere among its attributes. The last one that sets a prop wins.">
+      <p><Badge {...warning}/> as it is</p>
+      <p><Badge text="Unused" isBold {...warning}/> bold, because the spread doesn't say. The text comes from the spread</p>
+      <p><Badge {...warning} text="Careful"/> with another text</p>
+      <p><Badge {...warning} {...loud}/> from two spreads</p>
+    </Demo>
+  );
+}
+
+Node Badge(string? text = null, string? color = null, bool isBold = false) =>
+  <span style={new() { color = color, fontWeight = isBold ? "bold" : "normal" }}>{text}</span>;
+
+Node NullableNumberDemo() {
+  var (text, setText) = UseState("21");
+  int? number = int.TryParse(text, out var parsed) ? parsed : null;
+
+  return (
+    <Demo name="Nullable numbers" about="A number that is null shows nothing. Type something that isn't a number.">
+      <input aria-label="Number" value={text} onChange={e => setText(e.Target.Value)}/>
+      <output>Twice: [{number * 2}]</output>
+    </Demo>
+  );
+}

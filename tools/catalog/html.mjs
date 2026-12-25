@@ -16,14 +16,17 @@ export function generateHtml({ checker, find }, { aliases }, output) {
     .map(m => ({ name: m.name.text, type: m.type?.getText().replace(/\s+/g, " ") ?? "any" }));
 
   const events = eventsOf(members("DOMAttributes"));
-  output.write("Events", "Fibra", eventLines(events));
-
   const { elements, classes } = elementsOf(checker, find);
+  // Such as onClose, which only <dialog> has.
+  const ownEvents = c => (c.interface && !["HtmlProps", "SvgProps"].includes(c.name) ? eventsOf(members(c.interface)) : [])
+    .filter(own => !events.some(e => e.name === own.name));
+  output.write("Events", "Fibra", eventLines(events, [...classes.values()].flatMap(ownEvents)));
+
   output.write("Elements", "Fibra", wrap("public static partial class Html", elements.map(elementLine)));
   const inherited = { HtmlProps: members("HTMLAttributes"), MediaProps: [...members("HTMLAttributes"), ...members("MediaHTMLAttributes")] };
   const ownMembers = c => (c.interface ? members(c.interface) : []).filter(m => !inherited[c.base]?.some(i => i.name === m.name));
   output.write("HtmlProps", "Fibra", wrap("public static partial class Html", [...classes.values()].filter(c => c.name !== "SvgProps")
-    .flatMap(c => propsClass(c, ownMembers(c), aliases))));
+    .flatMap(c => propsClass(c, ownMembers(c), aliases, ownEvents(c)))));
   output.write("SvgProps", "Fibra", wrap("public static partial class Html",
     propsClass(classes.get("SvgProps"), members("SVGAttributes"), aliases)));
 }
@@ -42,10 +45,12 @@ function eventsOf(attributes) {
   });
 }
 
-function eventLines(events) {
-  const holders = events.map(e => `public static HandlerOverloads<${e.event}> ${e.name} => HandlerOverloads<${e.event}>.Instance;`);
-  const properties = events.map(e =>
-    `    public Handler<${e.event}>? ${e.name} { init => Listen("${e.domName}", value${e.isCapture ? ", capture: true" : ""}); }`);
+const eventProperty = e =>
+  `public Handler<${e.event}>? ${e.name} { init => Listen("${e.domName}", value${e.isCapture ? ", capture: true" : ""}); }`;
+
+function eventLines(events, ownEvents) {
+  const holders = [...events, ...new Map(ownEvents.map(e => [e.name, e])).values()].map(e => `public static HandlerOverloads<${e.event}> ${e.name} => HandlerOverloads<${e.event}>.Instance;`);
+  const properties = events.map(e => "    " + eventProperty(e));
   for (const [tag, props] of Object.entries(controls)) {
     const event = `ChangeEvent<Browser.${controlElement(props)}>`;
     holders.push(`/// <summary>What onChange lowers to on an ${tag} element.</summary>`,
@@ -92,15 +97,18 @@ function htmlClass(attributes, dom, find) {
 const elementLine = ({ tag, props }) =>
   `public static Element ${escape(tag)}(${props}? props, params Node?[] children) => Create("${tag}", props, children);`;
 
-function propsClass({ name, base, dom, isAbstract }, members, aliases) {
+function propsClass({ name, base, dom, isAbstract }, members, aliases, events = []) {
   const kind = isAbstract ? "abstract " : name === "HtmlProps" ? "" : "sealed ";
   const isSvg = name === "SvgProps";
   const isControl = Object.values(controls).includes(name);
   const lines = members.filter(m => !handWritten.has(m.name) && !(isControl && handWrittenOnControls.has(m.name)) && !m.name.startsWith("on")
     && !m.name.startsWith("aria-")).map(m => attributeLine(m, isSvg, aliases));
+  lines.push(...events.map(eventProperty));
   if (dom) {
     const isNew = base === "ElementProps" ? "" : "new ";
-    lines.push(`public ${isNew}IRefTarget<Browser.${dom}>? @ref { init => Reference(value); }`);
+    lines.push(`public ${isNew}IRefTarget<Browser.${dom}>? @ref { init => Reference(value); }`,
+      `/// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.${name}.Ref.Of(x).</summary>`,
+      `public ${isNew}static RefOverloads<Browser.${dom}> Ref => RefOverloads<Browser.${dom}>.Instance;`);
   }
   if (isControl)
     lines.push(`public new Handler<ChangeEvent<Browser.${controlElement(name)}>>? onChange { init => Listen("change", value); }`);

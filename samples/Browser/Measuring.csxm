@@ -1,0 +1,57 @@
+Node TextWidthDemo() {
+  var (text, setText) = UseState("As wide as this");
+  var (width, setWidth) = UseState(0.0);
+  var element = UseRef<SvgElement>();
+
+  var measure = UseEffectEvent(() => {
+    // SVG elements all have one type. As gives access to what only texts have.
+    if (element.Current is { } drawn) setWidth(drawn.As<SvgTextContentElement>().GetComputedTextLength());
+  });
+
+  // Before the browser paints, so nobody sees a line of the wrong length.
+  UseLayoutEffect(measure, [text]);
+
+  // A web font that arrives later changes the width again.
+  UseEffect(async cancel => {
+    await Document.Fonts.Ready;
+    measure();
+  }, Deps.Once);
+
+  return (
+    <Demo name="Document.Fonts" about="Measures a text, and again once the page's fonts are there. The line is always as long as the text.">
+      <input aria-label="Text to measure" value={text} onChange={e => setText(e.Target.Value)}/>
+      <output>{Math.Round(width)} pixels</output>
+      <svg>
+        <text ref={element} x="0" y="30">{text}</text>
+        <line x1="0" x2={width} y1="42" y2="42"/>
+      </svg>
+    </Demo>
+  );
+}
+
+Node FrameDemo() {
+  var (isMoving, setIsMoving) = UseState(false);
+  var ball = UseRef<HtmlDivElement>();
+
+  UseEffect(() => {
+    if (!isMoving) return null;
+    Action? stop = null;
+
+    // With the time of the frame, it's equally fast on every screen. It changes the element itself, not state, because
+    // rendering 60 times a second would be a waste.
+    void Move(double time) {
+      if (ball.Current is { } element) element.Style.Transform = $"translateX({100 + 100 * Math.Sin(time / 500):0}px)";
+      stop = Window.RequestAnimationFrame(Move);
+    }
+
+    stop = Window.RequestAnimationFrame(Move);
+    return () => stop?.Invoke();
+  }, [isMoving]);
+
+  return (
+    <Demo name="RequestAnimationFrame" about="Runs before each paint, and gets the time of the frame.">
+      <button onClick={() => setIsMoving(!isMoving)}>{isMoving ? "Stop" : "Move"}</button>
+      <div ref={ball} className="ball"/>
+    </Demo>
+  );
+}

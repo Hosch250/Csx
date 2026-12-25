@@ -1,0 +1,80 @@
+/// <summary>Functions as a ref.</summary>
+public class RefTests {
+  [Fact]
+  public void AFunctionGetsTheElementAndThenNull() {
+    var calls = new List<string>();
+    Action<HtmlInputElement?> keep = input => calls.Add(input?.Name ?? "gone");
+    var screen = Render(<input name="a" ref={keep}/>);
+    Assert.Equal(["a"], calls);
+    // The same function isn't called again.
+    screen.Render(<input name="b" ref={keep}/>);
+    Assert.Equal(["a"], calls);
+    screen.Unmount();
+    Assert.Equal(["a", "gone"], calls);
+  }
+
+  [Fact]
+  public void ANewFunctionReplacesTheOldOne() {
+    var calls = new List<string>();
+    var screen = new TestScreen();
+    foreach (var name in new[] { "1", "2" }) screen.Render(<p ref={p => calls.Add(p is null ? $"{name} gone" : name)}/>);
+    Assert.Equal(["1", "1 gone", "2"], calls);
+    screen.Render(<p/>);
+    Assert.Equal(["1", "1 gone", "2", "2 gone"], calls);
+  }
+
+  [Fact]
+  public void AFunctionCanReturnItsCleanup() {
+    var calls = new List<string>();
+    var screen = Render(<button ref={button => {
+      calls.Add(button.TagName);
+      return () => calls.Add("clean");
+    }}/>);
+    Assert.Equal(["BUTTON"], calls);
+    screen.Unmount();
+    Assert.Equal(["BUTTON", "clean"], calls);
+  }
+
+  [Fact]
+  public void KeepsTheElementsOfAListByKey() {
+    var rows = new Dictionary<string, HtmlLIElement>();
+    var screen = Render(<Rows items={["a", "b"]} rows={rows}/>);
+    Assert.Equal(["a", "b"], rows.Keys.Order());
+    Assert.Equal("b", rows["b"].TextContent);
+    screen.Render(<Rows items={["b", "c"]} rows={rows}/>);
+    Assert.Equal(["b", "c"], rows.Keys.Order());
+  }
+
+  [Fact]
+  public void OtherShapes() {
+    HtmlElement? kept = null;
+    void Keep(HtmlElement? element) => kept = element;
+    var screen = Render(<p ref={Keep}/>);
+    Assert.Equal("P", kept!.TagName);
+    var none = Render(<><p ref={null}/><svg ref={svg => kept = null}/></>);
+    Assert.Null(kept);
+    // Through a [Rest] parameter.
+    var tag = "";
+    Render(<Plain ref={button => tag = button?.Type ?? tag} type="reset"/>);
+    Assert.Equal("reset", tag);
+  }
+
+  [Fact]
+  public void ItsExceptionsGoToTheBoundary() {
+    var screen = Render(<ErrorBoundary fallback={(error, _) => <b>{error.Message}</b>}><p ref={_ => throw new InvalidOperationException("no")}/></ErrorBoundary>);
+    Assert.Equal("<b>no</b>", screen.Html);
+  }
+}
+
+Node Rows(string[] items, Dictionary<string, HtmlLIElement> rows) => (
+  <ul>
+    {items.Select(item => (
+      <li key={item} ref={row => {
+        rows[item] = row;
+        return () => rows.Remove(item);
+      }}>{item}</li>
+    ))}
+  </ul>
+);
+
+Node Plain([Rest] Html.ButtonProps? rest) => <button {...rest}/>;

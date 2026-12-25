@@ -75,7 +75,8 @@ public class ErrorPositionTests
     [InlineData("Node A([Rest] [|int|] a) => <p>{a}</p>;", "CSX0306")]
     [InlineData("Node A([Rest] Html.HtmlProps? a, [|[Rest] Html.HtmlProps? b|]) => <p {...a}{...b}/>;", "CSX0305")]
     [InlineData("[|int x = 5;|]", "CSX0308")]
-    [InlineData("Node A(string? x) => <p>{x}</p>; Node B(A.Props p) => <A [|x|]=\"1\" {...p}/>;", "CSX0008")]
+    [InlineData("Node A(string? x) => <p>{x}</p>; Node B(A.Props p) => <A [|y|]=\"1\" {...p}/>;", "CS1739")]
+    [InlineData("Node A(string? x) => <p>{x}</p>; Node B(A.Props p) => <A {...p} [|data-y|]=\"1\"/>;", "CSX0006")]
     [InlineData("Node A(string? x) => <p>{x}</p>; Node B() => <A [|data-x|]=\"1\"/>;", "CSX0006")]
     [InlineData("Node A() => <p [|accept-charset|]=\"1\"/>;", "CSX0006")]
     public Task Declaration_rules(string source, string id) => Harness.Expect(source, id);

@@ -20,6 +20,7 @@ internal sealed partial class JsHandle : IJsObject
 
     public object? Get(string property) => FromNative(JsGet(Native, property));
     public void Set(string property, object? value) => JsSet(Native, property, ToNativeValue(value));
+    public async Task<object?> GetAsync(string property) => FromNative(await JsGetAsync(Native, property));
     public object? Call(string method, params object?[] arguments) => FromNative(JsCall(Native, method, ToNative(arguments)));
     public async Task<object?> CallAsync(string method, params object?[] arguments) =>
         FromNative(await JsCallAsync(Native, method, ToNative(arguments)));
@@ -28,7 +29,7 @@ internal sealed partial class JsHandle : IJsObject
 
     private static object? FromNative(object? value) => value is JSObject native ? new JsHandle(native) : value;
     private static object? ToNativeValue(object? value) => value is JsHandle handle ? handle.Native : value;
-    private static object?[] ToNative(object?[] arguments) => Js.TrimArguments(arguments).Select(ToNativeValue).ToArray();
+    internal static object?[] ToNative(object?[] arguments) => Js.TrimArguments(arguments).Select(ToNativeValue).ToArray();
 
     // .NET has one proxy per JavaScript object.
     public override bool Equals(object? obj) => obj is JsHandle other && ReferenceEquals(Native, other.Native);
@@ -37,6 +38,10 @@ internal sealed partial class JsHandle : IJsObject
     [JSImport("get", "fibra-browser")]
     [return: JSMarshalAs<JSType.Any>]
     private static partial object? JsGet(JSObject target, string property);
+
+    [JSImport("getAsync", "fibra-browser")]
+    [return: JSMarshalAs<JSType.Promise<JSType.Any>>]
+    private static partial Task<object?> JsGetAsync(JSObject target, string property);
 
     [JSImport("set", "fibra-browser")]
     private static partial void JsSet(JSObject target, string property, [JSMarshalAs<JSType.Any>] object? value);
@@ -56,9 +61,9 @@ internal sealed partial class JsRuntime : IJsRuntime
 {
     public IJsObject Global(string name) => new JsHandle(JsGlobal(name));
 
-    public Action Listen(IJsObject target, string eventType, Action<IJsObject> listener)
+    public Action Listen(IJsObject target, string eventType, Action<IJsObject> listener, ListenOptions options)
     {
-        var id = JsListen(JsHandle.ToNative(target), eventType, e => listener(new JsHandle(e)));
+        var id = JsListen(JsHandle.ToNative(target), eventType, e => listener(new JsHandle(e)), options.Capture, options.Once, options.Passive);
         return () => JsUnlisten(id);
     }
 
@@ -67,6 +72,14 @@ internal sealed partial class JsRuntime : IJsRuntime
         var id = JsSchedule(function, callback, milliseconds);
         return () => JsCancel(function, id);
     }
+
+    public Action RequestFrame(Action<double> callback)
+    {
+        var id = JsRequestFrame(callback);
+        return () => JsCancel("requestAnimationFrame", id);
+    }
+
+    public IJsObject New(string type, params object?[] arguments) => new JsHandle(JsNew(type, JsHandle.ToNative(arguments)));
 
     public IJsObject CreateObserver(string type, Action<IJsObject> callback, double threshold) =>
         new JsHandle(JsCreateObserver(type, entries => callback(new JsHandle(entries)), threshold));
@@ -85,13 +98,20 @@ internal sealed partial class JsRuntime : IJsRuntime
     private static partial JSObject JsGlobal(string name);
 
     [JSImport("listen", "fibra-browser")]
-    private static partial int JsListen(JSObject target, string type, [JSMarshalAs<JSType.Function<JSType.Object>>] Action<JSObject> listener);
+    private static partial int JsListen(JSObject target, string type, [JSMarshalAs<JSType.Function<JSType.Object>>] Action<JSObject> listener,
+        bool capture, bool once, bool? passive);
 
     [JSImport("unlisten", "fibra-browser")]
     private static partial void JsUnlisten(int id);
 
     [JSImport("schedule", "fibra-browser")]
     private static partial double JsSchedule(string function, [JSMarshalAs<JSType.Function>] Action callback, double milliseconds);
+
+    [JSImport("requestFrame", "fibra-browser")]
+    private static partial double JsRequestFrame([JSMarshalAs<JSType.Function<JSType.Number>>] Action<double> callback);
+
+    [JSImport("create", "fibra-browser")]
+    private static partial JSObject JsNew(string type, [JSMarshalAs<JSType.Array<JSType.Any>>] object?[] arguments);
 
     [JSImport("cancel", "fibra-browser")]
     private static partial void JsCancel(string function, double id);

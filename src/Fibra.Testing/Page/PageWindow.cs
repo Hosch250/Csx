@@ -13,6 +13,7 @@ internal sealed class PageWindow : PageObject
         Set("localStorage", new PageStorage("localStorage"));
         Set("sessionStorage", new PageStorage("sessionStorage"));
         Set("navigator", new PageObject("navigator") { ["language"] = "en-US", ["languages"] = new PageList(["en-US"]), ["onLine"] = true, ["cookieEnabled"] = true, ["userAgent"] = "Fibra.Testing" });
+        Set("performance", new PageObject("performance") { ["now"] = new Func<object?[], object?>(_ => page.Now) });
         Set("innerWidth", 1024);
         Set("innerHeight", 768);
         Set("devicePixelRatio", 1);
@@ -33,6 +34,16 @@ internal sealed class PageWindow : PageObject
             target = next;
         }
         target.Set(names[^1], value);
+    }
+
+    /// <summary>"new Intl.NumberFormat(…)", for which a test stubs "Intl.NumberFormat" with a function.</summary>
+    public IJsObject Create(string type, object?[] arguments)
+    {
+        var names = type.Split('.');
+        PageObject? parent = this;
+        foreach (var name in names[..^1]) parent = parent?.Get(name) as PageObject;
+        if (parent?.Get(names[^1]) is null) throw new NotSupportedException($"The page of a test has no {type}. Add a stand-in before rendering: screen.Stub(\"{type}\", arguments => …), which returns the object.");
+        return parent.Call(names[^1], arguments) as IJsObject ?? throw new InvalidOperationException($"The stub for {type} must return an object.");
     }
 
     public override object? Get(string property) => property == "origin" ? Address.Get(property) : base.Get(property);
@@ -63,6 +74,20 @@ internal sealed class PageDocument : PageObject
         Set("readyState", "complete");
         Set("visibilityState", "visible");
         Set("hidden", false);
+        Set("fonts", LoadedFonts());
+    }
+
+    /// <summary>A test doesn't load fonts, so nothing has to wait for them.</summary>
+    private static PageObject LoadedFonts()
+    {
+        var fonts = new PageObject("document.fonts")
+        {
+            ["status"] = "loaded",
+            ["check"] = new Func<object?[], object?>(_ => true),
+            ["load"] = new Func<object?[], object?>(_ => new PageList([])),
+        };
+        fonts.Set("ready", fonts);
+        return fonts;
     }
 
     public PageNode Body { get; } = new("body");

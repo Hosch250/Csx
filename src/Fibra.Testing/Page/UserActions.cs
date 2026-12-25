@@ -110,6 +110,13 @@ internal sealed partial class UserActions(Page page)
         if (dialog.Attributes.Remove("open")) Fire(dialog, new("close") { Bubbles = false });
     }
 
+    /// <summary>What Escape does. A handler of "cancel" can keep the dialog open.</summary>
+    private void CancelDialog()
+    {
+        var dialog = page.Document.Body.Elements.LastOrDefault(e => e is { Tag: "dialog", IsModal: true } && e.Attributes.ContainsKey("open"));
+        if (dialog is not null && Fire(dialog, new("cancel") { Bubbles = false })) CloseDialog(dialog);
+    }
+
     public void Submit(PageNode form, PageNode? button)
     {
         var skipsChecks = form.Attributes.ContainsKey("novalidate") || button?.Attributes.ContainsKey("formnovalidate") == true;

@@ -28,6 +28,9 @@ internal class PageObject(string name) : IJsObject
         return result is Task<object?> task ? await task : result;
     }
 
+    /// <summary>The property can hold a promise, or the value itself.</summary>
+    public async Task<object?> GetAsync(string property) => Get(property) is Task<object?> task ? await task : Get(property);
+
     protected virtual object? Invoke(string method, object?[] arguments) => throw new NotSupportedException(
         $"The page of a test has no {Name}.{method}(). Stand-ins can be added to global objects before rendering, such as screen.Stub(\"navigator.share\", arguments => null).");
 
@@ -56,5 +59,6 @@ internal sealed class PageList(IEnumerable<object?> items) : IJsObject
     public object? Get(string property) => property == "length" ? (double)_items.Length : int.TryParse(property, out var index) ? _items.ElementAtOrDefault(index) : null;
     public void Set(string property, object? value) => throw new NotSupportedException("Lists of a page are read-only.");
     public object? Call(string method, params object?[] arguments) => throw new NotSupportedException($"The page of a test has no {method}() on lists.");
+    public Task<object?> GetAsync(string property) => Task.FromResult(Get(property));
     public Task<object?> CallAsync(string method, params object?[] arguments) => Task.FromResult(Call(method, arguments));
 }

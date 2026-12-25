@@ -14,4 +14,5 @@ public sealed partial class DomRect(IJsObject handle) : JsObject(handle), IJsWra
     public double Bottom => Js.Number(Handle.Get("bottom"));
     public double Left => Js.Number(Handle.Get("left"));
     public double Right => Js.Number(Handle.Get("right"));
+    public double Top => Js.Number(Handle.Get("top"));
 }

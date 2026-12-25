@@ -90,6 +90,11 @@ internal sealed partial class UserActions
             FocusNext(isBackward: modifiers.Shift);
             return;
         }
+        if (key == "Escape")
+        {
+            CancelDialog();
+            return;
+        }
         var isShortcut = modifiers.Ctrl || modifiers.Alt || modifiers.Meta;
         if (key == "Enter") PressEnter(target, modifiers);
         else if (!target.IsTextBox) return;

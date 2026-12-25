@@ -89,6 +89,8 @@ internal sealed class Fiber : Journaled<FiberState>, IComponentInstance, IDiscar
     public Html.ElementProps? CommittedProps { get; set; }
     /// <summary>Whether its ref must be set once the commit's DOM operations are done.</summary>
     public bool NeedsRef { get; set; }
+    /// <summary>Tells the ref that the element is gone. Null when nothing has to.</summary>
+    public Action? DetachRef { get; set; }
 
     /// <summary>What UseFormStatus reads. Only for forms, once it's needed.</summary>
     public FormState? Form { get; set; }

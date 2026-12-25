@@ -10,11 +10,13 @@ internal sealed class Page
 
     static Page() => Js.Runtime = new PageRuntime();
 
+    private readonly long _start;
     private bool _isActing;
 
     public Page(TimeProvider time)
     {
         Time = time;
+        _start = time.GetTimestamp();
         Document = new(this);
         Window = new(this);
         Events = new(this);
@@ -28,6 +30,8 @@ internal sealed class Page
         ?? throw new InvalidOperationException("The browser's API needs a page. Create a TestScreen first, and use it in the same test method, or inside screen.Act(…).");
 
     public TimeProvider Time { get; }
+    /// <summary>What performance.now() returns.</summary>
+    public double Now => Time.GetElapsedTime(_start).TotalMilliseconds;
     public PageLoop Loop { get; } = new();
     public PageDocument Document { get; }
     public PageWindow Window { get; }

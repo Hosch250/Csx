@@ -7,8 +7,8 @@ public sealed class MemoAttribute : Attribute;
 /// <summary>What a "ref" attribute accepts. A Ref to a base type works too: Ref&lt;HtmlElement&gt; on an input.</summary>
 public interface IRefTarget<in T>
 {
-    /// <summary>Called with the element when it mounts, and with null when it unmounts.</summary>
-    void Set(T? value);
+    /// <summary>Called with the element when it mounts. Returns what to run when it unmounts, or null for nothing.</summary>
+    Action? Attach(T value);
 }
 
 /// <summary>A box that keeps its value between renders. Changing it doesn't render anything.</summary>
@@ -16,7 +16,11 @@ public sealed class Ref<T>(T? initial = default) : IRefTarget<T>
 {
     public T? Current { get; set; } = initial;
 
-    void IRefTarget<T>.Set(T? value) => Current = value;
+    Action? IRefTarget<T>.Attach(T value)
+    {
+        Current = value;
+        return () => Current = default;
+    }
 }
 
 internal sealed class MemoCell<T>(T value, Deps deps)

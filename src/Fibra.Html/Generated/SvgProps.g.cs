@@ -269,6 +269,8 @@ public static partial class Html
         public StringOrNumber? z { init => Attribute("z", value); }
         public string? zoomAndPan { init => Attribute("zoomAndPan", value); }
         public IRefTarget<Browser.SvgElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.SvgProps.Ref.Of(x).</summary>
+        public static RefOverloads<Browser.SvgElement> Ref => RefOverloads<Browser.SvgElement>.Instance;
     }
 
 }

@@ -1,0 +1,55 @@
+Node ShortcutDemo() {
+  var search = UseRef<HtmlInputElement>();
+
+  // The type of the parameter decides which event the listener gets. What Listen returns removes it again.
+  UseEffect(() => Window.Listen("keydown", (KeyboardEvent e) => {
+    if (e.Key != "/" || Document.ActiveElement == search.Current) return;
+    e.PreventDefault(); // or the box would get the "/"
+    search.Current?.Focus();
+  }), Deps.Once);
+
+  return (
+    <Demo name="Window.Listen" about="Hears events from the whole page. Press / anywhere to get to the box.">
+      <input ref={search} type="search" aria-label="Search" placeholder="Search"/>
+    </Demo>
+  );
+}
+
+Node CaptureDemo() {
+  var (isLocked, setIsLocked) = UseState(true);
+  var (clicks, setClicks) = UseState(0);
+  var box = UseRef<HtmlDivElement>();
+
+  // Capture means on the way down: the div gets the click before the button in it does, and can keep it.
+  UseEffect(() => {
+    if (!isLocked) return null;
+    return box.Current?.Listen("click", (MouseEvent e) => e.StopPropagation(), new() { Capture = true });
+  }, [isLocked]);
+
+  return (
+    <Demo name="Capture" about="Gets an event before the elements inside do. While it's locked, clicks don't reach the button.">
+      <label><input type="checkbox" checked={isLocked} onChange={e => setIsLocked(e.Target.Checked)}/>Locked</label>
+      <div ref={box}>
+        <button onClick={() => setClicks(clicks + 1)}>Click me</button>
+        <output>{clicks}</output>
+      </div>
+    </Demo>
+  );
+}
+
+Node WheelDemo() {
+  var (size, setSize) = UseState(16.0);
+  var box = UseRef<HtmlDivElement>();
+
+  // onWheel can't stop the page from scrolling, as in React. A listener that isn't passive can.
+  UseEffect(() => box.Current?.Listen("wheel", (WheelEvent e) => {
+    e.PreventDefault();
+    setSize(s => Math.Clamp(s - e.DeltaY / 20, 8, 60));
+  }, new() { Passive = false }), Deps.Once);
+
+  return (
+    <Demo name="Passive" about="Turn the mouse wheel over the box: the text grows, and the page doesn't scroll.">
+      <div ref={box} className="zoom"><span style={new() { fontSize = size }}>Bigger or smaller</span></div>
+    </Demo>
+  );
+}

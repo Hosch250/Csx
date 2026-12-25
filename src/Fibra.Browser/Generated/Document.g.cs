@@ -73,6 +73,7 @@ public static partial class Document
     public static DomElement? PointerLockElement => Js.NullableWrap<DomElement>(Handle.Get("pointerLockElement"));
     public static DomElement? ElementFromPoint(double x, double y) => Js.NullableWrap<DomElement>(Handle.Call("elementFromPoint", x, y));
     public static IReadOnlyList<DomElement> ElementsFromPoint(double x, double y) => Js.List<DomElement>(Handle.Call("elementsFromPoint", x, y));
+    public static FontFaceSet Fonts => Js.Wrap<FontFaceSet>(Handle.Get("fonts"));
     public static double ChildElementCount => Js.Number(Handle.Get("childElementCount"));
     public static DomElement? FirstElementChild => Js.NullableWrap<DomElement>(Handle.Get("firstElementChild"));
     public static DomElement? LastElementChild => Js.NullableWrap<DomElement>(Handle.Get("lastElementChild"));

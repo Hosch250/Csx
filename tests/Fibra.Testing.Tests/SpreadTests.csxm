@@ -1,0 +1,51 @@
+/// <summary>Spreads on components: what comes later wins, and only what is set counts.</summary>
+public class SpreadTests {
+  private static string Show(Node node) => Render(node).GetByRole("note").Text;
+
+  [Fact]
+  public void AnAttributeBeforeASpreadIsADefault() {
+    Assert.Equal("a 1 x 0", Show(<Card size={1} hint="x" {...new Card.Props { title = "a" }}/>));
+    Assert.Equal("a 2 y 0", Show(<Card size={1} hint="x" {...new Card.Props { title = "a", size = 2, hint = "y" }}/>));
+    // The default value counts when it was passed.
+    Assert.Equal("a 5 none 0", Show(<Card size={1} {...new Card.Props { title = "a", size = 5 }}/>));
+  }
+
+  [Fact]
+  public void ALaterSpreadWins() {
+    var first = new Card.Props { title = "a", size = 1, hint = "x" };
+    var second = new Card.Props { title = "b", hint = "y" };
+    Assert.Equal("b 1 y 0", Show(<Card {...first} {...second}/>));
+    Assert.Equal("a 1 x 0", Show(<Card {...second} {...first}/>));
+    Assert.Equal("b 7 y 0", Show(<Card title="c" {...first} size={7} hint="z" {...second}/>));
+    Assert.Equal("d 7 y 2", Show(<Card {...first} size={7} {...second} title="d"><b/><i/></Card>));
+  }
+
+  [Fact]
+  public void ContentReplacesTheChildrenOfASpread() {
+    var props = new Card.Props { title = "a", children = [<b/>, <b/>] };
+    Assert.Equal("a 5 none 2", Show(<Card {...props}/>));
+    Assert.Equal("a 5 none 1", Show(<Card {...props}><b/></Card>));
+    Assert.Equal("a 5 none 2", Show(<Card children={[<b/>]} {...props}/>));
+  }
+
+  [Fact]
+  public void RestAttributesAreMergedOneByOne() {
+    var first = new Fancy.Props { rest = new() { title = "t", className = "a" } };
+    var second = new Fancy.Props { rest = new() { className = "b", tabIndex = 1 } };
+    Assert.Equal("<button title=\"t\" class=\"b\" tabindex=\"1\"></button>", Render(<Fancy {...first} {...second}/>).Html);
+  }
+
+  [Fact]
+  public void GenericComponentsAndKeys() {
+    var props = new Pair<int>.Props { left = 1, right = 2 };
+    Assert.Equal("1 2 ,", Show(<Pair separator="," key="k" {...props}/>));
+    Assert.Equal("1 3 ;", Show(<Pair {...props} separator=";" {...new Pair<int>.Props { left = 1, right = 3 }}/>));
+  }
+}
+
+Node Card(string title, int size = 5, string? hint = null, Children children = default) =>
+  <p role="note">{title} {size} {hint ?? "none"} {children.Count()}</p>;
+
+Node Fancy([Rest] Html.ButtonProps? rest) => <button {...rest}/>;
+
+Node Pair<T>(T left, T right, string? separator = null) where T : struct => <p role="note">{left.ToString()} {right.ToString()} {separator}</p>;

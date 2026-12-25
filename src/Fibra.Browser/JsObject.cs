@@ -8,6 +8,8 @@ public interface IJsObject
 {
     object? Get(string property);
     void Set(string property, object? value);
+    /// <summary>The result of a promise in a property.</summary>
+    Task<object?> GetAsync(string property);
     object? Call(string method, params object?[] arguments);
     Task<object?> CallAsync(string method, params object?[] arguments);
 }
@@ -19,10 +21,16 @@ public interface IJsRuntime
     IJsObject Global(string name);
 
     /// <summary>Adds an event listener. Returns the action that removes it.</summary>
-    Action Listen(IJsObject target, string eventType, Action<IJsObject> listener);
+    Action Listen(IJsObject target, string eventType, Action<IJsObject> listener, ListenOptions options);
 
-    /// <summary>Calls "setTimeout", "setInterval" or "requestAnimationFrame". Returns the action that cancels it.</summary>
+    /// <summary>Calls "setTimeout" or "setInterval". Returns the action that cancels it.</summary>
     Action Schedule(string function, Action callback, double milliseconds);
+
+    /// <summary>Calls "requestAnimationFrame". The callback gets the frame's time. Returns the action that cancels it.</summary>
+    Action RequestFrame(Action<double> callback);
+
+    /// <summary>JavaScript's "new". The type is a global one, such as "Intl.NumberFormat".</summary>
+    IJsObject New(string type, params object?[] arguments);
 
     /// <summary>Creates a ResizeObserver or IntersectionObserver. The callback gets the array of entries.</summary>
     IJsObject CreateObserver(string type, Action<IJsObject> callback, double threshold);
@@ -47,7 +55,13 @@ public abstract class JsObject(IJsObject handle)
     public IJsObject Handle { get; } = handle;
 
     /// <summary>Adds an event listener, and returns the action that removes it: a cleanup to return from UseEffect.</summary>
-    public Action Listen(string eventType, Action<IJsObject> listener) => Js.Runtime.Listen(Handle, eventType, listener);
+    public Action Listen(string eventType, Action<IJsObject> listener, ListenOptions? options = null) =>
+        Js.Runtime.Listen(Handle, eventType, listener, options ?? ListenOptions.None);
+
+    /// <summary>Gives the listener a typed event, as in Listen("keydown", (KeyboardEvent e) => …).</summary>
+    /// <inheritdoc cref="Listen(string, Action{IJsObject}, ListenOptions?)"/>
+    public Action Listen<E>(string eventType, Action<E> listener, ListenOptions? options = null) where E : IEvent<E> =>
+        Listen(eventType, native => listener(E.Read(native)), options);
 
     /// <summary>The same object with another type, such as element.As&lt;HtmlInputElement&gt;(). It isn't checked.</summary>
     public T As<T>() where T : IJsWrapper<T> => T.Wrap(Handle);
@@ -63,6 +77,7 @@ internal sealed class JsGlobal(string name) : IJsObject
 
     public object? Get(string property) => Target.Get(property);
     public void Set(string property, object? value) => Target.Set(property, value);
+    public Task<object?> GetAsync(string property) => Target.GetAsync(property);
     public object? Call(string method, params object?[] arguments) => Target.Call(method, arguments);
     public Task<object?> CallAsync(string method, params object?[] arguments) => Target.CallAsync(method, arguments);
 }

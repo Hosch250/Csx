@@ -11,6 +11,9 @@ internal sealed partial class PageNode(string tag) : PageObject($"<{tag}>")
     /// <summary>Whether a Suspense shows its fallback instead.</summary>
     public bool IsHeldBack { get; set; }
 
+    /// <summary>Whether a dialog was opened with showModal(), so that Escape closes it.</summary>
+    public bool IsModal { get; set; }
+
     public PageNode? Parent { get; private set; }
     public List<PageNode> Children { get; } = [];
     public OrderedDictionary<string, string> Attributes { get; } = [];

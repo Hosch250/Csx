@@ -1,0 +1,19 @@
+Node NumberFormatDemo() {
+  var (language, setLanguage) = UseState("de");
+
+  // new Intl.NumberFormat(language, { style: "currency", currency: "EUR" }).format(1234.5)
+  var format = Js.New("Intl.NumberFormat", language, Js.Object(("style", "currency"), ("currency", "EUR")));
+  var price = Js.String(format.Call("format", 1234.5));
+
+  return (
+    <Demo name="Js.New" about="Reaches what has no C# binding yet, here the browser's own number formats.">
+      <select aria-label="Language" value={language} onChange={e => setLanguage(e.Target.Value)}>
+        <option value="de">German</option>
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="hi">Hindi</option>
+      </select>
+      <output>{price}</output>
+    </Demo>
+  );
+}

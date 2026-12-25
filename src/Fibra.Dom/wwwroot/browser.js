@@ -9,23 +9,29 @@ const wrap = value => (Array.isArray(value) ? Object.assign({ length: value.leng
 export const browserImports = {
   global: name => globalThis[name],
   get: (object, property) => wrap(object[property]),
+  getAsync: async (object, property) => wrap(await object[property]),
   set: (object, property, value) => { object[property] = value; },
   call: (object, method, args) => wrap(object[method](...args)),
   callAsync: async (object, method, args) => wrap(await object[method](...args)),
 
-  listen(target, type, listener) {
-    target.addEventListener(type, listener);
-    listeners.set(++lastListener, () => target.removeEventListener(type, listener));
-    return lastListener;
+  create: (type, args) => new (type.split(".").reduce((parent, name) => parent[name], globalThis))(...args),
+
+  listen(target, type, listener, capture, once, passive) {
+    const id = ++lastListener;
+    const run = once ? event => { listeners.delete(id); listener(event); } : listener;
+    // Undefined leaves the default to the browser, but null would mean false.
+    target.addEventListener(type, run, { capture, once, passive: passive ?? undefined });
+    listeners.set(id, () => target.removeEventListener(type, run, capture));
+    return id;
   },
   unlisten(id) {
     listeners.get(id)?.();
     listeners.delete(id);
   },
 
-  schedule: (name, callback, milliseconds) =>
-    // The callback takes no arguments, and the browser would pass some.
-    name === "requestAnimationFrame" ? requestAnimationFrame(() => callback()) : globalThis[name](() => callback(), milliseconds),
+  // The callback takes no arguments, and the browser could pass some.
+  schedule: (name, callback, milliseconds) => globalThis[name](() => callback(), milliseconds),
+  requestFrame: callback => requestAnimationFrame(callback),
   cancel(name, id) {
     if (name === "requestAnimationFrame") cancelAnimationFrame(id);
     else clearTimeout(id); // for intervals too

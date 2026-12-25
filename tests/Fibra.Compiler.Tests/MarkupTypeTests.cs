@@ -41,7 +41,7 @@ public class MarkupTypeTests
           var any = UseRef<HtmlElement>();
           return <div ref={any}><Field ref={input}/><input ref={any}/><p ref={[|input|]}/></div>;
         }
-        """, "CS0029");
+        """, "CS1503");
 
     [Fact]
     public Task Component_values_check_their_props() => Harness.Expect("""

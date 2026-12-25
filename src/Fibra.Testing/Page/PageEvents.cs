@@ -31,11 +31,18 @@ internal sealed class PageEvent(string type) : PageObject("event")
 /// <summary>Brings events to the renderer, as wwwroot/events.js in Fibra.Dom does, and to listeners that components added themselves.</summary>
 internal sealed class PageEvents(Page page)
 {
-    private readonly List<(IJsObject Target, string Type, Action<IJsObject> Listener)> _listeners = [];
-
-    public Action Listen(IJsObject target, string type, Action<IJsObject> listener)
+    private sealed class Listener(IJsObject target, string type, Action<IJsObject> run, ListenOptions options)
     {
-        var entry = (target, type, listener);
+        public ListenOptions Options => options;
+        public void Run(PageEvent e) => run(e);
+        public bool Wants(IJsObject at, PageEvent e, bool isCapturing) => target == at && type == e.Type && options.Capture == isCapturing;
+    }
+
+    private readonly List<Listener> _listeners = [];
+
+    public Action Listen(IJsObject target, string type, Action<IJsObject> listener, ListenOptions options)
+    {
+        var entry = new Listener(target, type, listener, options);
         _listeners.Add(entry);
         return () => _listeners.Remove(entry);
     }
@@ -44,6 +51,7 @@ internal sealed class PageEvents(Page page)
     public bool Fire(PageNode target, PageEvent e)
     {
         e.Target = target;
+        if (!Capture(target, e)) return !e.IsDefaultPrevented;
         var hasReachedRoot = false;
         foreach (var node in target.Path.ToList())
         {
@@ -64,15 +72,31 @@ internal sealed class PageEvents(Page page)
         return !e.IsDefaultPrevented;
     }
 
+    /// <summary>The way down, from the window to the target. Returns false when a listener stopped the event.</summary>
+    private bool Capture(PageNode target, PageEvent e)
+    {
+        foreach (var at in target.Path.Append<IJsObject>(page.Document).Append(page.Window).Reverse())
+        {
+            Notify(at, e, isCapturing: true);
+            if (e.IsStopped) return false;
+        }
+        return true;
+    }
+
     public void FireOnWindow(PageEvent e)
     {
         e.Target = page.Window;
+        Notify(page.Window, e, isCapturing: true);
         Notify(page.Window, e);
     }
 
-    private void Notify(IJsObject target, PageEvent e)
+    private void Notify(IJsObject target, PageEvent e, bool isCapturing = false)
     {
-        foreach (var (_, _, listener) in _listeners.Where(l => l.Target == target && l.Type == e.Type).ToList()) listener(e);
+        foreach (var listener in _listeners.Where(l => l.Wants(target, e, isCapturing)).ToList())
+        {
+            if (listener.Options.Once) _listeners.Remove(listener);
+            listener.Run(e);
+        }
     }
 
     private void DispatchToRoot(PageNode target, PageEvent e)

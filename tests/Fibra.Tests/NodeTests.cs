@@ -85,6 +85,12 @@ public class NodeTests
 
     [Theory]
     [InlineData("1", true)]
+    [InlineData("(int?)1", true)]
+    [InlineData("(System.DateTime?)null", false)]
+    [InlineData("(bool?)true", false)]
+    [InlineData("(byte?)1", true)]
+    [InlineData("null", true)]
+    [InlineData("default", true)]
     [InlineData("true", false)]
     [InlineData("System.DateTime.Now", false)]
     [InlineData("new object()", false)]

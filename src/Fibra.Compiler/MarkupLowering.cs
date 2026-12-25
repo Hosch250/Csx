@@ -10,7 +10,7 @@ namespace Fibra.Compiler;
 /// Whether to lower what was reported as an error too. Builds leave it out, because C# would report it again. The editor
 /// needs it, to complete code in it.
 /// </param>
-internal sealed class MarkupLowering(string source, ComponentIndex components, List<CsxDiagnostic> diagnostics, bool keepsErrors)
+internal sealed partial class MarkupLowering(string source, ComponentIndex components, List<CsxDiagnostic> diagnostics, bool keepsErrors)
 {
     public MappedText Lower(CodeSyntax code)
     {
@@ -47,13 +47,13 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         if (element.Name == "") output.Add("global::Fibra.Fragment");
         else output.AddSource(element.NameSpan);
 
-        var spread = element.Attributes.FirstOrDefault(a => a.IsSpread);
+        var hasSpread = element.Attributes.Any(a => a.IsSpread);
         // Roslyn reports a missing prop at the method name, so that belongs at the tag's name.
-        output.Add(".").AddFor(element.NameSpan, spread is null ? "Create" : "CreateFrom");
+        output.Add(".").AddFor(element.NameSpan, hasSpread ? "CreateFrom" : "Create");
         if (element.TypeArguments is { } typeArguments) output.AddSource(typeArguments);
         output.Add("(");
-        if (spread is null) AddArguments(output, element);
-        else AddSpreadArguments(output, element, spread);
+        if (hasSpread) AddSpreadArguments(output, element);
+        else AddArguments(output, element);
         output.Add(")");
     }
 
@@ -64,11 +64,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         var separator = "";
         foreach (var attribute in element.Attributes.Except(rest))
         {
-            if (attribute.Name.Contains("-"))
-            {
-                Report(DiagnosticIds.BadAttribute, $"'{attribute.Name}' needs an HTML element, or a component with a [Rest] parameter for one.", attribute.NameSpan);
-                continue;
-            }
+            if (IsDashed(attribute)) continue;
             output.Add(separator).AddName(attribute.NameSpan).Add(": ").Add(LowerValue(attribute));
             separator = ", ";
         }
@@ -82,32 +78,17 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         AddChildrenOf(output, element, separator, ": ");
     }
 
+    /// <summary>Reports it, because no prop can have such a name.</summary>
+    private bool IsDashed(MarkupAttribute attribute)
+    {
+        if (!attribute.Name.Contains("-")) return false;
+        Report(DiagnosticIds.BadAttribute, $"'{attribute.Name}' needs an HTML element, or a component with a [Rest] parameter for one.", attribute.NameSpan);
+        return true;
+    }
+
     private static bool IsRest(MarkupAttribute attribute, ComponentSignature? signature) =>
         signature is not null && attribute.Name != "key" && !signature.Props.Contains(attribute.Name)
         && (signature.Rest == RestKind.Intrinsic || !attribute.Name.Contains("-"));
-
-    /// <summary>"{...p}" lowers to CreateFrom(p with { the attributes after it }).</summary>
-    private void AddSpreadArguments(MappedText.Builder output, MarkupElement element, MarkupAttribute spread)
-    {
-        var attributes = element.Attributes.Where(a => a != spread).ToList();
-        foreach (var attribute in attributes.Where(a => a.Name != "key" && a.NameSpan.Start < spread.NameSpan.Start || a.IsSpread))
-            Report(DiagnosticIds.AttributeBeforeSpread, "On a component, one spread is supported, and it must come before the other attributes.", attribute.NameSpan);
-
-        AddWithOperand(output, LowerValue(spread));
-        var overrides = attributes.Where(a => a.Name != "key" && !a.IsSpread).ToList();
-        if (overrides.Count > 0 || element.Children.Count > 0)
-            AddInitializer(output.Add(" with "), overrides, element);
-        if (attributes.FirstOrDefault(a => a.Name == "key") is { } key) output.Add(", key: ").Add(LowerValue(key));
-    }
-
-    /// <summary>Parenthesizes only what needs it: C# would read "(p) with" as a cast.</summary>
-    private static void AddWithOperand(MappedText.Builder output, MappedText value)
-    {
-        var isPrimary = SyntaxFactory.ParseExpression(value.Text) is NameSyntax or MemberAccessExpressionSyntax
-            or InvocationExpressionSyntax or ElementAccessExpressionSyntax or BaseObjectCreationExpressionSyntax;
-        if (isPrimary) output.Add(value);
-        else output.Add("(").Add(value).Add(")");
-    }
 
     private void AddInitializer(MappedText.Builder output, List<MarkupAttribute> attributes, MarkupElement? childrenOf = null)
     {
@@ -185,7 +166,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         {
             if (attribute.IsSpread) output.Add($"[{spreads++}] = ").Add(LowerValue(attribute));
             else if (attribute.Name.Contains("-")) AddDashedAttribute(output, attribute);
-            else if (IsKnown(tag, attribute, propsType) || keepsErrors) AddIntrinsicProperty(output, attribute, control);
+            else if (IsKnown(tag, attribute, propsType) || keepsErrors) AddIntrinsicProperty(output, attribute, propsType, control);
             else continue;
             output.Add(", ");
         }
@@ -217,7 +198,7 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         output.Add($"[{Literal(attribute.Name)}] = ").Add(LowerValue(attribute));
     }
 
-    private void AddIntrinsicProperty(MappedText.Builder output, MarkupAttribute attribute, string? control)
+    private void AddIntrinsicProperty(MappedText.Builder output, MarkupAttribute attribute, string? propsType, string? control)
     {
         CheckSafety(attribute);
         var value = LowerValue(attribute);
@@ -225,7 +206,9 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
         // Html.onClick.Of accepts every handler shape (spec 5.3), and Html.action.Of every form action. A literal null would be ambiguous there.
         var isHandler = attribute.Name is ['o', 'n', >= 'A' and <= 'Z', ..] or "action" or "formAction" && attribute.Value is MarkupHole && value.Text.Trim() != "null";
         var holder = attribute.Name == "onChange" && control is not null ? control + "OnChange" : attribute.Name;
-        if (isHandler) output.Add("global::Fibra.Html.").AddFor(attribute.NameSpan, holder).Add(".Of(").Add(value).Add(")");
+        // Html.InputProps.Ref.Of accepts a Ref and every shape of function, with the type of the element.
+        if (attribute.Name == "ref" && propsType is not null) output.Add($"global::Fibra.Html.{propsType}.Ref.Of(").Add(value).Add(")");
+        else if (isHandler) output.Add("global::Fibra.Html.").AddFor(attribute.NameSpan, holder).Add(".Of(").Add(value).Add(")");
         else output.Add(value);
     }
 

@@ -5,13 +5,13 @@ import { className, escape, pascal } from "./csharp.mjs";
 const singletons = { Window: "window", Document: "document" }; // static classes, as in Document.Title
 const others = ["Location", "History", "Navigator", "Storage", "Clipboard", "Screen", "MediaQueryList", "DOMTokenList", "DOMRect", "Blob",
   "File", "ShadowRoot", "ValidityState", "ResizeObserverEntry", "IntersectionObserverEntry", "MutationRecord", "DataTransfer",
-  "Selection", "CSSStyleDeclaration", "Performance"];
-const elementBases = { Element: "JsObject", HTMLElement: "DomElement", SVGElement: "DomElement" };
+  "Selection", "CSSStyleDeclaration", "Performance", "FontFaceSet", "FontFace"];
+const elementBases = { Element: "JsObject", HTMLElement: "DomElement", SVGElement: "DomElement", SVGTextContentElement: "SvgElement" };
 // Handled by hand (Window.cs, JsObject.cs), clashing with object's members, or covered by React-style props.
 const skipped = new Set(["addEventListener", "removeEventListener", "dispatchEvent", "toString", "setTimeout", "setInterval",
-  "clearTimeout", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "queueMicrotask", "window", "self", "frames", "parent", "top",
-  "document", "name", "event", "external", "captureEvents", "releaseEvents", "createElement", "createElementNS", "write", "writeln", "alert"]);
-const keptNames = new Set(["name"]); // skipped on Window only
+  "clearTimeout", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame", "queueMicrotask", "window", "self", "frames", "parent",
+  "document", "event", "external", "captureEvents", "releaseEvents", "createElement", "createElementNS", "write", "writeln", "alert", "dataset"]);
+const skippedOnWindow = new Set(["name", "top"]);
 const obsoleteElements = /^HTML(Directory|Font|Frame|FrameSet|Marquee|OrSVG|TableDataCell|TableHeaderCell|Unknown)Element$/;
 const listTypes = /^(NodeListOf|HTMLCollectionOf|ReadonlyArray|Array)$/;
 
@@ -49,7 +49,7 @@ class Generator {
     const inherited = new Set();
     for (let b = this.interfaceBase(name); b; b = this.interfaceBase(b)) for (const p of this.properties(b)) inherited.add(p.name);
     const self = this.nameOf(name);
-    const isLeaf = !["Element", "HTMLElement", "HTMLMediaElement", "Blob"].includes(name);
+    const isLeaf = !["Element", "HTMLElement", "SVGElement", "HTMLMediaElement", "Blob"].includes(name);
     const members = this.members(this.properties(name).filter(p => !inherited.has(p.name)), self, false);
     const realBase = name === "File" ? "Blob" : base;
     return [
@@ -60,6 +60,7 @@ class Generator {
   interfaceBase(name) {
     if (name === "File") return "Blob";
     if (name === "HTMLElement" || name === "SVGElement") return "Element";
+    if (name === "SVGTextContentElement") return "SVGElement";
     return /^HTML\w+Element$/.test(name) ? this.baseOf(name) : null;
   }
 
@@ -74,7 +75,7 @@ class Generator {
   members(properties, self, isStatic) {
     const lines = [];
     for (const property of properties) {
-      if ((skipped.has(property.name) && !(keptNames.has(property.name) && !isStatic)) || !/^(?!aria[A-Z])[a-z]\w*$/.test(property.name)) continue;
+      if (skipped.has(property.name) || (isStatic && skippedOnWindow.has(property.name)) || !/^(?!aria[A-Z])[a-z]\w*$/.test(property.name)) continue;
       if (this.isDeprecated(property)) continue;
       const type = this.checker.getTypeOfSymbol(property);
       const signatures = type.getCallSignatures();
@@ -88,12 +89,12 @@ class Generator {
 
   property(property, type, isStatic, self) {
     const mapped = this.map(type);
-    if (!mapped || mapped.isTask) return null;
+    if (!mapped) return null;
     const modifiers = ts.getCombinedModifierFlags(property.valueDeclaration ?? property.declarations[0]);
     const isTaken = [self, "Wrap", "Handle"].includes(pascal(property.name));
     const name = pascal(property.name) + (isTaken ? "Value" : "");
     const canSet = !(modifiers & ts.ModifierFlags.Readonly) && mapped.isScalar;
-    const get = mapped.read(`Handle.Get("${property.name}")`);
+    const get = mapped.read(`Handle.${mapped.isTask ? "GetAsync" : "Get"}("${property.name}")`);
     return `public ${isStatic ? "static " : ""}${mapped.type} ${name}` +
       (canSet ? ` { get => ${get}; set => Handle.Set("${property.name}", value); }` : ` => ${get};`);
   }

@@ -6,7 +6,7 @@ namespace Fibra.Compiler;
 
 /// <summary>Writes the class a component lowers to (spec 6.3).</summary>
 /// <param name="code">The file after the markup was lowered. The declaration's spans refer to it.</param>
-internal sealed class ComponentWriter(MappedText code, ComponentDeclaration component, string fileName, MappedText.Builder output)
+internal sealed partial class ComponentWriter(MappedText code, ComponentDeclaration component, string fileName, MappedText.Builder output)
 {
     private const string PropsBase = "global::Fibra.PropsBase", Element = "global::Fibra.Element", Node = "global::Fibra.Node?";
 
@@ -84,6 +84,7 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
     {
         output.Add($"public sealed record Props : {PropsBase}\n{{\n");
         for (var i = 0; i < component.Props.Count; i++) WriteProp(component.Props[i], i);
+        WriteMergeMethods();
         output.Add("}\n");
     }
 
@@ -137,9 +138,9 @@ internal sealed class ComponentWriter(MappedText code, ComponentDeclaration comp
         output.Add($"return {target}CreateFrom(__props, key);\n}}\n");
     }
 
-    private MappedText.Builder WriteParameter(Prop prop, string end)
+    private MappedText.Builder WriteParameter(Prop prop, string end, bool isAttributed = true)
     {
-        if (prop.IsRest) output.Add("[global::Fibra.Rest] ");
+        if (prop.IsRest && isAttributed) output.Add("[global::Fibra.Rest] ");
         return prop.Default is null
             ? CopyName(Copy(prop.Type), prop).Add(end)
             : CopyName(Copy(prop.Type, "global::Fibra.Optional<").Add(">"), prop).Add(end);

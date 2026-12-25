@@ -174,6 +174,10 @@ public static partial class Html
     public static HandlerOverloads<TransitionEvent> onTransitionRunCapture => HandlerOverloads<TransitionEvent>.Instance;
     public static HandlerOverloads<TransitionEvent> onTransitionStart => HandlerOverloads<TransitionEvent>.Instance;
     public static HandlerOverloads<TransitionEvent> onTransitionStartCapture => HandlerOverloads<TransitionEvent>.Instance;
+    public static HandlerOverloads<Event> onCancel => HandlerOverloads<Event>.Instance;
+    public static HandlerOverloads<Event> onClose => HandlerOverloads<Event>.Instance;
+    public static HandlerOverloads<Event> onResize => HandlerOverloads<Event>.Instance;
+    public static HandlerOverloads<Event> onResizeCapture => HandlerOverloads<Event>.Instance;
     /// <summary>What onChange lowers to on an input element.</summary>
     public static HandlerOverloads<ChangeEvent<Browser.HtmlInputElement>> inputOnChange => HandlerOverloads<ChangeEvent<Browser.HtmlInputElement>>.Instance;
     /// <summary>What onChange lowers to on an select element.</summary>

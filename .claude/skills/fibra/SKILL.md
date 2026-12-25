@@ -54,7 +54,9 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 | `items.map(i => <li key={i.id}>)` | `items.Select(i => <li key={i.Id}>…</li>)` |
 | `useEffect(f)`, `useEffect(f, [])` | `UseEffect(f, Deps.None)`, `UseEffect(f, Deps.Once)` |
 | `useRef(null)` | `UseRef<HtmlInputElement>()`, then `input.Current?.Focus()` |
+| `<Card {...a} size={1} {...b}/>` | the same, where `a` and `b` are `Card.Props`. Later ones win |
 | `{...rest}` | a parameter `[Rest] Html.ButtonProps? rest`, then `<button {...rest}/>` |
+| `ref={el => …}` | the same on HTML elements; it can return a cleanup. For lists: `ref={row => { rows[id] = row; return () => rows.Remove(id); }}` |
 | `ref` prop | a parameter `Ref<HtmlInputElement>? @ref`; callers write `ref={r}` |
 | `React.memo(X)` | `[Memo]` on the component |
 | `React.lazy` | `[Lazy] public Node X()` in a separate project, inside `<Suspense>` |
@@ -125,7 +127,8 @@ Node OrderList(HttpClient http, int customerId) {
 
 - **Load data in an async effect** and pass its token on: it's cancelled when the deps change or the component goes away. There's no Suspense for data; `<Suspense>` is only for `[Lazy]` code.
 - For JSON, use a source-generated `JsonSerializerContext` as above, because publishing trims away what reflection needs. It must be in a `.cs` file.
-- An effect with a cleanup returns an `Action`, or `null` for none. `Window.SetInterval`, `Window.SetTimeout` and `Window.Listen` return the action that stops them: `UseEffect(() => Window.SetInterval(Tick, 1000), Deps.Once)`.
+- An effect with a cleanup returns an `Action`, or `null` for none. `Window.SetInterval`, `Window.SetTimeout` and `Window.Listen` return the action that stops them: `UseEffect(() => Window.SetInterval(Tick, 1000), Deps.Once)`. Type the parameter to get a typed event: `Window.Listen("keydown", (KeyboardEvent e) => …)`. Options go last: `new() { Capture = true }`.
+- For browser APIs without a binding: `Js.New("Intl.NumberFormat", "de", Js.Object(("style", "percent"))).Call("format", 0.5)`, or `Handle.Call(…)` on any browser object.
 - List every captured prop and local in the deps (CSX1003). Setters and refs can be left out.
 - If an effect must read the latest value of something without starting again when it changes, put that part in an effect event and leave it out of the deps: `var onTick = UseEffectEvent(() => setTotal(t => t + step));`, then `UseEffect(() => Window.SetInterval(onTick, 1000), []);`. Lambdas with parameters need their types: `UseEffectEvent((string text) => …)`.
 - Hooks go at the top level of a component or another hook, before any early `return` (CSX1001, CSX1002).

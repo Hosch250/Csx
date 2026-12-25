@@ -182,12 +182,27 @@ Markup can't be a pattern, so these exceptions don't cost any expressiveness.
 | `name="text"` | string literal, with JSX entity rules |
 | `name={expr}` | any C# expression |
 | `name` (no value) | `true`, as in React: `<Panel collapsible/>` sets a `bool` or `bool?` prop. On a prop of any other type it's a type error at the attribute |
-| `{...props}` | spread. On a component: a value of its `Props` type, or a `with` expression on one. On an intrinsic element: a value of that element's props type or a base of it, such as a `[Rest]` parameter (2.3). As in JSX, source order decides: attributes after the spread override it, attributes before it are overridden. Only the properties the value actually sets are applied. On a component, the spread must come first and there can be only one, or it's error **CSX0008** |
+| `{...props}` | spread. On a component: a value of its `Props` type, or a `with` expression on one. On an intrinsic element: a value of that element's props type or a base of it, such as a `[Rest]` parameter (2.3). As in JSX, source order decides: attributes after the spread override it, attributes before it are overridden. Only the properties the value actually sets are applied. See below for components |
 | `data-x`, `aria-x` | allowed on intrinsic elements, where they go into a string dictionary, and on components whose `[Rest]` parameter has an intrinsic props type (2.3) |
 | `key={expr}` | reconciliation key. Not passed to the component |
-| `ref={r}` | a `Ref<T>` from `UseRef`. On a component, it goes to the component's `@ref` parameter (2.3); a component without one is a compile error |
+| `ref={r}` | a `Ref<T>` from `UseRef`, or on an intrinsic element also a function (below). On a component, it goes to the component's `@ref` parameter (2.3); a component without one is a compile error |
 
 Names are exactly the C# parameter names, which are camelCase by convention, so `<Greeting name="Ann"/>` matches `string name`. Intrinsic attributes use React's DOM names: `className`, `htmlFor`, `onClick`, `tabIndex`.
+
+**Spreads on components** can stand anywhere, and there can be several: `<Card size={1} {...a} hint="x" {...b}/>`. The last one that sets a prop wins. A `Props` value has no record of what was left out, so this is what counts as set:
+
+- a required prop, always. An attribute before the spread can't change it;
+- a prop with a default value, once something was passed for it, even the default itself;
+- any other optional prop, when it isn't null, or for a type without `?`, such as `Children children = default`, when it isn't that type's default value.
+
+`[Rest]` parameters with an intrinsic props type are merged attribute by attribute. One with a component's props counts as a whole. Attributes that would go to a `[Rest]` parameter can't be written next to a spread; put them in the value.
+
+**Functions as a ref** get the element when it mounts, typed as the element: `ref={input => input?.Focus()}`. There are two shapes, as in React 19:
+
+- One that returns nothing is called with null when the element goes away.
+- One that returns an `Action` isn't. The action runs instead: `ref={row => { rows[id] = row; return () => rows.Remove(id); }}`.
+
+A lambda is a new function in each render, so the old one is told that the element is gone, and the new one gets it again. To avoid that, wrap it in `UseCallback`. So one that sets state on each call never ends. Exceptions go to the nearest `ErrorBoundary`. A component's `@ref` parameter only takes a `Ref<T>`.
 
 **Names that are C# keywords.** You never write `@` in markup. Element and attribute names such as `<object>`, `<base>`, `<var>` and `checked` are written as plain names, and the generated C# escapes them (`@checked`, `Html.@object`). The source map points the escaped name back at what you wrote, so completion, hover and errors show `checked`. This also covers component props declared as `@ref` (2.3) or `@default`: callers write `ref={r}` and `default={x}`.
 
@@ -205,7 +220,7 @@ Style uses target-typed `new` instead of a JavaScript object literal:
   - the built-in number types, formatted with the current culture, as `ToString()` does in C#; a project can switch to the invariant culture;
   - `Element`, `IEnumerable<Node>`, `IEnumerable<Element>` (what `Select` returns for a lambda with markup) and `Children`.
 
-  `null` is allowed too, and renders nothing. `Child` copies lists, so a lazy query runs while the component renders.
+  `null` is allowed too, and renders nothing, also as a number that may be null: `{text?.Length}`. `Child` copies lists, so a lazy query runs while the component renders.
 
   Other values, such as a `DateTime` or a `Guid`, need an explicit `.ToString(…)`, which also makes their format visible.
 - **`bool` doesn't convert to `Node`.** React renders `true` and `false` as nothing so that `{cond && <X/>}` works. CSX has no `&&` form, so a `bool` child can only be a mistake, and it's a compile error: `<p>Admin: {user.IsAdmin}</p>` fails, where React would quietly show "Admin: ". Write `{user.IsAdmin.ToString()}` to show the value.
@@ -521,12 +536,16 @@ React only offers error boundaries as class components, and Fibra has no classes
 
 ### 5.7 Browser APIs (`Fibra.Browser`)
 
-- Typed C# bindings for the browser, generated from TypeScript's DOM type definitions (`lib.dom.d.ts`): `Window`, `Document`, `Location`, `History`, storage, the console, `Navigator`, timers, the clipboard, and observers such as `ResizeObserver` and `IntersectionObserver`.
+- Typed C# bindings for the browser, generated from TypeScript's DOM type definitions (`lib.dom.d.ts`): `Window`, `Document`, `Location`, `History`, storage, the console, `Navigator`, timers, the clipboard, `Document.Fonts`, and observers such as `ResizeObserver` and `IntersectionObserver`.
 - C# naming: `Document.Title`, `Window.LocalStorage.GetItem("key")`.
 - Calls go through `[JSImport]`.
 - Element refs are typed: `UseRef<HtmlInputElement>()`, then `inputRef.Current?.Focus()`.
 - `Fibra.Sdk` adds `Fibra.Browser` to the global usings.
-- For anything the bindings don't cover, an app writes its own `[JSImport]`.
+- **Listeners:** `Window.Listen`, `Document.Listen` and `Listen` on an element or another object return the action that removes the listener. A lambda with a typed parameter gets a typed event: `Window.Listen("keydown", (KeyboardEvent e) => …)`. `new() { Capture = true, Once = true, Passive = false }` as the last argument sets the browser's options.
+- `Window.RequestAnimationFrame(time => …)` gets the time of the frame.
+- `element.Dataset["userId"]` is the attribute `data-user-id`.
+- SVG elements are `SvgElement`. For measuring text, use `text.Current?.As<SvgTextContentElement>().GetComputedTextLength()`.
+- For what the bindings don't cover, `Handle` on every object has `Get`, `Set` and `Call`. `Js.New("Intl.NumberFormat", "de", Js.Object(("style", "percent")))` is JavaScript's `new` with an options object. An app can also write its own `[JSImport]`.
 
 ### 5.8 Culture
 
@@ -759,7 +778,7 @@ global::Greeting.Create(name: user.Name, age: 30, children: ["Hi"], key: null)
 **Each tag lowers to a generated static `Create` method.** Its parameters copy the component's parameter names and types, plus `key`. It builds the `Props` and returns the `Element`. It doesn't run the component; rendering happens later, in the renderer.
 
 - `Greeting.Props` is still generated, as a record of the props. Optional props are optional in `Create`, but their defaults are applied inside the component (2.3): in `Create` such a prop has the type `Optional<int>`, and `Props` returns the default when it wasn't set.
-- A second method, `CreateFrom(props, key)`, takes a whole `Props` value. A spread lowers to it: `<Greeting {...p} age={30}/>` becomes `Greeting.CreateFrom(p with { age = 30 })`.
+- A second method, `CreateFrom(props, key)`, takes a whole `Props` value. A spread lowers to it: `<Greeting {...p} age={30}/>` becomes `Greeting.CreateFrom(p with { age = 30 })`. `Props` has two hidden methods for the other places of a spread: `p.__Under(age: 30)` fills in what `p` doesn't set, and `q.__Over(p)` puts one `Props` over another.
 - **Why a method and not the `Props` constructor:** C# infers type arguments for generic methods but never for constructors. With a method, a generic component's type arguments are inferred from its props:
 
   ```csharp

@@ -3,7 +3,7 @@
 
 namespace Fibra.Browser;
 
-public sealed partial class SvgElement(IJsObject handle) : DomElement(handle), IJsWrapper<SvgElement>
+public partial class SvgElement(IJsObject handle) : DomElement(handle), IJsWrapper<SvgElement>
 {
     public static new SvgElement Wrap(IJsObject handle) => new(handle);
 

@@ -12,6 +12,17 @@ public static class Js
         set => _runtime = value;
     }
 
+    /// <summary>JavaScript's "new", for what the bindings don't cover: Js.New("Intl.NumberFormat", "de").Call("format", 1.5).</summary>
+    public static IJsObject New(string type, params object?[] arguments) => Runtime.New(type, arguments);
+
+    /// <summary>A plain object, such as the options of a method: Js.Object(("style", "percent")).</summary>
+    public static IJsObject Object(params (string Name, object? Value)[] properties)
+    {
+        var result = Runtime.New("Object");
+        foreach (var (name, value) in properties) result.Set(name, value);
+        return result;
+    }
+
     /// <summary>An argument the caller left out. JavaScript often treats that differently from null.</summary>
     public static readonly object Undefined = new();
     internal static object Optional(object? argument) => argument ?? Undefined;

@@ -93,11 +93,15 @@ internal sealed partial class PageNode
             case "submit" or "requestSubmit" when Tag == "form": user.Submit(this, arguments.FirstOrDefault() as PageNode); return null;
             case "reset" when Tag == "form": user.Reset(this); return null;
             case "checkValidity" or "reportValidity": return (Tag == "form" ? Fields : [this]).All(field => Validation.IsValid(field));
-            case "showModal" or "show" when Tag == "dialog": Attributes["open"] = ""; return null;
+            case "showModal" or "show" when Tag == "dialog":
+                Attributes["open"] = "";
+                IsModal = method == "showModal";
+                return null;
             case "close" when Tag == "dialog": user.CloseDialog(this); return null;
             case "scrollIntoView" or "scroll" or "scrollTo" or "scrollBy" or "setPointerCapture" or "releasePointerCapture": return null;
-            case "getBoundingClientRect": return new PageObject("DOMRect")
+            case "getBoundingClientRect" or "getBBox": return new PageObject("DOMRect")
                 { ["x"] = 0.0, ["y"] = 0.0, ["top"] = 0.0, ["left"] = 0.0, ["right"] = 0.0, ["bottom"] = 0.0, ["width"] = 0.0, ["height"] = 0.0 };
+            case "getComputedTextLength" or "getSubStringLength" when IsSvg: return 0.0;
             case "getAttribute": return Attribute(text);
             case "hasAttribute": return Attributes.ContainsKey(text);
             case "setAttribute": Attributes[text] = Js.String(arguments[1]); return null;

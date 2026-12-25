@@ -1,0 +1,124 @@
+using System.Collections.Immutable;
+
+/// <summary>Browser APIs that components use through refs and listeners.</summary>
+public class BindingTests {
+  [Fact]
+  public void ListenersCanCaptureAndStopAfterOne() {
+    var calls = new List<string>();
+    var screen = Render(<div><button onClick={() => calls.Add("button")}>Go</button></div>);
+    Action? stop = null;
+    screen.Act(() => {
+      Window.Listen("click", _ => calls.Add("window"));
+      stop = Window.Listen("click", (MouseEvent e) => calls.Add($"{e.Type} captured, {e.Target!.TagName}"), new() { Capture = true });
+      Document.Listen("click", _ => calls.Add("once"), new() { Once = true });
+    });
+    screen.GetByRole("button").Click();
+    Assert.Equal(["click captured, BUTTON", "button", "once", "window"], calls);
+    calls.Clear();
+    stop!();
+    screen.GetByRole("button").Click();
+    Assert.Equal(["button", "window"], calls);
+  }
+
+  [Fact]
+  public void ACapturingListenerCanSwallowTheEvent() {
+    var clicks = 0;
+    var screen = Render(<a href="#next" onClick={() => clicks++}>Next</a>);
+    screen.Act(() => Window.Listen("click", (MouseEvent e) => {
+      e.StopPropagation();
+      e.PreventDefault();
+    }, new() { Capture = true }));
+    screen.GetByRole("link").Click();
+    Assert.Equal((0, ""), (clicks, Window.Location.Hash));
+  }
+
+  [Fact]
+  public void AnElementGivesTypedEvents() {
+    var keys = "";
+    var screen = Render(<input aria-label="Text"/>);
+    screen.Act(() => screen.GetByRole("textbox").Element.Listen("keydown", (KeyboardEvent e) => keys += e.Key));
+    screen.GetByRole("textbox").Type("ab");
+    Assert.Equal("ab", keys);
+  }
+
+  [Fact]
+  public void EscapeCancelsAndClosesAModalDialog() {
+    var calls = new List<string>();
+    var isLocked = true;
+    var dialog = new Ref<HtmlDialogElement>();
+    var screen = Render(<dialog ref={dialog} onClose={() => calls.Add("close")} onCancel={e => {
+      calls.Add("cancel");
+      if (isLocked) e.PreventDefault();
+    }}>Hi</dialog>);
+    screen.Press("Escape");
+    Assert.Empty(calls);
+    screen.Act(() => dialog.Current!.ShowModal());
+    screen.Press("Escape");
+    Assert.Equal(["cancel"], calls);
+    Assert.True(dialog.Current!.Open);
+    isLocked = false;
+    screen.Press("Escape");
+    Assert.Equal(["cancel", "cancel", "close"], calls);
+    Assert.False(dialog.Current!.Open);
+  }
+
+  [Fact]
+  public void DataAttributes() {
+    var screen = Render(<p data-user-id="5" data-x="1">Hi</p>);
+    var data = screen.GetByText("Hi").Element.Dataset;
+    Assert.Equal(("5", "1", null), (data["userId"], data["x"], data["other"]));
+    screen.Act(() => {
+      data["userId"] = null;
+      data["isOpen"] = "yes";
+    });
+    Assert.Equal("<p data-x=\"1\" data-is-open=\"yes\">Hi</p>", screen.Html);
+  }
+
+  [Fact]
+  public void FramesHaveATime() {
+    double frame = -1, before = -1;
+    var clock = new ManualClock();
+    var screen = new TestScreen(clock);
+    screen.Act(() => {
+      before = Window.Performance.Now();
+      Window.RequestAnimationFrame(time => frame = time);
+    });
+    Assert.Equal(-1, frame);
+    clock.Tick();
+    screen.Act(() => { }); // runs what the timer posted
+    Assert.True(frame >= before && before >= 0);
+  }
+
+  [Fact]
+  public async Task MeasuresTextWhenTheFontsAreThere() {
+    var screen = Render(<svg><text>Hi</text></svg>);
+    var fonts = await Document.Fonts.Ready;
+    Assert.Equal(("loaded", true), (fonts.Status, fonts.Check("16px Inter")));
+    Assert.Empty(await fonts.Load("16px Inter"));
+    var text = screen.GetByText("Hi").Element;
+    Assert.Equal(0, text.As<SvgTextContentElement>().GetComputedTextLength());
+    Assert.Equal(0, text.GetBoundingClientRect().Top);
+    screen.Act(() => text.ScrollIntoView("center", behavior: "smooth"));
+  }
+
+  [Fact]
+  public void CallsConstructors() {
+    object?[] got = [];
+    var screen = new TestScreen().Stub("Intl.NumberFormat", arguments => {
+      got = arguments;
+      return new Dictionary<string, object?> { ["format"] = new Func<object?[], object?>(a => $"{a[0]}%") };
+    });
+    Assert.Equal("5%", Js.New("Intl.NumberFormat", "de", Js.Object(("style", "percent"))).Call("format", 5));
+    Assert.Equal(("de", "percent"), (got[0], ((IJsObject)got[1]!).Get("style")));
+    Assert.Throws<NotSupportedException>(() => Js.New("Intl.Collator"));
+  }
+
+  [Theory]
+  [InlineData(null, "<p>[]</p>")]
+  [InlineData("abc", "<p>[3]</p>")]
+  public void ANumberThatMayBeNull(string? text, string html) {
+    Assert.Equal(html, Render(<p>[{text?.Length}]</p>).Html);
+    Assert.Equal(html, Render(<p>[{(decimal?)text?.Length}]</p>).Html);
+    Assert.Equal(html, Render(<p>[{text is null ? null : text.Length}]</p>).Html);
+  }
+}

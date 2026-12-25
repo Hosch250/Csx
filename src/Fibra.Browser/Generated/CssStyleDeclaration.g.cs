@@ -403,6 +403,7 @@ public sealed partial class CssStyleDeclaration(IJsObject handle) : JsObject(han
     public string TextWrap { get => Js.String(Handle.Get("textWrap")); set => Handle.Set("textWrap", value); }
     public string TextWrapMode { get => Js.String(Handle.Get("textWrapMode")); set => Handle.Set("textWrapMode", value); }
     public string TextWrapStyle { get => Js.String(Handle.Get("textWrapStyle")); set => Handle.Set("textWrapStyle", value); }
+    public string Top { get => Js.String(Handle.Get("top")); set => Handle.Set("top", value); }
     public string TouchAction { get => Js.String(Handle.Get("touchAction")); set => Handle.Set("touchAction", value); }
     public string Transform { get => Js.String(Handle.Get("transform")); set => Handle.Set("transform", value); }
     public string TransformBox { get => Js.String(Handle.Get("transformBox")); set => Handle.Set("transformBox", value); }

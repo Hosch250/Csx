@@ -78,7 +78,7 @@ public static partial class Html
 
         private protected void Reference<T>(IRefTarget<T>? target) where T : class, IJsWrapper<T>
         {
-            if (target is not null) RefValue = new(target, handle => target.Set(handle is null ? null : T.Wrap(handle)));
+            if (target is not null) RefValue = new(target, handle => target.Attach(T.Wrap(handle)));
         }
 
         private protected void Listen<E>(string type, Handler<E>? handler, bool capture = false) where E : Event, IEvent<E>
@@ -147,5 +147,5 @@ internal sealed record ControlState
     };
 }
 
-/// <summary>A ref attribute. <paramref name="Set"/> gets the element, or null when it unmounts.</summary>
-internal sealed record RefBinding(object Target, Action<IJsObject?> Set);
+/// <summary>A ref attribute. <paramref name="Attach"/> gets the element, and returns what to run when it unmounts.</summary>
+internal sealed record RefBinding(object Target, Func<IJsObject, Action?> Attach);

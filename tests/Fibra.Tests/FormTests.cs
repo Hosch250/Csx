@@ -204,6 +204,7 @@ public class FormTests
         public (IJsObject?, IJsObject?) Source => (form, submitter);
         public Dictionary<string, object[]> Fields { get; } = [];
 
+        public Task<object?> GetAsync(string property) => throw new NotSupportedException();
         public object? Call(string method, params object?[] arguments)
         {
             var values = Fields.GetValueOrDefault((string)arguments[0]!, []);
@@ -226,7 +227,9 @@ public class FormTests
         public IJsObject CreateFormData(IJsObject form, IJsObject? submitter) => new FakeForm(form, submitter);
         public Task<byte[]> ReadBytesAsync(IJsObject blob) => throw new NotSupportedException();
         public IJsObject Global(string name) => throw new NotSupportedException();
-        public Action Listen(IJsObject target, string eventType, Action<IJsObject> listener) => throw new NotSupportedException();
+        public Action Listen(IJsObject target, string eventType, Action<IJsObject> listener, ListenOptions options) => throw new NotSupportedException();
+        public Action RequestFrame(Action<double> callback) => throw new NotSupportedException();
+        public IJsObject New(string type, params object?[] arguments) => throw new NotSupportedException();
         public Action Schedule(string function, Action callback, double milliseconds) => throw new NotSupportedException();
         public IJsObject CreateObserver(string type, Action<IJsObject> callback, double threshold) => throw new NotSupportedException();
     }

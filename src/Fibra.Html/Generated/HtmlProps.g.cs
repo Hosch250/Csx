@@ -57,6 +57,8 @@ public static partial class Html
         public string? exportparts { init => Attribute("exportparts", value); }
         public string? part { init => Attribute("part", value); }
         public IRefTarget<Browser.HtmlElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.HtmlProps.Ref.Of(x).</summary>
+        public static RefOverloads<Browser.HtmlElement> Ref => RefOverloads<Browser.HtmlElement>.Instance;
     }
 
     public sealed partial class AnchorProps : HtmlProps
@@ -70,6 +72,8 @@ public static partial class Html
         public string? type { init => Attribute("type", value); }
         public string? referrerPolicy { init => Attribute("referrerpolicy", value); }
         public new IRefTarget<Browser.HtmlAnchorElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.AnchorProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlAnchorElement> Ref => RefOverloads<Browser.HtmlAnchorElement>.Instance;
     }
 
     public sealed partial class AreaProps : HtmlProps
@@ -84,6 +88,8 @@ public static partial class Html
         public string? shape { init => Attribute("shape", value); }
         public string? target { init => Attribute("target", value); }
         public new IRefTarget<Browser.HtmlAreaElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.AreaProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlAreaElement> Ref => RefOverloads<Browser.HtmlAreaElement>.Instance;
     }
 
     public abstract partial class MediaProps : HtmlProps
@@ -103,6 +109,8 @@ public static partial class Html
     public sealed partial class AudioProps : MediaProps
     {
         public new IRefTarget<Browser.HtmlAudioElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.AudioProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlAudioElement> Ref => RefOverloads<Browser.HtmlAudioElement>.Instance;
     }
 
     public sealed partial class BaseProps : HtmlProps
@@ -110,22 +118,30 @@ public static partial class Html
         public string? href { init => Attribute("href", value); }
         public string? target { init => Attribute("target", value); }
         public new IRefTarget<Browser.HtmlBaseElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.BaseProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlBaseElement> Ref => RefOverloads<Browser.HtmlBaseElement>.Instance;
     }
 
     public sealed partial class BlockquoteProps : HtmlProps
     {
         public string? cite { init => Attribute("cite", value); }
         public new IRefTarget<Browser.HtmlQuoteElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.BlockquoteProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlQuoteElement> Ref => RefOverloads<Browser.HtmlQuoteElement>.Instance;
     }
 
     public sealed partial class BodyProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlBodyElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.BodyProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlBodyElement> Ref => RefOverloads<Browser.HtmlBodyElement>.Instance;
     }
 
     public sealed partial class BRProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlBRElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.BRProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlBRElement> Ref => RefOverloads<Browser.HtmlBRElement>.Instance;
     }
 
     public sealed partial class ButtonProps : HtmlProps
@@ -140,6 +156,8 @@ public static partial class Html
         public string? type { init => Attribute("type", value); }
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlButtonElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ButtonProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlButtonElement> Ref => RefOverloads<Browser.HtmlButtonElement>.Instance;
     }
 
     public sealed partial class CanvasProps : HtmlProps
@@ -147,6 +165,8 @@ public static partial class Html
         public StringOrNumber? height { init => Attribute("height", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlCanvasElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.CanvasProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlCanvasElement> Ref => RefOverloads<Browser.HtmlCanvasElement>.Instance;
     }
 
     public sealed partial class ColProps : HtmlProps
@@ -154,23 +174,31 @@ public static partial class Html
         public double? span { init => Attribute("span", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlTableColElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ColProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableColElement> Ref => RefOverloads<Browser.HtmlTableColElement>.Instance;
     }
 
     public sealed partial class ColgroupProps : HtmlProps
     {
         public double? span { init => Attribute("span", value); }
         public new IRefTarget<Browser.HtmlTableColElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ColgroupProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableColElement> Ref => RefOverloads<Browser.HtmlTableColElement>.Instance;
     }
 
     public sealed partial class DataProps : HtmlProps
     {
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlDataElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DataProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlDataElement> Ref => RefOverloads<Browser.HtmlDataElement>.Instance;
     }
 
     public sealed partial class DataListProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlDataListElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DataListProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlDataListElement> Ref => RefOverloads<Browser.HtmlDataListElement>.Instance;
     }
 
     public sealed partial class DelProps : HtmlProps
@@ -178,6 +206,8 @@ public static partial class Html
         public string? cite { init => Attribute("cite", value); }
         public string? dateTime { init => Attribute("datetime", value); }
         public new IRefTarget<Browser.HtmlModElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DelProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlModElement> Ref => RefOverloads<Browser.HtmlModElement>.Instance;
     }
 
     public sealed partial class DetailsProps : HtmlProps
@@ -185,23 +215,33 @@ public static partial class Html
         public bool? open { init => Flag("open", value); }
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlDetailsElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DetailsProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlDetailsElement> Ref => RefOverloads<Browser.HtmlDetailsElement>.Instance;
     }
 
     public sealed partial class DialogProps : HtmlProps
     {
         public string? closedby { init => Attribute("closedby", value); }
         public bool? open { init => Flag("open", value); }
+        public Handler<Event>? onCancel { init => Listen("cancel", value); }
+        public Handler<Event>? onClose { init => Listen("close", value); }
         public new IRefTarget<Browser.HtmlDialogElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DialogProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlDialogElement> Ref => RefOverloads<Browser.HtmlDialogElement>.Instance;
     }
 
     public sealed partial class DivProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlDivElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DivProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlDivElement> Ref => RefOverloads<Browser.HtmlDivElement>.Instance;
     }
 
     public sealed partial class DListProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlDListElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.DListProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlDListElement> Ref => RefOverloads<Browser.HtmlDListElement>.Instance;
     }
 
     public sealed partial class EmbedProps : HtmlProps
@@ -211,6 +251,8 @@ public static partial class Html
         public string? type { init => Attribute("type", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlEmbedElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.EmbedProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlEmbedElement> Ref => RefOverloads<Browser.HtmlEmbedElement>.Instance;
     }
 
     public sealed partial class FieldsetProps : HtmlProps
@@ -219,6 +261,8 @@ public static partial class Html
         public string? form { init => Attribute("form", value); }
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlFieldSetElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.FieldsetProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlFieldSetElement> Ref => RefOverloads<Browser.HtmlFieldSetElement>.Instance;
     }
 
     public sealed partial class FormProps : HtmlProps
@@ -231,27 +275,37 @@ public static partial class Html
         public bool? noValidate { init => Flag("novalidate", value); }
         public string? target { init => Attribute("target", value); }
         public new IRefTarget<Browser.HtmlFormElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.FormProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlFormElement> Ref => RefOverloads<Browser.HtmlFormElement>.Instance;
     }
 
     public sealed partial class HeadingProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlHeadingElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.HeadingProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlHeadingElement> Ref => RefOverloads<Browser.HtmlHeadingElement>.Instance;
     }
 
     public sealed partial class HeadProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlHeadElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.HeadProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlHeadElement> Ref => RefOverloads<Browser.HtmlHeadElement>.Instance;
     }
 
     public sealed partial class HRProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlHRElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.HRProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlHRElement> Ref => RefOverloads<Browser.HtmlHRElement>.Instance;
     }
 
     public sealed partial class HtmlRootProps : HtmlProps
     {
         public string? manifest { init => Attribute("manifest", value); }
         public new IRefTarget<Browser.HtmlHtmlElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.HtmlRootProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlHtmlElement> Ref => RefOverloads<Browser.HtmlHtmlElement>.Instance;
     }
 
     public sealed partial class IframeProps : HtmlProps
@@ -273,6 +327,8 @@ public static partial class Html
         public string? srcDoc { init => Attribute("srcdoc", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlIFrameElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.IframeProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlIFrameElement> Ref => RefOverloads<Browser.HtmlIFrameElement>.Instance;
     }
 
     public sealed partial class ImgProps : HtmlProps
@@ -290,6 +346,8 @@ public static partial class Html
         public string? useMap { init => Attribute("usemap", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlImageElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ImgProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlImageElement> Ref => RefOverloads<Browser.HtmlImageElement>.Instance;
     }
 
     public sealed partial class InputProps : HtmlProps
@@ -323,6 +381,8 @@ public static partial class Html
         public BoolOrString? webkitdirectory { init => Flag("webkitdirectory", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlInputElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.InputProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlInputElement> Ref => RefOverloads<Browser.HtmlInputElement>.Instance;
         public new Handler<ChangeEvent<Browser.HtmlInputElement>>? onChange { init => Listen("change", value); }
     }
 
@@ -331,6 +391,8 @@ public static partial class Html
         public string? cite { init => Attribute("cite", value); }
         public string? dateTime { init => Attribute("datetime", value); }
         public new IRefTarget<Browser.HtmlModElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.InsProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlModElement> Ref => RefOverloads<Browser.HtmlModElement>.Instance;
     }
 
     public sealed partial class KeygenProps : HtmlProps
@@ -342,6 +404,8 @@ public static partial class Html
         public string? keyParams { init => Attribute("keyparams", value); }
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.KeygenProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlElement> Ref => RefOverloads<Browser.HtmlElement>.Instance;
     }
 
     public sealed partial class LabelProps : HtmlProps
@@ -349,17 +413,23 @@ public static partial class Html
         public string? form { init => Attribute("form", value); }
         public string? htmlFor { init => Attribute("for", value); }
         public new IRefTarget<Browser.HtmlLabelElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.LabelProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlLabelElement> Ref => RefOverloads<Browser.HtmlLabelElement>.Instance;
     }
 
     public sealed partial class LegendProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlLegendElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.LegendProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlLegendElement> Ref => RefOverloads<Browser.HtmlLegendElement>.Instance;
     }
 
     public sealed partial class LiProps : HtmlProps
     {
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlLIElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.LiProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlLIElement> Ref => RefOverloads<Browser.HtmlLIElement>.Instance;
     }
 
     public sealed partial class LinkProps : HtmlProps
@@ -380,18 +450,24 @@ public static partial class Html
         public string? charSet { init => Attribute("charset", value); }
         public string? precedence { init => Attribute("precedence", value); }
         public new IRefTarget<Browser.HtmlLinkElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.LinkProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlLinkElement> Ref => RefOverloads<Browser.HtmlLinkElement>.Instance;
     }
 
     public sealed partial class MapProps : HtmlProps
     {
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlMapElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.MapProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlMapElement> Ref => RefOverloads<Browser.HtmlMapElement>.Instance;
     }
 
     public sealed partial class MenuProps : HtmlProps
     {
         public string? type { init => Attribute("type", value); }
         public new IRefTarget<Browser.HtmlElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.MenuProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlElement> Ref => RefOverloads<Browser.HtmlElement>.Instance;
     }
 
     public sealed partial class MetaProps : HtmlProps
@@ -401,6 +477,8 @@ public static partial class Html
         public string? media { init => Attribute("media", value); }
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlMetaElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.MetaProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlMetaElement> Ref => RefOverloads<Browser.HtmlMetaElement>.Instance;
     }
 
     public sealed partial class MeterProps : HtmlProps
@@ -413,6 +491,8 @@ public static partial class Html
         public double? optimum { init => Attribute("optimum", value); }
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlMeterElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.MeterProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlMeterElement> Ref => RefOverloads<Browser.HtmlMeterElement>.Instance;
     }
 
     public sealed partial class ObjectProps : HtmlProps
@@ -427,6 +507,8 @@ public static partial class Html
         public StringOrNumber? width { init => Attribute("width", value); }
         public string? wmode { init => Attribute("wmode", value); }
         public new IRefTarget<Browser.HtmlObjectElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ObjectProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlObjectElement> Ref => RefOverloads<Browser.HtmlObjectElement>.Instance;
     }
 
     public sealed partial class OlProps : HtmlProps
@@ -435,6 +517,8 @@ public static partial class Html
         public double? start { init => Attribute("start", value); }
         public string? type { init => Attribute("type", value); }
         public new IRefTarget<Browser.HtmlOListElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.OlProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlOListElement> Ref => RefOverloads<Browser.HtmlOListElement>.Instance;
     }
 
     public sealed partial class OptgroupProps : HtmlProps
@@ -442,6 +526,8 @@ public static partial class Html
         public bool? disabled { init => Flag("disabled", value); }
         public string? label { init => Attribute("label", value); }
         public new IRefTarget<Browser.HtmlOptGroupElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.OptgroupProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlOptGroupElement> Ref => RefOverloads<Browser.HtmlOptGroupElement>.Instance;
     }
 
     public sealed partial class OptionProps : HtmlProps
@@ -451,6 +537,8 @@ public static partial class Html
         public bool? selected { init => Flag("selected", value); }
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlOptionElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.OptionProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlOptionElement> Ref => RefOverloads<Browser.HtmlOptionElement>.Instance;
     }
 
     public sealed partial class OutputProps : HtmlProps
@@ -459,11 +547,15 @@ public static partial class Html
         public string? htmlFor { init => Attribute("for", value); }
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlOutputElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.OutputProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlOutputElement> Ref => RefOverloads<Browser.HtmlOutputElement>.Instance;
     }
 
     public sealed partial class ParagraphProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlParagraphElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ParagraphProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlParagraphElement> Ref => RefOverloads<Browser.HtmlParagraphElement>.Instance;
     }
 
     public sealed partial class ParamProps : HtmlProps
@@ -471,11 +563,15 @@ public static partial class Html
         public string? name { init => Attribute("name", value); }
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlParamElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ParamProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlParamElement> Ref => RefOverloads<Browser.HtmlParamElement>.Instance;
     }
 
     public sealed partial class PreProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlPreElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.PreProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlPreElement> Ref => RefOverloads<Browser.HtmlPreElement>.Instance;
     }
 
     public sealed partial class ProgressProps : HtmlProps
@@ -483,18 +579,24 @@ public static partial class Html
         public StringOrNumber? max { init => Attribute("max", value); }
         public StringOrNumber? value { init => Attribute("value", value); }
         public new IRefTarget<Browser.HtmlProgressElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ProgressProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlProgressElement> Ref => RefOverloads<Browser.HtmlProgressElement>.Instance;
     }
 
     public sealed partial class QuoteProps : HtmlProps
     {
         public string? cite { init => Attribute("cite", value); }
         public new IRefTarget<Browser.HtmlQuoteElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.QuoteProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlQuoteElement> Ref => RefOverloads<Browser.HtmlQuoteElement>.Instance;
     }
 
     public sealed partial class SlotProps : HtmlProps
     {
         public string? name { init => Attribute("name", value); }
         public new IRefTarget<Browser.HtmlSlotElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.SlotProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlSlotElement> Ref => RefOverloads<Browser.HtmlSlotElement>.Instance;
     }
 
     public sealed partial class ScriptProps : HtmlProps
@@ -511,6 +613,8 @@ public static partial class Html
         public string? src { init => Attribute("src", value); }
         public string? type { init => Attribute("type", value); }
         public new IRefTarget<Browser.HtmlScriptElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ScriptProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlScriptElement> Ref => RefOverloads<Browser.HtmlScriptElement>.Instance;
     }
 
     public sealed partial class SelectProps : HtmlProps
@@ -523,6 +627,8 @@ public static partial class Html
         public bool? required { init => Flag("required", value); }
         public double? size { init => Attribute("size", value); }
         public new IRefTarget<Browser.HtmlSelectElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.SelectProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlSelectElement> Ref => RefOverloads<Browser.HtmlSelectElement>.Instance;
         public new Handler<ChangeEvent<Browser.HtmlSelectElement>>? onChange { init => Listen("change", value); }
     }
 
@@ -536,11 +642,15 @@ public static partial class Html
         public string? type { init => Attribute("type", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlSourceElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.SourceProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlSourceElement> Ref => RefOverloads<Browser.HtmlSourceElement>.Instance;
     }
 
     public sealed partial class SpanProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlSpanElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.SpanProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlSpanElement> Ref => RefOverloads<Browser.HtmlSpanElement>.Instance;
     }
 
     public sealed partial class StyleProps : HtmlProps
@@ -552,6 +662,8 @@ public static partial class Html
         public string? href { init => Attribute("href", value); }
         public string? precedence { init => Attribute("precedence", value); }
         public new IRefTarget<Browser.HtmlStyleElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.StyleProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlStyleElement> Ref => RefOverloads<Browser.HtmlStyleElement>.Instance;
     }
 
     public sealed partial class TableProps : HtmlProps
@@ -566,16 +678,22 @@ public static partial class Html
         public string? summary { init => Attribute("summary", value); }
         public StringOrNumber? width { init => Attribute("width", value); }
         public new IRefTarget<Browser.HtmlTableElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TableProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableElement> Ref => RefOverloads<Browser.HtmlTableElement>.Instance;
     }
 
     public sealed partial class TemplateProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlTemplateElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TemplateProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTemplateElement> Ref => RefOverloads<Browser.HtmlTemplateElement>.Instance;
     }
 
     public sealed partial class TableSectionProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlTableSectionElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TableSectionProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableSectionElement> Ref => RefOverloads<Browser.HtmlTableSectionElement>.Instance;
     }
 
     public sealed partial class TdProps : HtmlProps
@@ -590,6 +708,8 @@ public static partial class Html
         public StringOrNumber? width { init => Attribute("width", value); }
         public string? valign { init => Attribute("valign", value); }
         public new IRefTarget<Browser.HtmlTableCellElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TdProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableCellElement> Ref => RefOverloads<Browser.HtmlTableCellElement>.Instance;
     }
 
     public sealed partial class TextareaProps : HtmlProps
@@ -608,6 +728,8 @@ public static partial class Html
         public double? rows { init => Attribute("rows", value); }
         public string? wrap { init => Attribute("wrap", value); }
         public new IRefTarget<Browser.HtmlTextAreaElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TextareaProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTextAreaElement> Ref => RefOverloads<Browser.HtmlTextAreaElement>.Instance;
         public new Handler<ChangeEvent<Browser.HtmlTextAreaElement>>? onChange { init => Listen("change", value); }
     }
 
@@ -620,22 +742,30 @@ public static partial class Html
         public string? scope { init => Attribute("scope", value); }
         public string? abbr { init => Attribute("abbr", value); }
         public new IRefTarget<Browser.HtmlTableCellElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.ThProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableCellElement> Ref => RefOverloads<Browser.HtmlTableCellElement>.Instance;
     }
 
     public sealed partial class TimeProps : HtmlProps
     {
         public string? dateTime { init => Attribute("datetime", value); }
         public new IRefTarget<Browser.HtmlTimeElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TimeProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTimeElement> Ref => RefOverloads<Browser.HtmlTimeElement>.Instance;
     }
 
     public sealed partial class TitleProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlTitleElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TitleProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTitleElement> Ref => RefOverloads<Browser.HtmlTitleElement>.Instance;
     }
 
     public sealed partial class TableRowProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlTableRowElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TableRowProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTableRowElement> Ref => RefOverloads<Browser.HtmlTableRowElement>.Instance;
     }
 
     public sealed partial class TrackProps : HtmlProps
@@ -646,11 +776,15 @@ public static partial class Html
         public string? src { init => Attribute("src", value); }
         public string? srcLang { init => Attribute("srclang", value); }
         public new IRefTarget<Browser.HtmlTrackElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.TrackProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlTrackElement> Ref => RefOverloads<Browser.HtmlTrackElement>.Instance;
     }
 
     public sealed partial class UListProps : HtmlProps
     {
         public new IRefTarget<Browser.HtmlUListElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.UListProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlUListElement> Ref => RefOverloads<Browser.HtmlUListElement>.Instance;
     }
 
     public sealed partial class VideoProps : MediaProps
@@ -660,7 +794,11 @@ public static partial class Html
         public StringOrNumber? width { init => Attribute("width", value); }
         public bool? disablePictureInPicture { init => Flag("disablepictureinpicture", value); }
         public bool? disableRemotePlayback { init => Flag("disableremoteplayback", value); }
+        public Handler<Event>? onResize { init => Listen("resize", value); }
+        public Handler<Event>? onResizeCapture { init => Listen("resize", value, capture: true); }
         public new IRefTarget<Browser.HtmlVideoElement>? @ref { init => Reference(value); }
+        /// <summary>What the attribute lowers to: ref={x} becomes @ref = Html.VideoProps.Ref.Of(x).</summary>
+        public new static RefOverloads<Browser.HtmlVideoElement> Ref => RefOverloads<Browser.HtmlVideoElement>.Instance;
     }
 
 }

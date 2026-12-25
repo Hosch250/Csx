@@ -124,7 +124,7 @@ internal sealed class Committer
 
         if (!Equals(old?.RefValue?.Target, props?.RefValue?.Target))
         {
-            old?.RefValue?.Set(null);
+            DetachRef(fiber);
             fiber.NeedsRef = true;
         }
         fiber.CommittedProps = props;
@@ -246,7 +246,7 @@ internal sealed class Committer
             if (effect.IsLayout) _effects.Guard(fiber, effect.CleanUp);
             else _effects.AddCleanup(fiber, effect);
         }
-        if (fiber.CommittedProps?.RefValue is { } reference) reference.Set(null);
+        DetachRef(fiber);
         if (fiber.Kind is FiberKind.Host or FiberKind.Text && removeNodes) _buffer.Remove(fiber.NodeId);
         if (fiber.NodeId != 0) _buffer.Forget(fiber.NodeId);
         Elements.Remove(fiber.NodeId);
@@ -256,6 +256,13 @@ internal sealed class Committer
         for (var child = fiber.Child; child is not null; child = child.Sibling) Unmount(child, removeNodes);
         // Removed earlier, in content that Suspense held back.
         foreach (var deleted in fiber.Deletions) Unmount(deleted, removeNodes);
+    }
+
+    private void DetachRef(Fiber fiber)
+    {
+        if (fiber.DetachRef is not { } detach) return;
+        fiber.DetachRef = null;
+        _effects.Guard(fiber, detach);
     }
 
     private void CleanUpLayoutEffects(Fiber fiber)
@@ -271,7 +278,8 @@ internal sealed class Committer
         for (var child = fiber.Child; child is not null; child = child.Sibling)
             if (child.Kind != FiberKind.SuspenseContent || !fiber.Suspense!.IsWaiting) FinishLayout(child);
 
-        if (fiber.NeedsRef && fiber.CommittedProps?.RefValue is { } reference) reference.Set(_root.GetNode(fiber.NodeId));
+        if (fiber.NeedsRef && fiber.CommittedProps?.RefValue is { } reference)
+            _effects.Guard(fiber, () => fiber.DetachRef = reference.Attach(_root.GetNode(fiber.NodeId)));
         fiber.NeedsRef = false;
         foreach (var effect in fiber.NeedsUpdate ? fiber.Effects : [])
         {

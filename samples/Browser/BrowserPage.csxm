@@ -1,0 +1,31 @@
+/// <summary>One small demo for each way to use the browser from a component.</summary>
+Node BrowserPage() => (
+  <>
+    <h1>The browser</h1>
+    <h2>Listeners</h2>
+    <ShortcutDemo/>
+    <CaptureDemo/>
+    <WheelDemo/>
+    <h2>Elements</h2>
+    <RowsDemo/>
+    <DatasetDemo/>
+    <DialogDemo/>
+    <h2>Measuring and moving</h2>
+    <TextWidthDemo/>
+    <FrameDemo/>
+    <h2>The rest of JavaScript</h2>
+    <NumberFormatDemo/>
+    <h2>Markup</h2>
+    <SpreadDemo/>
+    <NullableNumberDemo/>
+  </>
+);
+
+/// <param name="name">What it shows.</param>
+Node Demo(string name, string about, Children children) => (
+  <section aria-label={name}>
+    <h3>{name}</h3>
+    <p className="about">{about}</p>
+    {children}
+  </section>
+);

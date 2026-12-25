@@ -13,6 +13,8 @@ internal class FakeObject : IJsObject
     public virtual object? Get(string property) => Properties.GetValueOrDefault(property);
     public virtual void Set(string property, object? value) => Properties[property] = value;
 
+    public Task<object?> GetAsync(string property) => Task.FromResult(Get(property));
+
     public object? Call(string method, params object?[] arguments)
     {
         Calls.Add($"{method}({string.Join(", ", Js.TrimArguments(arguments))})");

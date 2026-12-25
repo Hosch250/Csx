@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/samples/">
+    <Project Path="samples/Browser/BrowserSample.csproj" />
     <Project Path="samples/Counter/CounterSample.csproj" />
     <Project Path="samples/Events/EventsSample.csproj" />
     <Project Path="samples/Forms/FormsSample.csproj" />
