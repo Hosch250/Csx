@@ -15,6 +15,7 @@ internal sealed class Server
     private readonly CSharpCompletion _csharpCompletion = new();
     private IReadOnlyList<string> _folders = [];
     private bool _isVisualStudio;
+    private bool _editorWatchesFiles;
     private CancellationTokenSource _diagnosing = new();
 
     public Server(JsonRpc rpc)
@@ -31,6 +32,8 @@ internal sealed class Server
         var uris = parameters.WorkspaceFolders?.Select(folder => folder.Uri) ?? (parameters.RootUri is { } root ? [root] : []);
         _folders = uris.Select(Conversions.ToPath).Select(FolderOf).ToList();
         _isVisualStudio = parameters.Capabilities is { IsVisualStudio: true };
+        // Visual Studio is asked whatever it says.
+        _editorWatchesFiles = _isVisualStudio || parameters.Capabilities?.Workspace?.DidChangeWatchedFiles?.DynamicRegistration == true;
         return new { capabilities = Capabilities(_isVisualStudio), serverInfo = new { name = "Fibra" } };
     }
 
@@ -60,7 +63,7 @@ internal sealed class Server
     [JsonRpcMethod("initialized")]
     public void Initialized()
     {
-        if (_isVisualStudio) _ = _rpc.InvokeWithParameterObjectAsync("client/registerCapability", VisualStudio.FileWatching);
+        if (_editorWatchesFiles) _ = _rpc.InvokeWithParameterObjectAsync("client/registerCapability", FileChanges.Registration);
         PublishDiagnostics();
     }
 
@@ -97,9 +100,8 @@ internal sealed class Server
         foreach (var change in parameters.Changes)
         {
             var path = Conversions.ToPath(change.Uri);
-            if (ProjectLoader.IsBuildOutput(path)) continue;
-            var isCode = Snapshot.IsCsxm(path) || CssFiles.IsModule(path) || path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
-            if (isCode && change.Type == FileChangeType.Changed) _workspace.ReadFromDisk(path);
+            if (!FileChanges.Matters(path, _folders, _workspace.HasFilesIn)) continue;
+            if (FileChanges.IsCode(path) && change.Type == FileChangeType.Changed) _workspace.ReadFromDisk(path);
             else _workspace.Reload();
         }
         PublishDiagnostics();

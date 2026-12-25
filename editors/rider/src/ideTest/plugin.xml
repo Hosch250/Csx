@@ -1,0 +1,12 @@
+<idea-plugin>
+  <id>fibra.rider.test</id>
+  <name>Fibra tests</name>
+  <version>1</version>
+  <vendor>Fibra</vendor>
+  <depends>com.intellij.modules.rider</depends>
+  <depends>com.intellij.modules.lsp</depends>
+  <depends>fibra.rider</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="fibra.rider.test.RunTests"/>
+  </extensions>
+</idea-plugin>

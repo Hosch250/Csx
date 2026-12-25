@@ -21,6 +21,18 @@ public class FormattingTests
         Assert.Equal(expected, await Format(expected));
     }
 
+    [Theory]
+    [InlineData("[*.csxm]\nindent_size = 3", "   ")]
+    [InlineData("[*]\nindent_style = tab", "\t")]
+    [InlineData("[*.csxm]\nindent_size = tab\ntab_width = 8", "        ")]
+    [InlineData("[*.cs]\nindent_size = 8", "    ")]
+    public async Task The_editorconfig_wins_from_the_editor(string config, string indentation)
+    {
+        var workspace = await TestWorkspace.CreateAsync(("Test.csxm", "Node A() {\nreturn <p/>;\n}\n"), (".editorconfig", "root = true\n" + config));
+        var edits = await Formatting.GetAsync(workspace.Snapshot, workspace.File, new(4, true), null, default);
+        Assert.Equal(indentation, Assert.Single(edits).NewText.TrimStart('\n'));
+    }
+
     [Fact]
     public Task Indents_elements_text_and_close_tags() => Expect(
         "Node A(int n) {\nreturn (\n<div>\n<h3>Title</h3>\n      some text\n   {n}\n\n        <p>\n  x</p>\n    </div>\n      );\n}\n",

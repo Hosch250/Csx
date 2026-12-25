@@ -1,2 +1,4 @@
 *.csxm text eol=lf
 *.g.cs text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf

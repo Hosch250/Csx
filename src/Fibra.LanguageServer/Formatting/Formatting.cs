@@ -12,6 +12,7 @@ internal static class Formatting
     public static async Task<List<TextEdit>> GetAsync(Snapshot snapshot, CsxFile file, FormattingOptions options, TextSpan? range, CancellationToken cancel)
     {
         if (file.Lowered.HasSyntaxErrors) return [];
+        options = ConfiguredIndentation.Apply(options, snapshot, file);
         var csharp = await CSharpFormatter.CreateAsync(snapshot.DocumentOf(file), file.Text.ToString(), options, cancel);
         var formatted = new MarkupFormatter(file.Text.ToString(), csharp).Format(file.Lowered.Syntax);
 

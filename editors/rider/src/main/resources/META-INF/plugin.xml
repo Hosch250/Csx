@@ -1,0 +1,23 @@
+<idea-plugin>
+  <id>fibra.rider</id>
+  <name>Fibra</name>
+  <vendor url="https://github.com/Hosch250/Fibra">Fibra</vendor>
+  <description><![CDATA[
+    React-style components in C#: completion, errors, quick fixes, navigation, rename and formatting for .csxm files.
+  ]]></description>
+
+  <depends>com.intellij.modules.rider</depends>
+  <depends>com.intellij.modules.lsp</depends>
+  <depends>org.jetbrains.plugins.textmate</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <platform.lsp.integrationProvider implementation="fibra.rider.FibraIntegrationProvider"/>
+    <textmate.bundleProvider implementation="fibra.rider.FibraBundleProvider"/>
+    <typedHandler implementation="fibra.rider.TagClosing" order="last"/>
+    <fileIndentOptionsProvider implementation="fibra.rider.FileIndentation"/>
+    <!-- Rider only asks the first one that has something to say, and its own for .editorconfig always does. -->
+    <codeStyleSettingsModifier implementation="fibra.rider.FormattingIndentation" order="first, before org.editorconfig.EditorConfigCodeStyleSettingsModifier"/>
+    <editorFactoryListener implementation="fibra.rider.TagNameSyncInstaller"/>
+    <applicationConfigurable parentId="language" instance="fibra.rider.FibraConfigurable" id="fibra.rider" displayName="Fibra"/>
+  </extensions>
+</idea-plugin>

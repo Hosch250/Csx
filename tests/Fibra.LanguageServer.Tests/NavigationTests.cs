@@ -53,6 +53,11 @@ public class NavigationTests
         ("Other.csxm", "Node B() => <[|Card|]/>;"));
 
     [Fact]
+    public Task References_of_a_method_in_a_class() => ExpectReferences(
+        ("Test.csxm", "Node A() => <p>{Texts.[|Hel$$lo|]()}{Texts.[|Hello|]()}</p>;"),
+        ("Texts.cs", "public class Texts { public static string Hello() => \"\"; }"));
+
+    [Fact]
     public Task References_of_a_prop() => ExpectReferences(
         ("Test.csxm", "Node Card(string ti$$tle, int size = 1) => <p title={[|title|]}>{[|title|]}</p>;"),
         ("Other.csxm", "Node B() => <Card [|title|]=\"x\"/>;\nNode C(Card.Props p) => <Card {...p} [|title|]=\"y\"/>;"));

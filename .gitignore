@@ -8,3 +8,4 @@ editors/vscode/server/
 .vscode-test/
 *.vsix
 artifacts/
+.idea/

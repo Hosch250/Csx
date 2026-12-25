@@ -61,6 +61,11 @@ internal sealed class FibraWorkspace(Func<CancellationToken, Task<Solution>> loa
         lock (_lock) _mustLoad = true;
     }
 
+    /// <summary>As far as known: also while the projects are being loaded.</summary>
+    public bool HasFilesIn(string folder) => _current?.Solution.Projects
+        .SelectMany(project => project.Documents.Concat<TextDocument>(project.AdditionalDocuments))
+        .Any(document => document.FilePath is { } path && ProjectLoader.IsBelow(path, folder)) is true;
+
     public async Task<Snapshot> GetSnapshotAsync(CancellationToken cancel)
     {
         await _applying.WaitAsync(cancel);

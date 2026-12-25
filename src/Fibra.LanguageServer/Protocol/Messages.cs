@@ -17,7 +17,10 @@ public sealed record ContentChange(Range? Range, string Text);
 
 public sealed record WorkspaceFolder(string Uri);
 public sealed record InitializeParams(WorkspaceFolder[]? WorkspaceFolders, string? RootUri, ClientCapabilities? Capabilities = null);
-public sealed record ClientCapabilities([property: JsonPropertyName("_vs_supportsVisualStudioExtensions")] bool IsVisualStudio = false);
+public sealed record ClientCapabilities(
+    WorkspaceCapabilities? Workspace = null, [property: JsonPropertyName("_vs_supportsVisualStudioExtensions")] bool IsVisualStudio = false);
+public sealed record WorkspaceCapabilities(DynamicCapability? DidChangeWatchedFiles);
+public sealed record DynamicCapability(bool DynamicRegistration);
 public sealed record DidOpenParams(DocumentItem TextDocument);
 public sealed record DidChangeParams(DocumentId TextDocument, ContentChange[] ContentChanges);
 public sealed record DidCloseParams(DocumentId TextDocument);

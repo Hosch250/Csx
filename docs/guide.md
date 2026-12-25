@@ -162,6 +162,10 @@ code --install-extension fibra-vscode-0.1.0.vsix
 dotnet build editors/visualstudio -c Release
 ```
 
+## Edit in Rider
+
+[editors/rider](../editors/rider) is a plugin with the same features. [Its readme](../editors/rider/README.md) says how to build and install it (needs a JDK).
+
 ## What's missing
 
 - **Lazy loading:** `[Lazy]` components in the app's own project. Each part that loads on demand needs a project of its own, as in `samples/Lazy`.

@@ -894,10 +894,12 @@ Editor ──LSP──► Fibra.LanguageServer
 
 - **VS Code**: the extension `fibra-vscode`, with a TextMate grammar for coloring before the server starts. It runs alongside C# Dev Kit, which keeps handling `.cs` files.
 - **Visual Studio**: an LSP client extension (`ILanguageClient`) with the same server and the same grammar. Visual Studio does a few things in its own way:
-  - The server recognizes it by `_vs_supportsVisualStudioExtensions`. It then offers close tags through `_vs_onAutoInsert`, asks to be told about changed files, and indents snippets itself.
+  - The server recognizes it by `_vs_supportsVisualStudioExtensions`. It then offers close tags through `_vs_onAutoInsert`, and indents snippets itself.
   - Visual Studio finds an included grammar only in the same folder, so the extension brings a copy of the C# one.
   - It has no indentation settings for a language that it doesn't know. The extension takes them from the file, and an `.editorconfig` wins.
-- **Rider**: later, through Rider's LSP support.
+- **Rider**: the plugin in `editors/rider`, through Rider's LSP support. It reads the grammar and the brackets from the files of the VS Code extension. Rider's LSP client has no linked editing, so the plugin itself keeps the two tag names of an element the same.
+
+The server asks the editor to watch the files it reads from disk (`client/registerCapability`), so the extensions don't each have a list of them.
 
 **Duplicate diagnostics.** C# Dev Kit and Visual Studio also run the source generator, so `.cs` files can see the components. If the generator emitted full component bodies there, Roslyn would report each error in them through the `#line` maps, a second time next to our server's copy. So:
 
@@ -935,7 +937,7 @@ Editor ──LSP──► Fibra.LanguageServer
 - **Children** are one step deeper than the line their element starts on, and so is markup on its own line after `(` or `=>`.
 - **Attributes** on lines of their own line up with the first one. When that's on a new line too, they're one step deeper than the element.
 - **Within a tag**, there's one space between attributes, and none around `=` or before `>`. `<p/>` and `<p />` both stay.
-- **Braces in C#**, on the same line or the next, follow `csharp_new_line_before_open_brace` in `.editorconfig`, from a section that applies to `.cs` files. Without it, they follow what the file mostly does. Indentation comes from the editor.
+- **Braces in C#**, on the same line or the next, follow `csharp_new_line_before_open_brace` in `.editorconfig`, from a section that applies to `.cs` files. Without it, they follow what the file mostly does. Indentation comes from a section for `.csxm` files in `.editorconfig`, or else from the editor.
 
 ## 10. Testing (`Fibra.Testing`)
 
@@ -981,6 +983,7 @@ tools/
 editors/
   vscode/
   visualstudio/
+  rider/
 samples/  tests/  docs/
 ```
 
@@ -997,6 +1000,7 @@ samples/  tests/  docs/
 | Testing (built) | `Fibra.Testing`: rendering in memory, queries, user actions (10) | the example in section 10 passes; the Todo sample has tests |
 | Lazy loading (built) | `[Lazy]` components with generated proxies, `<Suspense>` for code, `Preload()` (5.11) | a lazy component in `samples/Lazy` loads its assembly on first render |
 | Visual Studio (built) | the language server in Visual Studio (9.3) | what works in VS Code works there |
+| Rider (built) | the language server in Rider (9.3) | what works in VS Code works there |
 | 5. Later | Suspense for data (5.9), hot reload with Fast Refresh semantics (hook state kept while the hook signature is unchanged), server-side rendering, DevTools | |
 
 ## 13. Decisions

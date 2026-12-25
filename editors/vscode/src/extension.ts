@@ -7,7 +7,7 @@ let client: LanguageClient | undefined;
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   context.subscriptions.push(vscode.commands.registerCommand("fibra.restartServer", () => client?.restart()));
 
-  client = new LanguageClient("fibra", "Fibra", serverOptions(context), clientOptions(context));
+  client = new LanguageClient("fibra", "Fibra", serverOptions(context), clientOptions);
   context.subscriptions.push(registerTagClosing(client));
   await client.start();
 }
@@ -22,9 +22,4 @@ function serverOptions(context: vscode.ExtensionContext): ServerOptions {
   return { command: settings.get<string>("dotnetPath") || "dotnet", args: [server] };
 }
 
-function clientOptions(context: vscode.ExtensionContext): LanguageClientOptions {
-  // The server reads C# and CSS files from disk, so it needs to know when one is saved. The last pattern is for restored packages.
-  const watchers = ["**/*.{csxm,cs,module.css,csproj,props,targets}", "**/obj/project.assets.json"].map(pattern => vscode.workspace.createFileSystemWatcher(pattern));
-  context.subscriptions.push(...watchers);
-  return { documentSelector: [{ language: "csxm", scheme: "file" }], synchronize: { fileEvents: watchers } };
-}
+const clientOptions: LanguageClientOptions = { documentSelector: [{ language: "csxm", scheme: "file" }] };

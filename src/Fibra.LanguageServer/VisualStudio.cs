@@ -9,27 +9,6 @@ internal static class VisualStudio
     /// <summary>For the server's capabilities: ask for text to insert after a "&gt;".</summary>
     public static readonly AutoInsertOptions AutoInsert = new([">"]);
 
-    /// <summary>The server reads C# and CSS files from disk, so it needs to know when one is saved. The last pattern is for restored packages.</summary>
-    public static readonly object FileWatching = new
-    {
-        registrations = new[]
-        {
-            new
-            {
-                id = "files",
-                method = "workspace/didChangeWatchedFiles",
-                registerOptions = new
-                {
-                    watchers = new[]
-                    {
-                        new { globPattern = "**/*.{csxm,cs,module.css,csproj,props,targets}" },
-                        new { globPattern = "**/obj/project.assets.json" },
-                    },
-                },
-            },
-        },
-    };
-
     /// <summary>The close tag, as a snippet that leaves the caret in front of it.</summary>
     public static AutoInsertion? CloseTagAt(CsxFile file, Position position) =>
         TagEditing.CloseTagFor(file, file.Text.ToOffset(position)) is { } tag
