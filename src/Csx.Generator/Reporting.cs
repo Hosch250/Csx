@@ -18,7 +18,4 @@ internal static class Reporting
 
     private static DiagnosticDescriptor Descriptor(CsxDiagnostic diagnostic) => new(
         diagnostic.Id, "CSX", "{0}", "Csx", diagnostic.IsWarning ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, isEnabledByDefault: true);
-
-    /// <summary>The name of the C# file that is generated for a file.</summary>
-    public static string HintName(this ProjectSettings project, string path) => project.RelativePath(path).Replace('/', '.') + ".g.cs";
 }

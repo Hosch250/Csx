@@ -904,7 +904,7 @@ Editor ──LSP──► Csx.LanguageServer
 | Completion of prop names | the server: the parameters of the component's `Create`, or the properties of the HTML element's props type, that the tag doesn't have yet |
 | Completion of tags | the server (9.1) |
 | Hover | Roslyn quick info. On a tag, the component signature and XML docs |
-| Go to definition and find references | Roslyn, mapped back to `.csxm`; for packages, see section 8 |
+| Go to definition and find references | Roslyn, mapped back to `.csxm`; for packages, see section 8. The definition of a style constant (5.12) is the first use of its class in the CSS file |
 | Rename | the server, from Roslyn's references. A component or prop is several C# symbols (6.3), which are renamed as one; both tags of an element are renamed |
 | Diagnostics | parser errors (CSX0xxx) + mapped Roslyn errors (CSxxxx) + analyzers (CSX1xxx and up) |
 | Semantic coloring | the Roslyn classifier for C# spans, the server for markup |

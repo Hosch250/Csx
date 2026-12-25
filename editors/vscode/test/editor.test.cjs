@@ -64,6 +64,16 @@ const tests = {
     }
   },
 
+  async "styles: completion, and go to definition in the CSS file"() {
+    const { document } = await open("TodoItem.csxm");
+    const { items } = await ask("vscode.executeCompletionItemProvider", document, "TodoItemStyles.|Remove", ".");
+    assert.ok(items.some(i => (i.label.label ?? i.label) === "IsDone"));
+    const [found] = await ask("vscode.executeDefinitionProvider", document, "TodoItemStyles.Is|Done");
+    const opened = await vscode.workspace.openTextDocument(found.uri ?? found.targetUri);
+    assert.equal(nameOf(opened.uri), "TodoItem.module.css");
+    assert.equal(opened.getText(found.range ?? found.targetSelectionRange), "is-done");
+  },
+
   async "go to definition opens decompiled code"() {
     const { document } = await open("TodoApp.csxm");
     const [found] = await ask("vscode.executeDefinitionProvider", document, "todos.Find|All(t => !t");
