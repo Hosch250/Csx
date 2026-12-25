@@ -1,23 +1,14 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Csx;
 
 /// <summary>Warns about lists of elements without keys. CSX1201 doesn't see all of them, such as "items.Select(ToRow)".</summary>
 internal sealed class MissingKeyWarnings(Root root)
 {
-    /// <summary>Whether the app has the code. Csx.Sdk.targets turns it off for Release builds, and publishing then removes it.</summary>
-    [FeatureSwitchDefinition("Csx.MissingKeyWarnings")]
-    private static bool IsEnabled { get; } = !AppContext.TryGetSwitch("Csx.MissingKeyWarnings", out var isEnabled) || isEnabled;
-
-    /// <summary>Whether .NET's application environment is "Development". Tests have none, and get the warnings.</summary>
-    public static bool IsDevelopment { get; set; } = true;
-
     /// <summary>One warning for each kind of element in each component, and not one for every item and render.</summary>
     private readonly HashSet<(Type? Component, object Element)> _reported = [];
 
     public void Check(Fiber parent, IReadOnlyList<Node?> list)
     {
-        if (!IsEnabled || !IsDevelopment) return;
+        if (!DevelopmentWarnings.AreOn) return;
 
         // As in React, text needs no key.
         if (list.Select(node => node?.Value).OfType<Element>().FirstOrDefault(element => element.Key is null) is not { } element) return;

@@ -139,7 +139,7 @@ public sealed class Root
         if (Suspense.IsWaiting)
         {
             // Without a fallback to show, the page stays as it was until the code is there.
-            if (!_hasWarnedAboutSuspense) Warn("A [Lazy] component rendered without a <Suspense> above it, so nothing changes on the page until its code has loaded.");
+            if (DevelopmentWarnings.AreOn && !_hasWarnedAboutSuspense) Warn("A [Lazy] component rendered without a <Suspense> above it, so nothing changes on the page until its code has loaded.");
             _hasWarnedAboutSuspense = true;
             return;
         }

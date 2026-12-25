@@ -109,7 +109,7 @@ internal static class ChildReconciler
             for (; index < values.Length; index++)
             {
                 if (values[index] is not { } value) continue;
-                if (KeyOf(value) is { } key && !keys.Add(key)) WarnAboutDuplicate(key);
+                if (DevelopmentWarnings.AreOn && KeyOf(value) is { } key && !keys.Add(key)) WarnAboutDuplicate(key);
                 Place(Match(null, value), index);
             }
         }
@@ -128,7 +128,7 @@ internal static class ChildReconciler
             {
                 if (values[index] is not { } value) continue;
                 var key = KeyOf(value);
-                if (key is not null && !keys.Add(key)) WarnAboutDuplicate(key);
+                if (DevelopmentWarnings.AreOn && key is not null && !keys.Add(key)) WarnAboutDuplicate(key);
                 var slot = SlotOf(key, index);
                 var match = remaining.GetValueOrDefault(slot);
                 var fiber = Match(match, value);
