@@ -124,17 +124,18 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
     private void AddChildrenOf(MappedText.Builder output, MarkupElement element, string separator, string assign)
     {
         if (element.Children.Count == 0) return;
-        output.Add(separator + "children" + assign);
+        // C# reports a component that takes no children at this name.
+        output.Add(separator).AddFor(element.NameSpan, "children").Add(assign);
         if (element.Children is [MarkupHole hole] && Lower(hole.Code) is var code && IsLambda(code))
         {
             // A render prop (spec 2.3).
             output.Add(code);
             return;
         }
+        var content = ContentOf(element);
         if (components.ChildrenFunctionOf(element.Name) is { } function)
         {
-            Report(DiagnosticIds.NotAFunction, $"The content of <{element.Name}> must be one lambda, of type '{function}'. Pass anything else as 'children={{…}}'.",
-                TextSpan.FromBounds(element.Children[0].Span.Start, element.Children[element.Children.Count - 1].Span.End));
+            Report(DiagnosticIds.NotAFunction, $"The content of <{element.Name}> must be one lambda, of type '{function}'. Pass anything else as 'children={{…}}'.", content);
             if (!keepsErrors)
             {
                 output.Add("default!");
@@ -142,13 +143,23 @@ internal sealed class MarkupLowering(string source, ComponentIndex components, L
             }
         }
 
-        output.Add("[");
+        // C# reports children of a type that isn't a list of nodes here.
+        output.AddFor(content, "[");
         for (var i = 0; i < element.Children.Count; i++)
         {
             if (i > 0) output.Add(", ");
             LowerChild(output, element.Children[i]);
         }
         output.Add("]");
+    }
+
+    /// <summary>Where the children are, without the whitespace around them.</summary>
+    private TextSpan ContentOf(MarkupElement element)
+    {
+        var (start, end) = (element.Children[0].Span.Start, element.Children[element.Children.Count - 1].Span.End);
+        while (start < end && char.IsWhiteSpace(source[start])) start++;
+        while (end > start && char.IsWhiteSpace(source[end - 1])) end--;
+        return TextSpan.FromBounds(start, end);
     }
 
     private void LowerChild(MappedText.Builder output, IMarkupChild child)

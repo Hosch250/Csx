@@ -6,6 +6,8 @@ public class DiagnosticsTests
 
     [Theory]
     [InlineData("Node A() => <Card/>;", "CS7036 'Card' <Card> is missing the required prop 'title'.")]
+    [InlineData("Node B(int children) => <p>{children}</p>;\nNode A() => <B>\n  x {1}\n</B>;", "CS9174 'x {1}' ")]
+    [InlineData("Node B() => <p/>;\nNode A() => <B>x</B>;", "CS1739 'B' <B> takes no children.")]
     [InlineData("Node A() => <Card title=\"x\" size={3}/>;", "CS1739 'size' <Card> has no prop 'size'.")]
     [InlineData("Node A() => <dvi/>;", "CS0117 'dvi' HTML has no element '<dvi>'. The name of a component starts with an uppercase letter.")]
     [InlineData("Node A() => <p clas=\"x\"/>;", "CSX0201 'clas' <p> has no attribute 'clas'. Did you mean 'className'?")]

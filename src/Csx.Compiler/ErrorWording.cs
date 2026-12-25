@@ -18,15 +18,17 @@ public static class ErrorWording
         var named = Regex.Match(message, "'([^']+)'").Groups[1].Value;
         foreach (var element in syntax.Elements)
         {
-            if (element.Name != "" && element.NameSpan.Start == position) return ForTag(id, element, named);
+            if (element.Name != "" && element.NameSpan.Start == position) return ForTag(id, element, named, message);
             if (id == "CS1739" && element.Attributes.FirstOrDefault(a => !a.IsSpread && a.NameSpan.Start == position) is { } attribute)
                 return $"<{element.Name}> has no prop '{attribute.Name}'.";
         }
         return null;
     }
 
-    private static string? ForTag(string id, MarkupElement element, string named) => id switch
+    private static string? ForTag(string id, MarkupElement element, string named, string message) => id switch
     {
+        // The second one is for a tag with a spread.
+        "CS1739" or "CS0117" when !element.IsIntrinsic && message.Contains("'children'") => $"<{element.Name}> takes no children.",
         "CS7036" when named != "" => $"<{element.Name}> is missing the required prop '{named}'.",
         "CS0117" when element.IsIntrinsic => $"HTML has no element '<{element.Name}>'. The name of a component starts with an uppercase letter.",
         // In <Acme.Card>, it can be Acme that doesn't exist.

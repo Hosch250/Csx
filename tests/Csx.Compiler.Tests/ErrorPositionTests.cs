@@ -3,7 +3,7 @@ namespace Csx.Compiler.Tests;
 /// <summary>Errors from the C# compiler must point at what the user wrote (spec 6.4).</summary>
 public class ErrorPositionTests
 {
-    private const string Greeting = "Node Greeting(string name, int age = 18, Children children = default) => <p>{name}{age}{children}</p>;\n";
+    private const string Greeting = "Node Greeting(string name, int age = 18, Children children = default) => <p>{name}{age}{children}</p>;\nNode Childless() => <p/>;\n";
 
     [Fact]
     public Task Valid_code_has_no_errors_or_warnings() => Harness.Expect(Greeting + """
@@ -33,10 +33,22 @@ public class ErrorPositionTests
     [InlineData("<[|Greeti|]ng/>", "CS7036")]
     [InlineData("<Greeting name=\"a\" [|nmae|]=\"b\"/>", "CS1739")]
     [InlineData("<Greeting name={[|5|]}/>", "CS1503")]
+    [InlineData("<[|Childles|]s>text</Childless>", "CS1739")]
+    [InlineData("<p><[|Childles|]s {...new Childless.Props()}>text</Childless></p>", "CS0117")]
     [InlineData("<[|Missing|]/>", "CS0103")]
     [InlineData("<Greeting {...new Greeting.Props { name = \"a\" }} [|nmae|]=\"b\"/>", "CS0117")]
     public Task Csharp_errors_point_at_the_markup(string markup, string id) => Harness.Expect(
         Greeting + $"Node App() {{ void F(double x) {{ }} F(0); return {markup}; }}", id);
+
+    [Theory]
+    [InlineData("Node A() => <Label>text</Label>;", 1, 19)]
+    [InlineData("Node A() => <Label>\n  text {1}<b/>\n</Label>;", 2, 2)]
+    public async Task Content_of_the_wrong_type_is_reported_where_it_starts(string source, int line, int column)
+    {
+        var result = await Harness.Compile(new() { ["Test.csxm"] = "Node Label(int children) => <p>{children}</p>;\n" + source });
+        var error = Assert.Single(result.Diagnostics);
+        Assert.Equal(("CS9174", "/app/Test.csxm", new(line, column)), (error.Id, error.Location.GetMappedLineSpan().Path, error.Location.GetMappedLineSpan().StartLinePosition));
+    }
 
     [Fact]
     public Task Errors_in_a_signature_are_reported_there() => Harness.Expect(
