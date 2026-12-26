@@ -49,11 +49,25 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
     {
         var mustRender = _renderAll || fiber.IsDirty;
         var isChanged = mustRender || !ReferenceEquals(fiber.Pending, fiber.Rendered);
-        if (!isChanged && !fiber.HasDirtyDescendant) return After(fiber);
+        if (!isChanged && !fiber.HasDirtyDescendant) return After(LastUnchanged(fiber));
         // Cleared first, because a component below can still ask for another render.
         fiber.IsDirty = fiber.HasDirtyDescendant = false;
         if (isChanged) RenderSelf(fiber, mustRender);
         return ChildOrAfter(fiber);
+    }
+
+    /// <summary>
+    /// Skips the unchanged siblings that follow an unchanged fiber, and returns the last one. In a long list with one
+    /// change, that's faster than visiting each.
+    /// </summary>
+    private static Fiber LastUnchanged(Fiber fiber)
+    {
+        // What follows a Suspense's content is its fallback, which isn't an ordinary sibling.
+        if (fiber.Kind == FiberKind.SuspenseContent) return fiber;
+        var hasWork = false;
+        for (; fiber.Sibling is { NeedsRender: false } next; fiber = next) hasWork |= fiber.HasWork;
+        if (hasWork) fiber.Parent!.HasWorkBelow = true;
+        return fiber;
     }
 
     private Fiber? ChildOrAfter(Fiber fiber)

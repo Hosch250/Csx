@@ -175,4 +175,31 @@ public class DomTests
         _host.Render(Html.input(new() { autoFocus = true, title = "x" }));
         Assert.Single(_host.Operations, "focus");
     }
+
+    [Fact]
+    public void Updates_in_a_list_skip_the_unchanged_siblings_around_them()
+    {
+        var host = new FakeHost();
+        var setters = new Setter<int>[7];
+        List<int> rendered = [];
+        Element Row(int i) => Probe.Create(() =>
+        {
+            rendered.Add(i);
+            var (count, setCount) = State.UseState(0);
+            setters[i] = setCount;
+            return Html.li(null, $"{i}:{count}");
+        }, key: i);
+        host.Render(Html.ul(null, Html.Child(Enumerable.Range(0, 7).Select(Row))));
+
+        // The first, one between others, two in a row, and the last.
+        foreach (var changed in new int[][] { [0], [3], [2, 3], [1, 5], [6], [0, 6] })
+        {
+            rendered.Clear();
+            host.Operations.Clear();
+            foreach (var i in changed) setters[i](10 + i + host.Commits * 100);
+            host.Settle();
+            Assert.Equal(changed, rendered);
+            Assert.Equal(changed.Select(_ => "text"), host.Operations);
+        }
+    }
 }

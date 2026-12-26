@@ -28,11 +28,11 @@ internal sealed class Committer
 
     public void Commit(Fiber tree)
     {
-        Mutate(tree, DomBuffer.Container);
+        if (tree.HasWork) Mutate(tree, DomBuffer.Container);
         foreach (var node in _focus) _buffer.Focus(node);
         _focus.Clear();
         _root.SendOperations();
-        FinishLayout(tree);
+        if (tree.HasWork) FinishLayout(tree);
     }
 
     /// <summary>A controlled input keeps showing its value when the handler didn't accept the change.</summary>
@@ -61,11 +61,11 @@ internal sealed class Committer
     }
 
     /// <summary>
-    /// Goes through siblings from last to first. So whatever a node must be inserted before is already in its place.
+    /// For a fiber that has work. Goes through siblings from last to first. So whatever a node must be inserted before is
+    /// already in its place.
     /// </summary>
     private void Mutate(Fiber fiber, int container)
     {
-        if (!fiber.HasWork) return;
         if (fiber.HasDeletions)
         {
             foreach (var deleted in fiber.Deletions) Unmount(deleted, removeNodes: true);
@@ -94,7 +94,8 @@ internal sealed class Committer
     private void MutateChildren(Fiber fiber, int container)
     {
         var start = _stack.Count;
-        for (var child = fiber.Child; child is not null; child = child.Sibling) _stack.Add(child);
+        for (var child = fiber.Child; child is not null; child = child.Sibling)
+            if (child.HasWork) _stack.Add(child);
         while (_stack.Count > start)
         {
             var child = _stack[^1];
@@ -170,9 +171,9 @@ internal sealed class Committer
     {
         var state = fiber.Suspense!;
         var content = fiber.Child!;
-        if (content.Sibling is { } fallback) Mutate(fallback, container);
+        if (content.Sibling is { HasWork: true } fallback) Mutate(fallback, container);
 
-        if (!state.IsWaiting) Mutate(content, container);
+        if (!state.IsWaiting && content.HasWork) Mutate(content, container);
         if (state.IsHidden == state.IsWaiting || !content.IsMounted) return;
         state.IsHidden = state.IsWaiting;
         // What the new content no longer has is still on the page too, until the commit that shows it.
@@ -271,12 +272,11 @@ internal sealed class Committer
             if (effect is { IsLayout: true, IsPending: true }) _effects.Guard(fiber, effect.CleanUp);
     }
 
-    /// <summary>Children first: sets refs, runs layout effects, queues the other effects, and clears the flags.</summary>
+    /// <summary>For a fiber that has work. Children first: sets refs, runs layout effects, queues the other effects, and clears the flags.</summary>
     private void FinishLayout(Fiber fiber)
     {
-        if (!fiber.HasWork) return;
         for (var child = fiber.Child; child is not null; child = child.Sibling)
-            if (child.Kind != FiberKind.SuspenseContent || !fiber.Suspense!.IsWaiting) FinishLayout(child);
+            if (child.HasWork && (child.Kind != FiberKind.SuspenseContent || !fiber.Suspense!.IsWaiting)) FinishLayout(child);
 
         if (fiber.NeedsRef && fiber.CommittedProps?.RefValue is { } reference)
             _effects.Guard(fiber, () => fiber.DetachRef = reference.Attach(_root.GetNode(fiber.NodeId)));

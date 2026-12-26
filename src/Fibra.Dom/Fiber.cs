@@ -69,7 +69,24 @@ internal sealed class Fiber : Journaled<FiberState>, IComponentInstance, IDiscar
         }
     }
     public bool HasDeletions => State.Deletions is not null;
-    public bool HasWork => NeedsPlacement || NeedsUpdate || HasWorkBelow || HasDeletions;
+    /// <summary>Whether the commit has something to do here or below. Reads the state once, because all siblings of a change are asked.</summary>
+    public bool HasWork
+    {
+        get
+        {
+            ref readonly var state = ref State;
+            return state.NeedsPlacement || state.NeedsUpdate || state.HasWorkBelow || state.Deletions is not null;
+        }
+    }
+    /// <summary>Whether rendering has something to do here or below. Reads the state once too.</summary>
+    public bool NeedsRender
+    {
+        get
+        {
+            ref readonly var state = ref State;
+            return state.IsDirty || state.HasDirtyDescendant || !ReferenceEquals(state.Pending, state.Rendered);
+        }
+    }
 
     /// <summary>Whether a commit has put it on the page.</summary>
     public bool IsMounted { get; set; }
