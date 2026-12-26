@@ -45,7 +45,7 @@ const advice = [
   [/^(immer|use-immer|immutable)$/, "replace", "Records with `with`, and `System.Collections.Immutable`."],
   [/^(uuid|nanoid)$/, "replace", "`Guid.NewGuid()`."],
   [/^(i18next.*|react-i18next|react-intl|@formatjs\/.*|@lingui\/.*)$/, "replace", "Texts in a dictionary for each language, behind a context. .NET formats numbers and dates, and `Fibra.Culture.Set` switches the language."],
-  [/^@microsoft\/signalr$/, "replace", "The NuGet package `Microsoft.AspNetCore.SignalR.Client`."],
+  [/^@microsoft\/signalr$/, "replace", "The NuGet package `Microsoft.AspNetCore.SignalR.Client`. A published app needs its JSON types: `.AddJsonProtocol(json => json.PayloadSerializerOptions.TypeInfoResolver = AppJson.Default)`, with a `JsonSerializerContext`."],
   [/^(react-markdown|marked|markdown-it|remark.*|rehype.*)$/, "replace", "Markdig makes HTML, for `dangerouslySetInnerHTML`. It must be sanitized if users wrote it."],
   [/^(react-error-boundary)$/, "replace", "The built-in `<ErrorBoundary>`."],
   [/^(react-helmet.*)$/, "replace", "An effect that sets `Document.Title`."],

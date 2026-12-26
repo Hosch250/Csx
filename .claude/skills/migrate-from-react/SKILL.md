@@ -34,7 +34,7 @@ Leave the React app as it is, and put the new one in a folder next to it. You'll
 - Keep the folders and names, so that people find their way. The namespace follows the folder, and there are no `index.ts` files.
 - For a path alias or a barrel file, write a `using`.
 
-The API: `new HttpClient { BaseAddress = new(Window.Location.Origin) }` in `Program.cs`, passed down as a prop or through a context. There's no proxy like Vite's. In development, either allow the app's address with CORS on the server, or let an ASP.NET Core server host the app, as `samples/Notes` does.
+The API: `new HttpClient { BaseAddress = new(Window.Location.Origin) }` in `Program.cs`, passed down as a prop or through a context. There's no proxy like Vite's. In development, either allow the app's address with CORS on the server, or let an ASP.NET Core server host the app, as "A new project" in the `fibra` skill describes.
 
 ## 3. Order of work
 
@@ -117,12 +117,16 @@ Nothing warns about these. Check each one that the report or your reading finds.
 - **Equality is by value.** Setting an equal record doesn't render again, and an effect with an equal record in its deps doesn't run again. Code that copies an object to force either needs a counter in state. But two lists with the same items aren't equal.
 - **An enum in a string gives its C# name.** `` `btn-${variant}` `` was `btn-ghost`, but `$"btn-{variant}"` is `btn-Ghost`, and no style matches. Write `$"btn-{variant.Slug()}"`.
 - **A missing key gives an enum's first member**, not `null`: `variants.GetValueOrDefault(id)`, where `variants[id]` was `undefined`. Use `TryGetValue`.
+- **What isn't there throws.** `map[key]` gives `undefined` in JavaScript, but a C# dictionary throws, and so does `text[..3]` for a shorter text. One missing key takes the page down. Use `GetValueOrDefault` or `TryGetValue`, and `text[..Math.Min(3, text.Length)]`.
+- **`(int)` drops the fraction** that JavaScript kept. Sizes and positions stay `double`.
 - **JSON with missing values gives `null`, even where the type says it can't.** Add `RespectNullableAnnotations = true` and `RespectRequiredConstructorParameters = true` to `[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, …)]`, and wrong data throws a `JsonException` instead.
 - **`JSON.stringify` leaves out `undefined`; .NET writes `null`.** If the server cares, add `DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull`.
 - **`fetch` doesn't throw for a 404, but `GetFromJsonAsync` does.** `SendAsync` and `PostAsJsonAsync` don't: check `IsSuccessStatusCode`.
 - **An exception in an async effect goes to the `<ErrorBoundary>`**, where React only logged it. Catch what the page should show.
 - **Rounding:** `toFixed(1)` makes `4.3` of `4.25`, but `ToString("F1")` makes `4.2`. Use `decimal`, or `Math.Round(x, 1, MidpointRounding.AwayFromZero)` first. `Math.Round(2.5)` is `2`.
-- **Numbers and dates in text use the user's language:** `1234.5.ToString()` can be `1234,5`. For data, URLs and CSS, pass `CultureInfo.InvariantCulture`.
+- **Numbers and dates in text use the user's language:** `1234.5.ToString()` can be `1234,5`. For data and URLs, pass `CultureInfo.InvariantCulture`. If the app's texts are in English only, call `Culture.Set(CultureInfo.InvariantCulture)` at the start of `Program.cs`.
+- **`toLocaleDateString` with options** has no counterpart: .NET has no format for just the day, month and year in the order of each language. Ask the browser: `Js.String(Js.New("Date", (double)date.ToUnixTimeMilliseconds()).Call("toLocaleDateString", Js.Undefined, Js.Object(("month", "long"), ("year", "numeric"))))`.
+- **Regexes are slow** in WebAssembly. For large texts, such as the outlines of a map, a loop over the characters can be several times faster.
 - **Sorting:** `localeCompare` is what `OrderBy` does. A plain `sort()` compares codes: `StringComparer.Ordinal`. `List.Sort` can swap equal items; `OrderBy` doesn't.
 - **Text:** `StartsWith`, `EndsWith` and `IndexOf` with a string follow language rules. Pass `StringComparison.Ordinal`.
 - **Truthiness:** `if (text)` is false for `""` and `0` as well as `null`. Decide which was meant. `{rating && <Stars/>}` shows `0` for a rating of 0, which is usually a bug in the old app.
@@ -133,7 +137,7 @@ What the compiler does catch, but needs a different idea:
 
 - **`UseReducer` has no lazy initializer.** Read the first value with `var (saved, _) = UseState(Load);`, and pass `saved`.
 - **`useRef` for the latest callback** becomes `UseEffectEvent`. Rendering must not write to refs.
-- **A setter as a callback** works as in React if it comes from `UseState` in the same component, and the prop is an `Action<T>`: `onPick={setName}`. For a setter from a custom hook or a prop, write `onPick={setName.Invoke}`.
+- **A setter as a callback** works as in React if it comes from `UseState` in the same component, and the prop is an `Action<T>`: `onPick={setName}`. For a setter from a custom hook or a prop, write `onPick={setName.Invoke}`. If the types differ, as with a `Setter<int?>` for an `Action<int>`, write a lambda.
 - **`forwardRef`** goes away: `Ref<HtmlButtonElement>? @ref = null` is an ordinary parameter.
 - **Early returns with several `if (state.status === …)`** become a `switch` that returns markup.
 - **A tag in a variable** (`as: Component = "div"`) becomes a `switch` that returns each element. The [guide](https://github.com/Hosch250/Fibra/blob/main/docs/guide.md) has another way, under "Let the caller choose the element".
@@ -247,7 +251,7 @@ Node SalesChart(string json, Action<string> onPick) {
 - A fake server that answers at once never shows "Loading…". Start its answer with `await Task.Yield();`, or let the test answer, as `FakeServer.cs` in `samples/Notes/Tests` does.
 - After `Unmount()`, a screen can't be used again. Create a new one.
 - Hidden elements aren't found, and layout and CSS files aren't simulated.
-- Playwright and Cypress tests run against the new app as they are, apart from the address. Use them if they exist.
+- Playwright and Cypress tests run against the new app as they are, apart from the address. Use them if they exist, on a Release build: a Debug build is much slower.
 
 ## 10. Finish
 
