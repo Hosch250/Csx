@@ -546,7 +546,7 @@ React only offers error boundaries as class components, and Fibra has no classes
 - `Window.RequestAnimationFrame(time => …)` gets the time of the frame.
 - `element.Dataset["userId"]` is the attribute `data-user-id`.
 - SVG elements are `SvgElement`. For measuring text, use `text.Current?.As<SvgTextContentElement>().GetComputedTextLength()`.
-- For what the bindings don't cover, `Handle` on every object has `Get`, `Set` and `Call`. `Js.New("Intl.NumberFormat", "de", Js.Object(("style", "percent")))` is JavaScript's `new` with an options object. An app can also write its own `[JSImport]`.
+- For what the bindings don't cover, `Handle` on every object has `Get`, `Set` and `Call`. `Js.New("Intl.NumberFormat", "de", Js.Object(("style", "percent")))` is JavaScript's `new` with an options object. `null` is JavaScript's `null`; `Js.Undefined` is `undefined`, such as for an argument that is left out before another one: `Call("toLocaleString", Js.Undefined, options)`. An app can also write its own `[JSImport]`.
 
 ### 5.8 Culture
 

@@ -16,6 +16,9 @@ internal sealed partial class JsHandle : IJsObject
     /// <summary>One that is only looked up when it's used, because most refs and event targets never are.</summary>
     public JsHandle(Func<JSObject> find) => _find = find;
 
+    /// <summary>.NET can only pass null. browser.js puts "undefined" in the place of this object.</summary>
+    private static readonly Lazy<JSObject> UndefinedMarker = new(JsGetUndefinedMarker);
+
     private JSObject Native => _native ??= _find!();
 
     public object? Get(string property) => FromNative(JsGet(Native, property));
@@ -28,12 +31,15 @@ internal sealed partial class JsHandle : IJsObject
     public static JSObject ToNative(IJsObject value) => ((JsHandle)value).Native;
 
     private static object? FromNative(object? value) => value is JSObject native ? new JsHandle(native) : value;
-    private static object? ToNativeValue(object? value) => value is JsHandle handle ? handle.Native : value;
+    private static object? ToNativeValue(object? value) => value is JsHandle handle ? handle.Native : value == Js.Undefined ? UndefinedMarker.Value : value;
     internal static object?[] ToNative(object?[] arguments) => Js.TrimArguments(arguments).Select(ToNativeValue).ToArray();
 
     // .NET has one proxy per JavaScript object.
     public override bool Equals(object? obj) => obj is JsHandle other && ReferenceEquals(Native, other.Native);
     public override int GetHashCode() => Native.GetHashCode();
+
+    [JSImport("getUndefinedMarker", "fibra-browser")]
+    private static partial JSObject JsGetUndefinedMarker();
 
     [JSImport("get", "fibra-browser")]
     [return: JSMarshalAs<JSType.Any>]

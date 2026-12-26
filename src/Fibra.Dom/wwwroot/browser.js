@@ -6,15 +6,20 @@ let lastListener = 0;
 // .NET would copy an array. As a plain object it stays one reference, with a length and indexes.
 const wrap = value => (Array.isArray(value) ? Object.assign({ length: value.length }, value) : value);
 
+// .NET can't pass undefined, so it passes this object instead.
+const undefinedMarker = {};
+const unmark = value => (value === undefinedMarker ? undefined : value);
+
 export const browserImports = {
+  getUndefinedMarker: () => undefinedMarker,
   global: name => globalThis[name],
   get: (object, property) => wrap(object[property]),
   getAsync: async (object, property) => wrap(await object[property]),
-  set: (object, property, value) => { object[property] = value; },
-  call: (object, method, args) => wrap(object[method](...args)),
-  callAsync: async (object, method, args) => wrap(await object[method](...args)),
+  set: (object, property, value) => { object[property] = unmark(value); },
+  call: (object, method, args) => wrap(object[method](...args.map(unmark))),
+  callAsync: async (object, method, args) => wrap(await object[method](...args.map(unmark))),
 
-  create: (type, args) => new (type.split(".").reduce((parent, name) => parent[name], globalThis))(...args),
+  create: (type, args) => new (type.split(".").reduce((parent, name) => parent[name], globalThis))(...args.map(unmark)),
 
   listen(target, type, listener, capture, once, passive) {
     const id = ++lastListener;

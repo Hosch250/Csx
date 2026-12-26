@@ -41,10 +41,11 @@ internal class PageObject(string name) : IJsObject
         return result;
     }
 
-    /// <summary>JavaScript only has one type of number, and doesn't know the C# wrappers.</summary>
+    /// <summary>JavaScript only has one type of number, and doesn't know the C# wrappers. Here, null is "undefined" too.</summary>
     private static object? FromCSharp(object? value) => value switch
     {
         JsObject wrapper => wrapper.Handle,
+        _ when value == Js.Undefined => null,
         IReadOnlyDictionary<string, object?> properties => Of(properties),
         int or long or float or decimal => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture),
         _ => value,

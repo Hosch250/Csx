@@ -23,16 +23,19 @@ public static class Js
         return result;
     }
 
-    /// <summary>An argument the caller left out. JavaScript often treats that differently from null.</summary>
-    public static readonly object Undefined = new();
+    /// <summary>
+    /// JavaScript's "undefined", such as for an argument that is left out before another one. JavaScript often treats that
+    /// differently from null.
+    /// </summary>
+    public static readonly object Undefined = new UndefinedValue();
     internal static object Optional(object? argument) => argument ?? Undefined;
 
-    /// <summary>Drops the omitted arguments at the end. One in the middle becomes null.</summary>
+    /// <summary>Drops the omitted arguments at the end. One before another argument stays Undefined.</summary>
     public static object?[] TrimArguments(object?[] arguments)
     {
         var count = arguments.Length;
         while (count > 0 && arguments[count - 1] == Undefined) count--;
-        return arguments.Take(count).Select(a => a == Undefined ? null : a is JsObject wrapper ? wrapper.Handle : a).ToArray();
+        return arguments.Take(count).Select(a => a is JsObject wrapper ? wrapper.Handle : a).ToArray();
     }
 
     public static string String(object? value) => value as string ?? "";
@@ -60,4 +63,9 @@ public static class Js
     }
 
     internal static async Task<T> Then<T>(Task<object?> task, Func<object?, T> convert) => convert(await task);
+
+    private sealed class UndefinedValue
+    {
+        public override string ToString() => "undefined";
+    }
 }

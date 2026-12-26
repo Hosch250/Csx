@@ -121,4 +121,26 @@ public class BindingTests {
     Assert.Equal(html, Render(<p>[{(decimal?)text?.Length}]</p>).Html);
     Assert.Equal(html, Render(<p>[{text is null ? null : text.Length}]</p>).Html);
   }
+
+  [Fact]
+  public void AnArgumentLeftOutBeforeAnotherOneIsUndefined() =>
+    Assert.Equal([1.0, Js.Undefined, "a"], Js.TrimArguments([1.0, Js.Undefined, "a", Js.Undefined]));
+
+  [Fact]
+  public void AStandInGetsNullForUndefined() {
+    object?[] arguments = [];
+    var screen = new TestScreen().Stub("navigator.share", all => {
+      arguments = all;
+      return null;
+    });
+    screen.Act(() => Window.Navigator.Handle.Call("share", Js.Undefined, 1));
+    Assert.Equal([null, 1.0], arguments);
+  }
+
+  [Fact]
+  public async Task ABlobCanBeSlicedToItsEndWithAType() {
+    var screen = new TestScreen();
+    var slice = TestFile.Create("a.txt", "hello").Slice(1, null, "text/html");
+    Assert.Equal(("ello", "text/html"), (await slice.Text(), slice.Type));
+  }
 }
