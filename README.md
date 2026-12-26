@@ -118,7 +118,7 @@ Fibra is version 0.1. It's ready to try and to build side projects with, but exp
 - **The first visit downloads .NET.** The app from the template is about 1.8 MB, compressed. That suits internal tools and apps that people keep open better than landing pages.
 - **It only runs in the browser.** There's no server-side rendering, and no hot reload yet.
 - **Compared to Blazor,** which also runs C# in the browser: Fibra has functions and hooks instead of component classes, lifecycle methods and Razor syntax. Blazor is mature and supported by Microsoft.
-- **Compared to React with TypeScript:** you get C# and .NET, and give up the npm ecosystem and the smaller download.
+- **Compared to React with TypeScript:** you get C# and .NET, and give up the npm ecosystem and the smaller download. [A report](docs/guide.md#move-a-react-app) says what it would take to move an app.
 
 [What's missing](docs/guide.md#whats-missing) has the full list.
 

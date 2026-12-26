@@ -2,7 +2,7 @@
 
 React-style components in C#: a compiler for `.csxm` files, a renderer for the browser (.NET WebAssembly), and tools around them. `SPEC.md` is the design. `README.md` introduces Fibra to new users, and `docs/guide.md` is for those who use it. The spec is long, so search for the section you need. **Fibra** is the project; **CSX** is the syntax, so `.csxm` and the `CSX1234` codes keep that name.
 
-To write or change `.csxm` files, use the `fibra` skill in `.claude/skills/fibra`.
+To write or change `.csxm` files, use the `fibra` skill in `.claude/skills/fibra`. `.claude/skills/migrate-from-react` is for moving React apps to Fibra. Keep both up to date when features change.
 
 ## Where things are
 

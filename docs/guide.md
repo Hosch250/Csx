@@ -143,6 +143,16 @@ Without the templates:
 - A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Fibra.Sdk`, like [Acme.Ui](../samples/Packages/Acme.Ui/Acme.Ui.csproj). `dotnet pack` makes a package that apps can add with `dotnet add package`.
 - A test project uses `Microsoft.NET.Sdk` with a `PackageReference` to `Fibra.Sdk`, `Fibra.Testing` and your test framework.
 
+## Move a React app
+
+There's no automatic converter: types, npm packages and small differences between JavaScript and C# need decisions. A report says what an app uses, and what has no counterpart in Fibra. It needs Node 21 or newer, and only reads files:
+
+```
+node .claude/skills/migrate-from-react/scripts/report.mjs <folder with package.json>
+```
+
+[The skill](../.claude/skills/migrate-from-react/SKILL.md) next to it describes the whole way, for people and for Claude. To use it with Claude Code in your app's folder, copy `migrate-from-react` and `fibra` from `.claude/skills` into the `.claude/skills` folder there, and ask Claude to move the app to Fibra.
+
 ## Edit in VS Code
 
 [editors/vscode](../editors/vscode) is an extension for `.csxm` files, with completion, errors and quick fixes, navigation, rename, formatting and Emmet abbreviations. [Its readme](../editors/vscode/README.md) has the details. To build it and install it (needs Node):
