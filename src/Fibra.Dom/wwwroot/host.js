@@ -3,6 +3,7 @@
 import { browserImports } from "./browser.js";
 import { applyCommit } from "./commit.js";
 import { listen } from "./events.js";
+import { createLazyLoader } from "./lazy.js";
 
 const roots = [];
 let dotnetDom; // the [JSExport] methods of Fibra.Dom
@@ -32,10 +33,7 @@ export async function connect(runtime) {
     registerContainer: (root, id, element) => { roots[root].nodes.set(id, element); },
     getNode: (root, id) => roots[root].nodes.get(id),
     getId: (root, element) => roots[root].ids.get(element) ?? 0,
-    loadAssembly: async name => {
-      // Blazor's lazy loading uses it too. It returns false when the assembly was already loaded.
-      await runtime.INTERNAL.loadLazyAssembly(name + ".wasm");
-    },
+    loadAssembly: createLazyLoader(runtime),
   });
   dotnetDom = (await runtime.getAssemblyExports("Fibra.Dom")).Fibra.Dom;
   dotnetDom.Start(navigator.language, runtime.getConfig().applicationEnvironment);

@@ -613,9 +613,11 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 - **Lazy loading works per assembly.** .NET WebAssembly loads code an assembly at a time, so `[Lazy]` components live in their own project. They must be `public`, or it's error **CSX0312**. An app that references that project loads its assembly the first time one of its `[Lazy]` components renders.
 - **Proxies.** For each `[Lazy]` component, the generator creates a proxy with the same `Create` signature in the referencing app. The app's code refers only to the proxy, so nothing forces the lazy assembly to load early.
   - The proxy's `Create` is in the app, so the component's prop types must come from assemblies that load at startup. A prop type defined in the lazy assembly itself is error **CSX0309**.
-  - Using any other type from a lazy assembly in the app's code would load the assembly at startup. It's error **CSX0310**.
-  - `Fibra.Sdk` finds the lazy assemblies among an app's references and takes them out of the startup download. Assemblies that a lazy assembly itself references still load at startup.
-- **Loading.** The first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time.
+  - Using any other type from a lazy assembly in the app's code would load the assembly at startup. It's error **CSX0310**. Test projects can use them, because they don't run in a browser.
+- **What loads with them.** `Fibra.Sdk` takes the lazy assemblies out of the startup download, and so also what only they need: projects, packages and parts of .NET. These load together with the first component that needs them, and so do the styles of all these libraries (5.12).
+  - What the app uses too, itself or through another library, stays at startup. The compiled app decides that, so a package that the project only refers to doesn't count.
+  - An assembly that code only finds by reflection must be used by the app, or it isn't there until a lazy component loads it.
+- **Loading.** The first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time. Which files belong together is in the app's boot file, as environment variables named `FIBRA_LAZY_` and the assembly (`Fibra.Lazy.targets`).
 - **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the page stays as it was until the code arrives (empty, on the first render), and the runtime logs a warning during development (3.4).
 - **Failures.** If the code fails to load, the error goes to the nearest `ErrorBoundary` (5.6). Its `reset` tries the load again.
 - **Preloading.** Each lazy component gets a generated `ReportsPage.Preload()`, which starts the download early, for example when the pointer moves over a link.
@@ -647,7 +649,7 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 - **Every file is included**, whether or not a component uses it.
 - **The bundle.** A page loads one file, `{PackageId}.styles.css`, with a `<link>` in its `index.html`. It imports one bundle for each library, from a project or a package. Files are in alphabetical order, so a style shouldn't depend on coming after one from another file.
 - The .NET SDK does the bundling, with what it has for Blazor's CSS isolation. `Fibra.Sdk` adds that to libraries, and a task in `Fibra.Build` writes the renamed files in place of Blazor's scoped ones. This relies on targets inside the SDK that aren't documented (`Fibra.Css.targets`).
-- The CSS of a library with `[Lazy]` components loads at startup, with the rest.
+- The CSS of a library that loads on demand (5.11) isn't in the app's file. It's added to the page before its first component shows, after the app's own styles.
 
 ### 5.13 Routing: `Fibra.Router`
 
@@ -709,7 +711,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
   - bundles the `.css` files next to components (5.12);
   - adds the incremental source generator `Fibra.Generator`, which runs the lowering, and the `Fibra.Analyzers`;
   - adds the global usings (`Fibra`, `Fibra.Browser`, `static Fibra.State`, `static Fibra.FormHooks`);
-  - leaves the assemblies with `[Lazy]` components out of the startup download (5.11);
+  - leaves the assemblies with `[Lazy]` components, and what only they need, out of the startup download (5.11);
   - embeds the `.csxm` files in the PDB, and packs the PDB with the library (8).
 - The generated code carries **C# 10 enhanced `#line` directives** (`#line (l,c)-(l,c) offset "Counter.csxm"`), as the Razor compiler does. That gets us, without extra work:
   - `dotnet build` errors and warnings that point at the `.csxm` line and column;

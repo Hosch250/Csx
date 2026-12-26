@@ -27,12 +27,21 @@ public sealed class LazyAssemblyAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(CheckEntry, SymbolKind.NamedType);
         context.RegisterCompilationStartAction(start =>
         {
+            if (!CanBeInApp(start.Compilation)) return;
             var lazy = new HashSet<IAssemblySymbol>(start.Compilation.SourceModule.ReferencedAssemblySymbols
                 .Where(a => Has(a, "LazyAssemblyAttribute")), SymbolEqualityComparer.Default);
             if (lazy.Count > 0)
                 start.RegisterSyntaxNodeAction(c => CheckName(c, lazy), SyntaxKind.IdentifierName, SyntaxKind.GenericName);
         });
     }
+
+    /// <summary>
+    /// Programs that don't run in a browser, such as test projects, load every assembly by themselves. Fibra.Sdk marks
+    /// apps with the attribute.
+    /// </summary>
+    private static bool CanBeInApp(Compilation compilation) =>
+        compilation.Options.OutputKind is OutputKind.DynamicallyLinkedLibrary or OutputKind.NetModule
+        || compilation.Assembly.GetAttributes().Any(a => a.AttributeClass?.Name == "SupportedOSPlatformAttribute" && a.ConstructorArguments is [{ Value: "browser" }]);
 
     private static void CheckEntry(SymbolAnalysisContext context)
     {

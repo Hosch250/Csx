@@ -155,6 +155,18 @@ What the compiler does catch, but needs a different idea:
 
 In the old app, changing `:id` kept the page's state, and here too. Add `key={id}` only if the old app did.
 
+### Pages that the old app loaded with `React.lazy`
+
+Port them into the app first, as ordinary components. Once everything works, split off what makes the download big. Don't make a project for each page:
+
+1. **Measure.** Publish, and look at the sizes of the `.wasm.br` files in `wwwroot/_framework`, packages included. Then find the group of pages that brings most of the code. Pages that share code belong in one group. In one app, four pages that share a map were half of the code and all of SignalR, and the other five weren't worth a project.
+2. **Make two library projects:** one for the lazy pages, and one for what they share with the app. The app refers to both, and the shared one to neither. Give all three the same `RootNamespace` and keep the folders, so that no `using` changes.
+3. **In the shared project,** what the others use must be `public`, components too.
+4. **The pages** get `[Lazy] public`, and the app puts each in a `<Suspense>` inside an `<ErrorBoundary>` whose fallback offers to try again. The boundary stays in place between pages, and so does its error, so its fallback must also call `reset` when the address changes.
+5. **Split the `JsonSerializerContext`** as well. One context for everything keeps every type at startup. `GenerationMode = JsonSourceGenerationMode.Metadata` also makes them smaller.
+6. **Styles** move with their pages. The shared project's come first, then the app's, then the lazy ones. Two rules that set the same property on an element must stay in one project. Split a file that styles pages on both sides.
+7. **Check the published app:** its first page must not request the lazy project, its packages or its styles.
+
 ## 7. Styles
 
 - `Button.module.css` moves next to `Button.csxm`. `styles.primary` is `ButtonStyles.Primary`. Without a component of that name, the file's name still makes the constants.

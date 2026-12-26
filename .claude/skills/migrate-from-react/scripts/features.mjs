@@ -16,7 +16,7 @@ export const hard = [
 export const changed = [
   ["Route table", /<(Routes|Route|Outlet)\b|\b(createBrowserRouter|useRoutes)\b/g, "A `switch` over the address. Layout routes become components with children."],
   ["NavLink", /<NavLink\b/g, "`Link` sets `aria-current=\"page\"`, but only on exactly that address, not on pages below it."],
-  ["Code splitting", /(?<!\.)\blazy\s*\(|\bimport\s*\(/g, "Each lazy part needs a project of its own. Start without: it's one download."],
+  ["Code splitting", /(?<!\.)\blazy\s*\(|\bimport\s*\(/g, "Each lazy part needs a project of its own. Start without, then split off the biggest group of pages: see Pages in the skill."],
   ["`&&` before markup", /&&\s*\(?\s*</g, "`condition ? <X/> : null`. A number or text on the left could show up as `0`: decide whether that was meant."],
   ["Index as key", /key=\{\s*(i|idx|index)\s*\}/g, "Works, but use an id if there is one."],
   ["Discriminated union", /\|\s*\{\s*(type|kind|status|state|tag)\s*:/g, "A C# `union` of records."],

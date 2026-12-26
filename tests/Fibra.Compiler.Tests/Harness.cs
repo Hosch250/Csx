@@ -40,13 +40,13 @@ internal static class Harness
     }
 
     public static async Task<Result> Compile(
-        Dictionary<string, string> files, bool designTime = false, string assemblyName = "App", params MetadataReference[] libraries)
+        Dictionary<string, string> files, bool designTime = false, string assemblyName = "App", OutputKind kind = OutputKind.DynamicallyLinkedLibrary, params MetadataReference[] libraries)
     {
         var options = new CSharpParseOptions(LanguageVersion.Preview, DocumentationMode.Diagnose);
         var trees = files.Where(f => f.Key.EndsWith(".cs")).Select(f => CSharpSyntaxTree.ParseText(f.Value, options, f.Key))
             .Append(CSharpSyntaxTree.ParseText(GlobalUsings, options, "Usings.cs"));
         var compilation = CSharpCompilation.Create(assemblyName, trees, [.. References, .. libraries],
-            new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable,
+            new(kind, nullableContextOptions: NullableContextOptions.Enable,
                 // Only generated code has to be free of it.
                 specificDiagnosticOptions: [new("CS1591", ReportDiagnostic.Suppress)]));
 

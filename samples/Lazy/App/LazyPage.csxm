@@ -1,4 +1,4 @@
-/// <summary>Neither library is downloaded with the page. Watch the browser's network tab for LazyCharts and LazyHelp.</summary>
+/// <summary>Neither library is downloaded with the page. Watch the browser's network tab for LazyCharts, with its styles and the Fractions package, and for LazyHelp.</summary>
 Node LazyPage() => (
   <>
     <h1>Lazy loading</h1>

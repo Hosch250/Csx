@@ -1,13 +1,15 @@
+using Fractions;
+
 /// <summary>The prop types come from .NET, because types from this library aren't there before it's loaded.</summary>
 [Lazy]
 public Node BarChart(string title, IReadOnlyList<(string Label, int Value)> bars) => (
   <figure>
     <figcaption>{title}</figcaption>
-    {bars.Select(bar => <Bar key={bar.Label} label={bar.Label} value={bar.Value}/>)}
+    {bars.Select(bar => <Bar key={bar.Label} label={bar.Label} value={bar.Value} share={new(bar.Value, bars.Sum(b => b.Value))}/>)}
   </figure>
 );
 
 /// <summary>Only the components that apps use need [Lazy].</summary>
-Node Bar(string label, int value) => (
-  <div className={BarChartStyles.Bar} style={new() { width = value * 40 }}>{label} {value}</div>
+Node Bar(string label, int value, Fraction share) => (
+  <div className={BarChartStyles.Bar} style={new() { width = value * 40 }}>{label} {value} ({share.ToString()} of all)</div>
 );

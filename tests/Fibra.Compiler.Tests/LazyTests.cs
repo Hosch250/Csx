@@ -46,6 +46,17 @@ public class LazyTests
         Assert.Equal("CSX0310", Assert.Single(app.Diagnostics).Id);
     }
 
+    /// <summary>Fibra.Sdk adds the attribute to apps.</summary>
+    [Theory]
+    [InlineData("[assembly: System.Runtime.Versioning.SupportedOSPlatform(\"browser\")]", "CSX0310")]
+    [InlineData("")]
+    public async Task Programs_that_are_not_apps_can_use_them(string attribute, params string[] expected)
+    {
+        var library = await Library("namespace Reports; public record Row(int Id); [Lazy] public Node Page() => <p/>;");
+        var program = await Harness.Compile(new() { ["Program.cs"] = attribute + "\n_ = new Reports.Row(1);" }, kind: OutputKind.ConsoleApplication, libraries: library.Reference);
+        Assert.Equal(expected, program.Diagnostics.Select(d => d.Id));
+    }
+
     [Fact]
     public Task Props_cannot_use_the_lazy_projects_own_types() => Harness.Expect("""
         public record Row(int Id);

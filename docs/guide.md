@@ -73,6 +73,27 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 
 See [the spec](../SPEC.md#513-routing-fibrarouter) for the details.
 
+## Load pages on demand
+
+An app downloads all its code before it shows anything. To load part of it later, put that part in a library project, and mark the components that the app uses from it with `[Lazy]` and `public`:
+
+```csharp
+// Reports/ReportsPage.csxm
+[Lazy]
+public Node ReportsPage(int year) => <h1>Reports for {year}</h1>;
+
+// in the app
+<Suspense fallback={<p>Loading…</p>}><ReportsPage year={2026}/></Suspense>
+```
+
+The library's packages and styles load with it, unless the app uses them too. [samples/Lazy](../samples/Lazy) also shows what to do when the download fails, and how to start it early.
+
+- **Start with the biggest part.** Publish the app and compare the sizes of the `.wasm.br` files in `wwwroot/_framework`. Small pages aren't worth a project.
+- **Keep pages that share a lot of code in one project.** Otherwise, what they share needs another project.
+- **Code that both sides use** goes in a third project, which both refer to. Its components must be `public`. The types of a lazy component's props belong there too.
+- **An error stays when the page changes.** An `<ErrorBoundary>` around all the pages remains in place from one to the next, so a page that couldn't be loaded hides the one after it. Give the boundary a `key` for each page, or let its fallback call `reset` when the address changes.
+- **Moving styles to another project changes their order.** A library's styles come before the app's, and those of a lazy library come last. If two rules set the same property on an element, keep them in the same project.
+
 ## Let the caller choose the element
 
 A tag's name can't be a variable, as in `<Component>` with `as="section"` in React. But each tag is also a method, and a component can take that as a prop:
@@ -203,7 +224,7 @@ dotnet build editors/visualstudio -c Release
 
 - **Lazy loading:** `[Lazy]` components in the app's own project. Each part that loads on demand needs a project of its own, as in `samples/Lazy`.
 - **Checks:** a `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
-- **Styles:** `composes`, unique `@keyframes` names, and loading the CSS of `[Lazy]` components on demand. A relative `url(…)` hasn't been tested.
+- **Styles:** `composes` and unique `@keyframes` names. A relative `url(…)` hasn't been tested.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).
 - **Testing:** a template for a test project, elements inside `dangerouslySetInnerHTML`, and dragging.
 - **Routing:** asking before leaving a page with unsaved changes, and moving the focus for screen readers.

@@ -1,2 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Only the chart uses it, so it loads with the chart. -->
+    <PackageReference Include="Fractions" Version="7.3.0" />
+  </ItemGroup>
 </Project>

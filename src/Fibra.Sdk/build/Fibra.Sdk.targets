@@ -55,16 +55,8 @@
     <RuntimeHostConfigurationOption Include="Fibra.DevelopmentWarnings" Value="$(FibraDevelopmentWarnings)" Trim="true" />
   </ItemGroup>
 
-  <!-- Leaves assemblies with [Lazy] components out of the startup download. A process of its own, so that a running
-       editor doesn't keep the task's file locked. -->
-  <UsingTask TaskName="Fibra.Build.FindLazyAssemblies" AssemblyFile="$(FibraBuildTasks)" TaskFactory="TaskHostFactory" />
-  <Target Name="MarkLazyAssemblies" AfterTargets="ResolveAssemblyReferences" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
-    <FindLazyAssemblies References="@(ReferencePath)">
-      <Output TaskParameter="LazyFiles" ItemName="BlazorWebAssemblyLazyLoad" />
-    </FindLazyAssemblies>
-  </Target>
-
   <Import Project="Fibra.Css.targets" />
+  <Import Project="Fibra.Lazy.targets" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'" />
 
   <!-- For Fibra.Logger, which rewords the C# compiler's errors with it (spec 9.4). Loggers can't read properties. -->
   <Target Name="TellLoggerAboutFibra" BeforeTargets="CoreCompile">

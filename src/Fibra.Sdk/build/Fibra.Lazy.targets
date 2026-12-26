@@ -1,0 +1,78 @@
+<Project>
+  <!-- For apps: what [Lazy] components need is left out of the startup download, and loads with them (spec 5.11).
+       The tasks run in a process of their own, so that a running editor doesn't keep their file locked. -->
+  <UsingTask TaskName="Fibra.Build.FindLazyAssemblies" AssemblyFile="$(FibraBuildTasks)" TaskFactory="TaskHostFactory" />
+  <UsingTask TaskName="Fibra.Build.FindLazyCss" AssemblyFile="$(FibraBuildTasks)" TaskFactory="TaskHostFactory" />
+  <UsingTask TaskName="Fibra.Build.DescribeLazyFiles" AssemblyFile="$(FibraBuildTasks)" TaskFactory="TaskHostFactory" />
+
+  <!-- Before anything that uses the list, and after compiling, because the compiled app says what its code uses. -->
+  <Target Name="MarkLazyAssemblies" DependsOnTargets="ResolveAssemblyReferences"
+          BeforeTargets="_CollectAllScopedCssAssets;_ResolveWasmConfiguration;_WriteWasmBootJsonBuildPropertyStamp;_WriteWasmPublishBootJsonPropertyStamp"
+          Condition="Exists('@(IntermediateAssembly->'%(FullPath)')')">
+    <FindLazyAssemblies App="@(IntermediateAssembly->'%(FullPath)')" References="@(ReferenceCopyLocalPaths)">
+      <Output TaskParameter="Lazy" ItemName="_FibraLazyAssembly" />
+    </FindLazyAssemblies>
+    <ItemGroup>
+      <BlazorWebAssemblyLazyLoad Include="@(_FibraLazyAssembly->'%(Filename).wasm')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The app's CSS file imports one from each library. The lazy ones are still published. -->
+  <Target Name="KeepLazyCssOutOfTheBundle" AfterTargets="_CollectAllScopedCssAssets" Condition="'@(_FibraLazyAssembly)' != ''">
+    <FindLazyCss Bundles="@(_ScopedCssProjectBundles)" LazyAssemblies="@(_FibraLazyAssembly)">
+      <Output TaskParameter="LazyBundles" ItemName="_FibraLazyCssInBundle" />
+    </FindLazyCss>
+    <ItemGroup>
+      <_ScopedCssProjectBundles Remove="@(_FibraLazyCssInBundle)" />
+      <_AllScopedCss Remove="@(_FibraLazyCssInBundle)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Finds the CSS files again, because publishing can run without the targets that build the bundle. Their addresses are
+       found as BundleScopedCssFiles in the .NET SDK does it. -->
+  <Target Name="FindLazyCssAddresses" DependsOnTargets="MarkLazyAssemblies" Condition="'@(_FibraLazyAssembly)' != ''">
+    <ItemGroup>
+      <_FibraLibraryCss Include="@(StaticWebAsset)" Condition="'%(StaticWebAsset.AssetTraitName)' == 'ScopedCss' and '%(StaticWebAsset.AssetTraitValue)' == 'ProjectBundle'" />
+      <_FibraCssAddress Include="Standalone" Condition="'$(StaticWebAssetStandaloneHosting)' == 'true'" />
+      <_FibraCssAddress Include="Property" Name="fingerprint" Condition="'$(StaticWebAssetStandaloneHosting)' != 'true'" />
+      <_FibraPlainCssAddress Include="Property" Name="fingerprint" Mode="Exclude" />
+    </ItemGroup>
+    <FindLazyCss Bundles="@(_FibraLibraryCss)" LazyAssemblies="@(_FibraLazyAssembly)">
+      <Output TaskParameter="LazyBundles" ItemName="_FibraLazyCss" />
+    </FindLazyCss>
+    <FilterStaticWebAssetEndpoints Endpoints="@(StaticWebAssetEndpoint)" Assets="@(_FibraLazyCss)" Filters="@(_FibraCssAddress)" Condition="'@(_FibraLazyCss)' != ''">
+      <Output TaskParameter="FilteredEndpoints" ItemName="_FibraLazyCssEndpoint" />
+      <Output TaskParameter="AssetsWithoutMatchingEndpoints" ItemName="_FibraLazyCssWithoutFingerprint" />
+    </FilterStaticWebAssetEndpoints>
+    <FilterStaticWebAssetEndpoints Endpoints="@(StaticWebAssetEndpoint)" Assets="@(_FibraLazyCssWithoutFingerprint)" Filters="@(_FibraPlainCssAddress)" Condition="'@(_FibraLazyCssWithoutFingerprint)' != ''">
+      <Output TaskParameter="FilteredEndpoints" ItemName="_FibraLazyCssEndpoint" />
+    </FilterStaticWebAssetEndpoints>
+    <ResolveStaticWebAssetEndpointRoutes Endpoints="@(_FibraLazyCssEndpoint)" Assets="@(_FibraLazyCss)" Condition="'@(_FibraLazyCss)' != ''">
+      <Output TaskParameter="ResolvedEndpoints" ItemName="_FibraLazyCssAddress" />
+    </ResolveStaticWebAssetEndpointRoutes>
+  </Target>
+
+  <!-- Tells the app which files to load with each [Lazy] component. -->
+  <Target Name="ListLazyFilesForBuild" BeforeTargets="_WriteWasmBootJsonBuildPropertyStamp" DependsOnTargets="FindLazyCssAddresses" Condition="'@(_FibraLazyAssembly)' != ''">
+    <DescribeLazyFiles LazyAssemblies="@(_FibraLazyAssembly)" LazyBundles="@(_FibraLazyCss)" BundleEndpoints="@(_FibraLazyCssAddress)">
+      <Output TaskParameter="Variables" ItemName="_FibraLazyFiles" />
+    </DescribeLazyFiles>
+    <ItemGroup>
+      <WasmEnvironmentVariable Include="@(_FibraLazyFiles)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Trimming can remove whole assemblies, and listing one that isn't there is an error in the .NET SDK. -->
+  <Target Name="ListLazyFilesForPublish" BeforeTargets="_WriteWasmPublishBootJsonPropertyStamp" DependsOnTargets="FindLazyCssAddresses" Condition="'@(_FibraLazyAssembly)' != ''">
+    <ItemGroup>
+      <!-- "_framework/Reports#[.{fingerprint}]!.wasm" becomes "Reports.wasm". -->
+      <_FibraPublishedFile Include="$([System.Text.RegularExpressions.Regex]::Replace('%(_WasmPublishAsset.RelativePath)', '^.*/|#\[.*?\][!?]?', ''))" />
+      <_FibraTrimmedFile Include="@(BlazorWebAssemblyLazyLoad)" Exclude="@(_FibraPublishedFile)" />
+      <BlazorWebAssemblyLazyLoad Remove="@(_FibraTrimmedFile)" />
+      <WasmEnvironmentVariable Remove="@(_FibraLazyFiles)" />
+    </ItemGroup>
+    <DescribeLazyFiles LazyAssemblies="@(_FibraLazyAssembly)" LazyBundles="@(_FibraLazyCss)" BundleEndpoints="@(_FibraLazyCssAddress)" Trimmed="@(_FibraTrimmedFile)">
+      <Output TaskParameter="Variables" ItemName="WasmEnvironmentVariable" />
+    </DescribeLazyFiles>
+  </Target>
+</Project>
