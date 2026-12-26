@@ -2,6 +2,9 @@
   <PropertyGroup>
     <RootNamespace>Fibra.Browser</RootNamespace>
     <Description>The browser's API in C#, for Fibra components.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Parameters and members whose name says it all have no comment. -->
+    <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Fibra.Dom" />

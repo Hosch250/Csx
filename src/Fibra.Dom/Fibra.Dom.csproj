@@ -5,6 +5,9 @@
     <RootNamespace>Fibra</RootNamespace>
     <!-- Required by the [JSImport]/[JSExport] source generator. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Parameters and members whose name says it all have no comment. -->
+    <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Fibra.Core/Fibra.Core.csproj" />
