@@ -1,3 +1,4 @@
+using Fibra.Compiler;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
 
@@ -9,20 +10,25 @@ namespace Fibra.Build;
 /// </summary>
 public sealed class FindLazyAssemblies : Microsoft.Build.Utilities.Task
 {
-    /// <summary>The app after compiling, because only then it says which assemblies its code uses.</summary>
+    /// <summary>The app after compiling, or after publishing has split it, because only then it says which assemblies its code uses.</summary>
     [Required] public string App { get; set; } = "";
 
     /// <summary>The files that ship. .NET's reference assemblies don't say what the real ones need.</summary>
     [Required] public ITaskItem[] References { get; set; } = [];
 
-    /// <summary>The references that load on demand. LoadedBy has the assemblies with [Lazy] components that need them.</summary>
+    /// <summary>What SplitApp took out of the app.</summary>
+    public ITaskItem[] Parts { get; set; } = [];
+
+    /// <summary>The references and parts that load on demand. LoadedBy has the assemblies with [Lazy] components that need them.</summary>
     [Output] public ITaskItem[] Lazy { get; set; } = [];
 
     public override bool Execute()
     {
         var graph = new ReferenceGraph();
-        var libraries = References.Where(IsLibrary).ToList();
+        var libraries = References.Where(IsLibrary).Concat(Parts).ToList();
         foreach (var library in libraries) graph.Add(library.GetMetadata("FullPath"));
+        // The shared part loads with those that need it, as a package does.
+        graph.Lazy.UnionWith(Parts.Select(NameOf).Where(name => name != SplitAssembly.Shared));
         if (graph.Lazy.Count == 0) return true;
 
         graph.Add(App);

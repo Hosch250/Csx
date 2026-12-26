@@ -5,10 +5,14 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Fibra.Compiler;
 
 /// <summary>Writes the class a component lowers to (spec 6.3).</summary>
+/// <param name="space">The namespace, or "".</param>
+/// <param name="splitsLazy">Whether publishing moves the code of [Lazy] components out of this project.</param>
 /// <param name="code">The file after the markup was lowered. The declaration's spans refer to it.</param>
-internal sealed partial class ComponentWriter(MappedText code, ComponentDeclaration component, string fileName, MappedText.Builder output)
+internal sealed partial class ComponentWriter(
+    MappedText code, ComponentDeclaration component, string fileName, string space, bool splitsLazy, MappedText.Builder output)
 {
     private const string PropsBase = "global::Fibra.PropsBase", Element = "global::Fibra.Element", Node = "global::Fibra.Node?";
+    private const string HiddenInEditors = "[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]\n";
 
     private string TypeArguments => component.TypeParameters is { } list
         ? $"<{string.Join(", ", list.Parameters.Select(p => p.Identifier.Text))}>" : "";
@@ -31,15 +35,16 @@ internal sealed partial class ComponentWriter(MappedText code, ComponentDeclarat
         foreach (var line in component.Node.GetLeadingTrivia().ToFullString().Split('\n').Select(l => l.Trim()))
             if (line.StartsWith("///", StringComparison.Ordinal)) output.Add(line + "\n");
         foreach (var attributes in component.Attributes) Copy(attributes).Add("\n");
-        WriteClassStart("sealed ").Add($"{TypeArguments} : global::Fibra.IComponent<{Self}.Props>");
+        WriteClassStart("sealed ").Add(TypeArguments);
+        if (!IsSplit) output.Add($" : global::Fibra.IComponent<{Self}.Props>");
         WriteConstraints();
         output.Add("\n{\n");
         WriteProps();
-        output.Add($"public static global::Fibra.Component<Props> Component {{ get; }} = new(typeof({Self}), global::Fibra.ComponentFactory<{Self}, Props>.Create);\n");
+        output.Add($"public static global::Fibra.Component<Props> Component {{ get; }} = new(typeof({Self}), {Factory});\n");
         // C# infers type arguments for methods but not for types, so a generic component's Create goes on a
         // non-generic class of the same name.
         if (component.TypeParameters is null) WriteCreateMethods();
-        WriteRender(withBody);
+        if (!IsSplit) WriteRender(withBody);
         output.Add("}\n");
 
         if (component.TypeParameters is not null)
@@ -49,8 +54,11 @@ internal sealed partial class ComponentWriter(MappedText code, ComponentDeclarat
             output.Add("}\n");
         }
         WriteHelperClass(CreateKind.Value);
-        if (component.IsLazy) WriteHelperClass(CreateKind.LazyEntry);
+        if (IsSplit) WriteCodeClass(withBody);
+        else if (component.IsLazy) WriteHelperClass(CreateKind.LazyEntry);
     }
+
+    private string Factory => IsSplit ? $"{component.Identifier.Text}.CreateFrom{TypeArguments}" : $"global::Fibra.ComponentFactory<{Self}, Props>.Create";
 
     private MappedText.Builder WriteClassStart(string kind)
     {
@@ -60,16 +68,16 @@ internal sealed partial class ComponentWriter(MappedText code, ComponentDeclarat
         return Copy(component.Identifier);
     }
 
-    /// <summary>A [Lazy] component is internal, so that an app can only reach it through its entry.</summary>
+    /// <summary>A [Lazy] component of a library is internal, so that an app can only reach it through its entry.</summary>
     private void WriteAccessibility()
     {
-        if (component.Modifiers.Count == 0 || component.IsLazy) output.Add("internal");
+        if (component.Modifiers.Count == 0 || (component.IsLazy && !IsSplit)) output.Add("internal");
         else foreach (var modifier in component.Modifiers) Copy(modifier).Add(" ");
     }
 
     private void WriteHelperClass(CreateKind kind)
     {
-        output.Add("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]\n");
+        output.Add(HiddenInEditors);
         if (kind == CreateKind.LazyEntry) output.Add($"[global::Fibra.LazyEntry(\"{component.Name}\")]\npublic static class __{component.Name}Entry\n{{\n");
         else
         {
@@ -111,7 +119,8 @@ internal sealed partial class ComponentWriter(MappedText code, ComponentDeclarat
         WriteCreate(CreateKind.Component);
         output.Add($"public static {Element} CreateFrom{TypeArguments}({Self}.Props props, object? key = null)");
         WriteConstraints(forMethod: true);
-        output.Add($" =>\nnew global::Fibra.ComponentElement<{Self}, {Self}.Props>(props, key);\n");
+        if (IsSplit) WriteSplitCreateFrom();
+        else output.Add($" =>\nnew global::Fibra.ComponentElement<{Self}, {Self}.Props>(props, key);\n");
     }
 
     /// <summary>Its parameters are the props, required ones first, as C# wants.</summary>
@@ -148,7 +157,7 @@ internal sealed partial class ComponentWriter(MappedText code, ComponentDeclarat
 
     private void WriteRender(bool withBody)
     {
-        output.Add($"public static {Node} Render(Props props) => Body({string.Join(", ", component.Props.Select(p => "props." + p.Name))});\n");
+        output.Add($"public static {Node} Render({(IsSplit ? Self + "." : "")}Props props) => Body({string.Join(", ", component.Props.Select(p => "props." + p.Name))});\n");
         output.Add($"private static {Node} Body(");
         for (var i = 0; i < component.Props.Count; i++)
             CopyName(Copy(component.Props[i].Type, i == 0 ? "" : ", "), component.Props[i]);

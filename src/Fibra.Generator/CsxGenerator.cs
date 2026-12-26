@@ -26,9 +26,9 @@ public sealed class CsxGenerator : IIncrementalGenerator
             return Lowering.FindDeclarations(Text(file, cancel), file.Path, project.DefaultNamespace(file.Path), options);
         });
         var ownComponents = declarations.SelectMany((found, _) => found.Components).Collect();
-        context.RegisterSourceOutput(ownComponents.Select((found, _) => found.Any(c => c.IsLazy)), (output, isLazy) =>
+        context.RegisterSourceOutput(ownComponents.Combine(settings).Select((both, _) => !both.Right.SplitsLazy && both.Left.Any(c => c.IsLazy)), (output, loadsOnDemand) =>
         {
-            if (isLazy) output.AddSource("LazyAssembly.g.cs", Lowering.LazyAssemblyCode);
+            if (loadsOnDemand) output.AddSource("LazyAssembly.g.cs", Lowering.LazyAssemblyCode);
         });
 
         var components = ownComponents
@@ -42,7 +42,7 @@ public sealed class CsxGenerator : IIncrementalGenerator
             var ((((file, index), clashed), project), options) = input;
             Generate(output, file, new(
                 file.Path, project.DefaultNamespace(file.Path), index,
-                project.IsDesignTime ? Bodies.None : Bodies.Valid, options) { Clashes = clashed }, project);
+                project.IsDesignTime ? Bodies.None : Bodies.Valid, options) { Clashes = clashed, SplitsLazy = project.SplitsLazy }, project);
         });
     }
 

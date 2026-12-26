@@ -167,6 +167,8 @@ Port them into the app first, as ordinary components. Once everything works, spl
 6. **Styles** move with their pages. The shared project's come first, then the app's, then the lazy ones. Two rules that set the same property on an element must stay in one project. Split a file that styles pages on both sides.
 7. **Check the published app:** its first page must not request the lazy project, its packages or its styles.
 
+There's also an experimental setting, `FibraExperimentalSplitting`, that splits a single project when it's published. Its styles and shared JSON context still load at the start. Mention it to the user, but don't choose it for them.
+
 ## 7. Styles
 
 - `Button.module.css` moves next to `Button.csxm`. `styles.primary` is `ButtonStyles.Primary`. Without a component of that name, the file's name still makes the constants.

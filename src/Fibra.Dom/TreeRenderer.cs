@@ -228,6 +228,7 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
     private void RenderLazy(Fiber fiber, LazyElement element)
     {
         var suspense = SuspenseOf(fiber);
+        if (suspense == root.Suspense) root.WarnAboutMissingSuspense();
         var isFirst = fiber.Loading is null;
         var loading = fiber.Loading ??= root.Load(element.Assembly);
         if (loading.IsCompleted)

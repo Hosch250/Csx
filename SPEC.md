@@ -610,7 +610,7 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
 </Suspense>
 ```
 
-- **Lazy loading works per assembly.** .NET WebAssembly loads code an assembly at a time, so `[Lazy]` components live in their own project. They must be `public`, or it's error **CSX0312**. An app that references that project loads its assembly the first time one of its `[Lazy]` components renders.
+- **Lazy loading works per assembly.** .NET WebAssembly loads code an assembly at a time, so `[Lazy]` components live in their own project. They must be `public`, or it's error **CSX0312**. In the app's own project, `[Lazy]` has no effect, and gives warning **CSX0313**, unless the app is split when it's published (see below). An app that references that project loads its assembly the first time one of its `[Lazy]` components renders.
 - **Proxies.** For each `[Lazy]` component, the generator creates a proxy with the same `Create` signature in the referencing app. The app's code refers only to the proxy, so nothing forces the lazy assembly to load early.
   - The proxy's `Create` is in the app, so the component's prop types must come from assemblies that load at startup. A prop type defined in the lazy assembly itself is error **CSX0309**.
   - Using any other type from a lazy assembly in the app's code would load the assembly at startup. It's error **CSX0310**. Test projects can use them, because they don't run in a browser.
@@ -618,15 +618,37 @@ Code splitting matters even more than in React: a .NET WebAssembly app downloads
   - What the app uses too, itself or through another library, stays at startup. The compiled app decides that, so a package that the project only refers to doesn't count.
   - An assembly that code only finds by reflection must be used by the app, or it isn't there until a lazy component loads it.
 - **Loading.** The first render loads the assembly through the .NET WebAssembly runtime's lazy assembly loading, the mechanism Blazor's lazy loading uses: the `BlazorWebAssemblyLazyLoad` items at build time, and `INTERNAL.loadLazyAssembly` at run time. Which files belong together is in the app's boot file, as environment variables named `FIBRA_LAZY_` and the assembly (`Fibra.Lazy.targets`).
-- **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the page stays as it was until the code arrives (empty, on the first render), and the runtime logs a warning during development (3.4).
+- **`<Suspense fallback={…}>`** is a built-in component. While any lazy component below it is loading, the nearest `Suspense` shows its fallback instead of its children. Without a `Suspense` above, the page stays as it was until the code arrives (empty, on the first render). The runtime logs a warning about that during development (3.4), even if the code is there already.
 - **Failures.** If the code fails to load, the error goes to the nearest `ErrorBoundary` (5.6). Its `reset` tries the load again.
 - **Preloading.** Each lazy component gets a generated `ReportsPage.Preload()`, which starts the download early, for example when the pointer moves over a link.
 - **Data.** Suspense for data is separate and comes later (5.9). This section is only about loading code.
-- **Not built: `[Lazy]` without a project of its own.** An app with many pages now needs a project for each page that loads on demand, or it downloads everything at the start. The idea, not tried yet:
-  - `[Lazy]` works on a component in the app's own project. Development builds stay one assembly.
-  - Publishing splits the app: what only one lazy component uses goes into an assembly of its own, and the rest stays in the app. NuGet and .NET assemblies that only lazy code uses could leave the startup download too.
-  - Measure first how much of a real app's download this saves. The .NET runtime itself always loads at the start.
-  - Open: code that several lazy components share, how to split (compile the parts apart, or rewrite the finished assembly), and native (AOT) builds.
+
+#### Experimental: `[Lazy]` in the app's own project
+
+Off by default, and it may change or go away. An app turns it on in its project file:
+
+```xml
+<FibraExperimentalSplitting>true</FibraExperimentalSplitting>
+```
+
+`[Lazy]` then works on the app's own components, which needn't be `public`. Builds stay one assembly. Publishing takes the app apart, after trimming:
+
+- **The parts.** What only one lazy component needs goes into an assembly of its own, `lazy.` and the component's full name. What several need goes into `lazy.shared`, and the rest stays in the app. The class of a `.resx` file stays too, because it looks for its texts in its own assembly.
+- **The component.** Its props and `Create` stay in the app, and its body is in a separate class (`ComponentWriter.Splitting.cs`). `Preload()`, `<Suspense>` and failures work as with a library.
+- **One calculation.** To Fibra, the parts are libraries (`FindLazyAssemblies`). So an app can have both kinds, and a package that both need loads with whichever comes first.
+- **How.** `SplitApp` in `Fibra.Build` writes a copy of the app's assembly for each part with Mono.Cecil, and removes what belongs to the others. What's left becomes public, because assemblies can't see each other's internals.
+- **Without trimming, or with AOT,** nothing is split, and the build says so. The app still works.
+
+What it doesn't do:
+
+- **Styles** of the app all load at startup.
+- **A `JsonSerializerContext`** can't be split. One for the whole app keeps all its types at startup.
+- **Reflection.** Code that looks for the app's types by name doesn't find those that moved, and what was internal is public.
+- **Stack traces** from the parts have no line numbers.
+- **The shared part** brings its packages to every component that needs any of it.
+- It can break with a new .NET SDK. The publish step only takes assemblies that the build had, so `Fibra.Splitting.targets` says that it had the parts.
+
+In a real game with four lazy pages, the app's own part of the first download went from 910 KB to 387 KB. Splitting it by hand into three projects gave 301 KB, because that also split the styles and the JSON context.
 
 ### 5.12 Styles: CSS files next to components
 

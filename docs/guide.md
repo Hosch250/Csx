@@ -86,13 +86,25 @@ public Node ReportsPage(int year) => <h1>Reports for {year}</h1>;
 <Suspense fallback={<p>Loading…</p>}><ReportsPage year={2026}/></Suspense>
 ```
 
-The library's packages and styles load with it, unless the app uses them too. [samples/Lazy](../samples/Lazy) also shows what to do when the download fails, and how to start it early.
+In the app's own project, `[Lazy]` has no effect, and you get a warning, except with [an experimental setting](#experimental-let-publishing-split-the-app). The library's packages and styles load with it, unless the app uses them too. [samples/Lazy](../samples/Lazy) also shows what to do when the download fails, and how to start it early.
 
 - **Start with the biggest part.** Publish the app and compare the sizes of the `.wasm.br` files in `wwwroot/_framework`. Small pages aren't worth a project.
 - **Keep pages that share a lot of code in one project.** Otherwise, what they share needs another project.
 - **Code that both sides use** goes in a third project, which both refer to. Its components must be `public`. The types of a lazy component's props belong there too.
 - **An error stays when the page changes.** An `<ErrorBoundary>` around all the pages remains in place from one to the next, so a page that couldn't be loaded hides the one after it. Give the boundary a `key` for each page, or let its fallback call `reset` when the address changes.
 - **Moving styles to another project changes their order.** A library's styles come before the app's, and those of a lazy library come last. If two rules set the same property on an element, keep them in the same project.
+
+### Experimental: let publishing split the app
+
+With this in the app's project file, `[Lazy]` also works on components in the app itself, without a library project:
+
+```xml
+<FibraExperimentalSplitting>true</FibraExperimentalSplitting>
+```
+
+Publishing then moves the code of each `[Lazy]` component, and the packages that only it needs, out of the first download. `dotnet run` doesn't split anything, so test the published app too.
+
+It's experimental: it may change, and a new .NET SDK can break it. All the app's styles still load at the start, and so do all types in a `JsonSerializerContext` that the whole app uses. A library project can do better on both. It needs trimming, which is on by default, and doesn't work with AOT.
 
 ## Let the caller choose the element
 
@@ -222,7 +234,7 @@ dotnet build editors/visualstudio -c Release
 
 ## What's missing
 
-- **Lazy loading:** `[Lazy]` components in the app's own project. Each part that loads on demand needs a project of its own, as in `samples/Lazy`.
+- **Lazy loading:** splitting the app's own project is [experimental](#experimental-let-publishing-split-the-app), and doesn't split its styles.
 - **Checks:** a `children` prop whose type is a delegate declared in the same project, instead of `Func` or `Action`, gets Roslyn's error for wrong content instead of CSX0311.
 - **Styles:** `composes` and unique `@keyframes` names. A relative `url(…)` hasn't been tested.
 - **Culture:** downloading a language's formats when the app switches to it. Until then, apps that switch need [a setting](#languages).

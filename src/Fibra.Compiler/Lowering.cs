@@ -22,6 +22,9 @@ public sealed record LoweringOptions(
     CSharpParseOptions? ParseOptions = null)
 {
     public NameClashes Clashes { get; init; } = NameClashes.None;
+
+    /// <summary>Whether publishing moves the code of [Lazy] components out of this project (spec 5.11).</summary>
+    public bool SplitsLazy { get; init; }
 }
 
 /// <summary>What a file declares that matters for the other files of its project.</summary>
@@ -115,8 +118,8 @@ public sealed class Lowering
         if (ComponentDeclaration.From(member) is { } component)
         {
             var withBody = _options.Bodies == Bodies.All || (_options.Bodies == Bodies.Valid && isValid);
-            if (DeclarationChecks.Check(component, Report) && CheckName(component))
-                new ComponentWriter(_code, component, Path.GetFileName(_options.Path), output).Write(withBody);
+            if (DeclarationChecks.Check(component, _options.SplitsLazy, Report) && CheckName(component))
+                new ComponentWriter(_code, component, Path.GetFileName(_options.Path), NamespaceName, _options.SplitsLazy, output).Write(withBody);
         }
         else if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
         {

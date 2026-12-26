@@ -17,8 +17,10 @@ export function createLazyLoader(runtime) {
 
   return async name => {
     // Fibra.Lazy.targets writes the list.
-    const files = config.environmentVariables?.["FIBRA_LAZY_" + name] ?? name + ".wasm";
-    await Promise.all(files.split("|").map(load));
+    const files = config.environmentVariables?.["FIBRA_LAZY_" + name];
+    // Publishing splits these off the app (spec 5.11). Without a list it didn't, so their code is there already.
+    if (!files && name.startsWith("lazy.")) return;
+    await Promise.all((files ?? name + ".wasm").split("|").map(load));
   };
 }
 

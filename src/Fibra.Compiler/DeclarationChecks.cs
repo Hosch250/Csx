@@ -8,7 +8,7 @@ namespace Fibra.Compiler;
 internal static class DeclarationChecks
 {
     /// <summary>Returns whether the function can be lowered to a component.</summary>
-    public static bool Check(ComponentDeclaration component, Action<string, string, SyntaxNodeOrToken> report)
+    public static bool Check(ComponentDeclaration component, bool splitsLazy, Action<string, string, SyntaxNodeOrToken> report)
     {
         var name = component.Name;
         if (component.ReturnType.ToString() is not ("Node" or "Fibra.Node" or "global::Fibra.Node"))
@@ -22,7 +22,7 @@ internal static class DeclarationChecks
         foreach (var prop in component.Props) Check(prop, report);
         foreach (var rest in component.Props.Where(p => p.IsRest).Skip(1))
             report(DiagnosticIds.SecondRest, "A component can have only one [Rest] parameter.", rest.Parameter);
-        if (component.IsLazy && !component.Modifiers.Any(SyntaxKind.PublicKeyword))
+        if (component.IsLazy && !splitsLazy && !component.Modifiers.Any(SyntaxKind.PublicKeyword))
             report(DiagnosticIds.LazyNotPublic, $"The [Lazy] component '{name}' must be public, because it is loaded from another project.", component.Identifier);
         return name.Length > 0 && component.Props.All(p => p.PlainName != "key");
     }

@@ -35,5 +35,11 @@ internal sealed class MissingKeyWarnings(Root root)
         _ => element.GetType(),
     };
 
-    private static string NameOf(object type) => type is Type { Name: var name } ? name.Split('`')[0] : type.ToString()!;
+    private static string NameOf(object type)
+    {
+        if (type is not Type { Name: var name }) return type.ToString()!;
+        name = name.Split('`')[0];
+        // The body of a [Lazy] component can be in a class of its own.
+        return name.StartsWith("__", StringComparison.Ordinal) && name.EndsWith("Code", StringComparison.Ordinal) ? name[2..^4] : name;
+    }
 }

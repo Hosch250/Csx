@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Fibra.Analyzers;
 
-/// <summary>Keeps an app from needing a lazy assembly before its components render (spec 5.11).</summary>
+/// <summary>Finds what would keep the code of [Lazy] components in the startup download (spec 5.11).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LazyAssemblyAnalyzer : DiagnosticAnalyzer
 {
@@ -18,7 +18,11 @@ public sealed class LazyAssemblyAnalyzer : DiagnosticAnalyzer
         "CSX0310", "Type in a lazy assembly", "'{0}' is in '{1}', which has [Lazy] components and loads on demand. Using it here would need the assembly at startup.",
         "Fibra", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [OwnPropType, UsesLazyType];
+    private static readonly DiagnosticDescriptor LazyInApp = new(
+        "CSX0313", "[Lazy] in the app's own project", "[Lazy] has no effect on '{0}', because it's in the app's own project, which loads at startup. Move the component to a library project.",
+        "Fibra", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [OwnPropType, UsesLazyType, LazyInApp];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -27,7 +31,10 @@ public sealed class LazyAssemblyAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(CheckEntry, SymbolKind.NamedType);
         context.RegisterCompilationStartAction(start =>
         {
-            if (!CanBeInApp(start.Compilation)) return;
+            var isApp = IsBrowserApp(start.Compilation);
+            if (isApp) start.RegisterSymbolAction(CheckComponent, SymbolKind.NamedType);
+            // Other programs, such as test projects, load every assembly by themselves.
+            if (!isApp && !IsLibrary(start.Compilation)) return;
             var lazy = new HashSet<IAssemblySymbol>(start.Compilation.SourceModule.ReferencedAssemblySymbols
                 .Where(a => Has(a, "LazyAssemblyAttribute")), SymbolEqualityComparer.Default);
             if (lazy.Count > 0)
@@ -35,13 +42,22 @@ public sealed class LazyAssemblyAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>
-    /// Programs that don't run in a browser, such as test projects, load every assembly by themselves. Fibra.Sdk marks
-    /// apps with the attribute.
-    /// </summary>
-    private static bool CanBeInApp(Compilation compilation) =>
-        compilation.Options.OutputKind is OutputKind.DynamicallyLinkedLibrary or OutputKind.NetModule
-        || compilation.Assembly.GetAttributes().Any(a => a.AttributeClass?.Name == "SupportedOSPlatformAttribute" && a.ConstructorArguments is [{ Value: "browser" }]);
+    private static bool IsLibrary(Compilation compilation) =>
+        compilation.Options.OutputKind is OutputKind.DynamicallyLinkedLibrary or OutputKind.NetModule;
+
+    /// <summary>Fibra.Sdk marks apps with the attribute. Libraries for browsers can have it too.</summary>
+    private static bool IsBrowserApp(Compilation compilation) => !IsLibrary(compilation)
+        && compilation.Assembly.GetAttributes().Any(a => a.AttributeClass?.Name == "SupportedOSPlatformAttribute" && a.ConstructorArguments is [{ Value: "browser" }]);
+
+    /// <summary>Starts from the component, not from its entry, because the entry's name isn't in the .csxm file.</summary>
+    private static void CheckComponent(SymbolAnalysisContext context)
+    {
+        var type = (INamedTypeSymbol)context.Symbol;
+        if (!type.ContainingNamespace.GetTypeMembers($"__{type.Name}Entry").Any(t => Has(t, "LazyEntryAttribute"))) return;
+        // A generic component has a second class of the same name, without type parameters.
+        if (type.Arity == 0 && type.ContainingNamespace.GetTypeMembers(type.Name).Length > 1) return;
+        context.ReportDiagnostic(Diagnostic.Create(LazyInApp, type.Locations[0], type.Name));
+    }
 
     private static void CheckEntry(SymbolAnalysisContext context)
     {

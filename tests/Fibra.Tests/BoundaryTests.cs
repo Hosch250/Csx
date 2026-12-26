@@ -303,6 +303,17 @@ public class BoundaryTests
         Assert.Equal("page", _host.Settle());
     }
 
+    /// <summary>In development, an app that publishing splits has all its code from the start.</summary>
+    [Fact]
+    public void Without_suspense_there_is_a_warning_even_if_the_code_is_there()
+    {
+        var code = new LazyCode();
+        code.Preload();
+        code.Loading.SetResult();
+        Assert.Equal("page", _host.Render(code.Create(() => "page")));
+        Assert.Contains("without a <Suspense>", Assert.Single(_host.Warnings));
+    }
+
     [Fact]
     public void Lazy_code_in_a_fallback_waits_at_the_outer_suspense()
     {

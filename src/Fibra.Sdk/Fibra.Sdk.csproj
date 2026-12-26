@@ -19,6 +19,7 @@
   <ItemGroup>
     <None Include="Sdk/*" Pack="true" PackagePath="Sdk/" />
     <None Include="../Fibra.Build/bin/$(Configuration)/netstandard2.0/Fibra.Build.dll" Pack="true" PackagePath="tasks/" Visible="false" />
+    <None Include="../Fibra.Build/bin/$(Configuration)/netstandard2.0/Mono.Cecil.dll;Mono.Cecil.LICENSE.txt" Pack="true" PackagePath="tasks/" Visible="false" />
     <None Include="build/*" Pack="true" PackagePath="build/" />
     <None Include="../Fibra.Generator/bin/$(Configuration)/netstandard2.0/Fibra.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="../Fibra.Generator/bin/$(Configuration)/netstandard2.0/Fibra.Compiler.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />

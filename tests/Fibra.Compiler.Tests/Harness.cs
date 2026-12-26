@@ -40,7 +40,8 @@ internal static class Harness
     }
 
     public static async Task<Result> Compile(
-        Dictionary<string, string> files, bool designTime = false, string assemblyName = "App", OutputKind kind = OutputKind.DynamicallyLinkedLibrary, params MetadataReference[] libraries)
+        Dictionary<string, string> files, bool designTime = false, string assemblyName = "App", OutputKind kind = OutputKind.DynamicallyLinkedLibrary,
+        bool splitsLazy = false, params MetadataReference[] libraries)
     {
         var options = new CSharpParseOptions(LanguageVersion.Preview, DocumentationMode.Diagnose);
         var trees = files.Where(f => f.Key.EndsWith(".cs")).Select(f => CSharpSyntaxTree.ParseText(f.Value, options, f.Key))
@@ -54,7 +55,7 @@ internal static class Harness
             [new CsxGenerator().AsSourceGenerator(), new ContextGenerator().AsSourceGenerator(), new LazyGenerator().AsSourceGenerator(),
                 new StylesGenerator().AsSourceGenerator()],
             files.Where(f => !f.Key.EndsWith(".cs")).Select(f => new AdditionalFile(Directory + f.Key, f.Value)),
-            options, new ProjectOptions(designTime));
+            options, new ProjectOptions(designTime, splitsLazy));
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generatorDiagnostics);
 
         var analyzed = await output.WithAnalyzers([new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer(),
@@ -82,7 +83,7 @@ internal static class Harness
         public override SourceText GetText(CancellationToken cancellationToken = default) => SourceText.From(text);
     }
 
-    private sealed class ProjectOptions(bool designTime) : AnalyzerConfigOptionsProvider
+    private sealed class ProjectOptions(bool designTime, bool splitsLazy) : AnalyzerConfigOptionsProvider
     {
         public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(new()
         {
@@ -90,6 +91,7 @@ internal static class Harness
             ["build_property.AssemblyName"] = "App",
             ["build_property.ProjectDir"] = Directory,
             ["build_property.DesignTimeBuild"] = designTime ? "true" : "",
+            ["build_property.FibraSplitsLazyCode"] = splitsLazy ? "true" : "false",
         });
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => new Values([]);
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => new Values([]);

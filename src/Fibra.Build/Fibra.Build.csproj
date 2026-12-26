@@ -3,10 +3,14 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
     <!-- Compiled in, because a task can't bring the compiler's dependency on Roslyn along. -->
     <Compile Include="../Fibra.Compiler/Css/CssFiles.cs;../Fibra.Compiler/Css/CssModule.cs;../Fibra.Compiler/Css/CssTokens.cs" LinkBase="Css" />
+    <Compile Include="../Fibra.Compiler/SplitAssembly.cs" LinkBase="Splitting" />
+    <!-- Takes the app apart (Splitting/). The task needs it next to its own file. -->
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" PrivateAssets="all" />
     <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

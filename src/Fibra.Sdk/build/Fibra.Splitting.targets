@@ -1,0 +1,46 @@
+<Project>
+  <!-- Experimental: with FibraExperimentalSplitting, publishing takes the code of the app's own [Lazy] components out of its
+       assembly (spec 5.11). Builds don't, so that they stay fast and can be debugged. -->
+  <UsingTask TaskName="Fibra.Build.SplitApp" AssemblyFile="$(FibraBuildTasks)" TaskFactory="TaskHostFactory" />
+
+  <!-- After trimming, because what trimming removes would otherwise connect the parts. -->
+  <Target Name="SplitLazyCode" AfterTargets="ILLink" BeforeTargets="ProcessPublishFilesForWasm" DependsOnTargets="MarkLazyAssemblies;LoadStaticWebAssetsBuildManifest"
+          Condition="'$(PublishTrimmed)' == 'true' and '$(RunAOTCompilation)' != 'true' and '$(WasmBuildingForNestedPublish)' != 'true'">
+    <PropertyGroup>
+      <_FibraSplitFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'split'))</_FibraSplitFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_FibraTrimmedApp Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == '$(TargetFileName)'" />
+    </ItemGroup>
+    <SplitApp App="@(_FibraTrimmedApp->'%(FullPath)')" OutputFolder="$(_FibraSplitFolder)">
+      <Output TaskParameter="Startup" ItemName="_FibraStartupPart" />
+      <Output TaskParameter="Parts" ItemName="_FibraLazyPart" />
+    </SplitApp>
+  </Target>
+
+  <!-- The parts are like libraries now. A library can be lazy that wasn't before, or the other way round, so this replaces
+       the list that MarkLazyAssemblies made. -->
+  <Target Name="MarkSplitAssemblies" AfterTargets="SplitLazyCode" Condition="'@(_FibraLazyPart)' != ''">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(_FibraTrimmedApp)" />
+    </ItemGroup>
+    <FindLazyAssemblies App="@(_FibraStartupPart->'%(FullPath)')" References="@(ResolvedFileToPublish)" Parts="@(_FibraLazyPart)">
+      <Output TaskParameter="Lazy" ItemName="_FibraSplitLazyAssembly" />
+    </FindLazyAssemblies>
+    <ItemGroup>
+      <BlazorWebAssemblyLazyLoad Remove="@(_FibraLazyAssembly->'%(Filename).wasm')" />
+      <BlazorWebAssemblyLazyLoad Include="@(_FibraSplitLazyAssembly->'%(Filename).wasm')" />
+      <ResolvedFileToPublish Include="@(_FibraStartupPart);@(_FibraLazyPart)" RelativePath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" PostprocessAssembly="true" />
+      <!-- The .NET SDK only publishes assemblies that the build had, so say that it had these. Nothing reads their
+           fingerprints and sizes: publishing makes them again. -->
+      <StaticWebAsset Include="@(_FibraLazyPart)" SourceId="$(PackageId)" SourceType="Computed" ContentRoot="$(_FibraSplitFolder)" BasePath="$(StaticWebAssetBasePath)"
+        RelativePath="_framework/%(Filename)#[.{fingerprint}]!.wasm" AssetKind="Build" AssetMode="All" AssetRole="Primary" RelatedAsset="" AssetTraitName="WasmResource" AssetTraitValue="runtime"
+        AssetMergeBehavior="" AssetMergeSource="" AssetGroups="" Fingerprint="none" Integrity="none" FileLength="0" LastWriteTime="2000-01-01T00:00:00+00:00"
+        CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" OriginalItemSpec="%(FullPath)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="ExplainMissingSplit" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishTrimmed)' != 'true' or '$(RunAOTCompilation)' == 'true'">
+    <Message Importance="high" Text="$(MSBuildProjectName): FibraExperimentalSplitting has no effect here. It needs PublishTrimmed, and doesn't work with RunAOTCompilation." />
+  </Target>
+</Project>

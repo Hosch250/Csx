@@ -17,10 +17,10 @@ internal sealed record FibraProject(
     public ComponentIndex Index => new ComponentIndex(OwnComponents).Concat(LibraryComponents);
     private IEnumerable<ComponentSignature> OwnComponents => Declarations.Values.SelectMany(d => d.Components);
 
-    public SourceText LazyAssemblyCode => SourceText.From(OwnComponents.Any(c => c.IsLazy) ? Lowering.LazyAssemblyCode : "");
+    public SourceText LazyAssemblyCode => SourceText.From(!Settings.SplitsLazy && OwnComponents.Any(c => c.IsLazy) ? Lowering.LazyAssemblyCode : "");
 
     public LoweringOptions OptionsFor(string path, Bodies bodies = Bodies.All) =>
-        new(path, Settings.DefaultNamespace(path), Index, bodies, ParseOptions);
+        new(path, Settings.DefaultNamespace(path), Index, bodies, ParseOptions) { SplitsLazy = Settings.SplitsLazy };
 
     public FibraProject WithFile(string path, SourceText text) =>
         this with { Declarations = Declarations.SetItem(path, Lowering.FindDeclarations(text.ToString(), path, Settings.DefaultNamespace(path), ParseOptions)) };

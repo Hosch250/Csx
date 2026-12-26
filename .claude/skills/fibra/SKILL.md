@@ -59,7 +59,7 @@ Node CounterPage() => <Counter title="Clicks" start={2}>Up to <b>10</b></Counter
 | `ref={el => …}` | the same on HTML elements; it can return a cleanup. For lists: `ref={row => { rows[id] = row; return () => rows.Remove(id); }}` |
 | `ref` prop | a parameter `Ref<HtmlInputElement>? @ref`; callers write `ref={r}` |
 | `React.memo(X)` | `[Memo]` on the component |
-| `React.lazy` | `[Lazy] public Node X()` in a separate project, inside `<Suspense>`. What only that project needs, packages and CSS included, loads with it. Shared code goes in a third project, as `public` components |
+| `React.lazy` | `[Lazy] public Node X()` in a separate project, inside `<Suspense>`. What only that project needs, packages and CSS included, loads with it. Shared code goes in a third project, as `public` components. The setting `FibraExperimentalSplitting` does it without separate projects, but it's experimental: only use it if the user asks (guide, "Load pages on demand") |
 | `createContext`, `useContext` | a class, see below |
 | React Router | `Fibra.Router`, see Pages |
 | `createPortal` | `<Portal target={Document.Body}>` |

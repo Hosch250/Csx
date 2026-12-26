@@ -33,8 +33,8 @@ internal static class RelatedSymbols
         return HelperNames(type.Name).SelectMany(name => type.ContainingNamespace.GetTypeMembers(name)).FirstOrDefault(IsComponent);
     }
 
-    /// <summary>"Card" for "__CardValue" and "__CardEntry".</summary>
-    private static IEnumerable<string> HelperNames(string name) => new[] { "Value", "Entry" }
+    /// <summary>"Card" for "__CardValue", "__CardEntry" and "__CardCode".</summary>
+    private static IEnumerable<string> HelperNames(string name) => new[] { "Value", "Entry", "Code" }
         .Where(end => name.StartsWith("__", StringComparison.Ordinal) && name.EndsWith(end, StringComparison.Ordinal))
         .Select(end => name[2..^end.Length]);
 
@@ -42,7 +42,7 @@ internal static class RelatedSymbols
     private static async Task<IReadOnlyList<INamedTypeSymbol>> ClassesOfAsync(Snapshot snapshot, INamedTypeSymbol component, CancellationToken cancel)
     {
         var space = component.ContainingNamespace.IsGlobalNamespace ? "" : component.ContainingNamespace.ToDisplayString();
-        string[] names = [component.Name, $"__{component.Name}Value", $"__{component.Name}Entry"];
+        string[] names = [component.Name, $"__{component.Name}Value", $"__{component.Name}Entry", $"__{component.Name}Code"];
         var found = new List<INamedTypeSymbol>();
         foreach (var project in snapshot.Projects.Keys)
         {

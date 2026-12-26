@@ -63,15 +63,18 @@
   </Target>
 
   <!-- Trimming can remove whole assemblies, and listing one that isn't there is an error in the .NET SDK. -->
-  <Target Name="ListLazyFilesForPublish" BeforeTargets="_WriteWasmPublishBootJsonPropertyStamp" DependsOnTargets="FindLazyCssAddresses" Condition="'@(_FibraLazyAssembly)' != ''">
+  <Target Name="ListLazyFilesForPublish" BeforeTargets="_WriteWasmPublishBootJsonPropertyStamp" DependsOnTargets="FindLazyCssAddresses" Condition="'@(_FibraLazyAssembly)@(_FibraSplitLazyAssembly)' != ''">
     <ItemGroup>
+      <!-- After a split (Fibra.Splitting.targets), other assemblies are lazy than after the build. -->
+      <_FibraPublishedLazyAssembly Include="@(_FibraSplitLazyAssembly)" />
+      <_FibraPublishedLazyAssembly Include="@(_FibraLazyAssembly)" Condition="'@(_FibraSplitLazyAssembly)' == ''" />
       <!-- "_framework/Reports#[.{fingerprint}]!.wasm" becomes "Reports.wasm". -->
       <_FibraPublishedFile Include="$([System.Text.RegularExpressions.Regex]::Replace('%(_WasmPublishAsset.RelativePath)', '^.*/|#\[.*?\][!?]?', ''))" />
       <_FibraTrimmedFile Include="@(BlazorWebAssemblyLazyLoad)" Exclude="@(_FibraPublishedFile)" />
       <BlazorWebAssemblyLazyLoad Remove="@(_FibraTrimmedFile)" />
       <WasmEnvironmentVariable Remove="@(_FibraLazyFiles)" />
     </ItemGroup>
-    <DescribeLazyFiles LazyAssemblies="@(_FibraLazyAssembly)" LazyBundles="@(_FibraLazyCss)" BundleEndpoints="@(_FibraLazyCssAddress)" Trimmed="@(_FibraTrimmedFile)">
+    <DescribeLazyFiles LazyAssemblies="@(_FibraPublishedLazyAssembly)" LazyBundles="@(_FibraLazyCss)" BundleEndpoints="@(_FibraLazyCssAddress)" Trimmed="@(_FibraTrimmedFile)">
       <Output TaskParameter="Variables" ItemName="WasmEnvironmentVariable" />
     </DescribeLazyFiles>
   </Target>

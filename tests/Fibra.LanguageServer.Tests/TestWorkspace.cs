@@ -69,7 +69,9 @@ internal sealed class TestWorkspace
 
     private static Solution AddProject(Solution solution, ProjectId id, string name)
     {
-        var settings = $"is_global = true\nbuild_property.RootNamespace = {name}\nbuild_property.ProjectDir = {FullPath(name == "Lib" ? "Lib/" : "")}\n";
+        var settings = $"is_global = true\nbuild_property.RootNamespace = {name}\nbuild_property.ProjectDir = {FullPath(name == "Lib" ? "Lib/" : "")}\n"
+            // So that [Lazy] can be tested in both kinds of projects.
+            + $"build_property.FibraSplitsLazyCode = {name == "App"}\n";
         return solution.AddProject(ProjectInfo.Create(id, VersionStamp.Default, name, name, LanguageNames.CSharp,
                 compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
                 parseOptions: new CSharpParseOptions(LanguageVersion.Preview), metadataReferences: References,

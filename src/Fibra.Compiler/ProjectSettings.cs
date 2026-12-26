@@ -5,11 +5,15 @@ namespace Fibra.Compiler;
 
 /// <summary>The MSBuild properties that the lowering depends on. Fibra.Sdk.targets makes them visible to the compiler.</summary>
 /// <param name="IsDesignTime">True for the builds that editors run in the background.</param>
-public sealed record ProjectSettings(string RootNamespace, string AssemblyName, string Directory, bool IsDesignTime)
+/// <param name="SplitsLazy">Whether publishing splits [Lazy] components off this project (spec 5.11).</param>
+public sealed record ProjectSettings(string RootNamespace, string AssemblyName, string Directory, bool IsDesignTime, bool SplitsLazy)
 {
     public static ProjectSettings Read(AnalyzerConfigOptions options) => new(
         Read(options, "RootNamespace"), Read(options, "AssemblyName"), Read(options, "ProjectDir"),
-        string.Equals(Read(options, "DesignTimeBuild"), "true", StringComparison.OrdinalIgnoreCase));
+        IsTrue(options, "DesignTimeBuild"), IsTrue(options, "FibraSplitsLazyCode"));
+
+    private static bool IsTrue(AnalyzerConfigOptions options, string property) =>
+        string.Equals(Read(options, property), "true", StringComparison.OrdinalIgnoreCase);
 
     private static string Read(AnalyzerConfigOptions options, string property) =>
         options.TryGetValue("build_property." + property, out var value) ? value : "";

@@ -29,6 +29,13 @@ public class EditingTests
         ("Test.csxm", "Node A() => <Lib.Pa$$ge id={1}/>;", "Node A() => <Lib.Report id={1}/>;"),
         ("Lib/Page.csxm", "[Lazy] public Node Page(int id) => <p/>;", "[Lazy] public Node Report(int id) => <p/>;"));
 
+    [Fact]
+    public async Task A_lazy_component_of_an_app_that_is_split()
+    {
+        await ExpectRename("Report", ("Test.csxm", "[Lazy] Node Pa$$ge(int id) => <p>{id}</p>;\nNode A() => <Page id={1}/>;", "[Lazy] Node Report(int id) => <p>{id}</p>;\nNode A() => <Report id={1}/>;"));
+        await ExpectRename("nr", ("Test.csxm", "[Lazy] Node Page(int id) => <p>{id}</p>;\nNode A() => <Page i$$d={1}/>;", "[Lazy] Node Page(int nr) => <p>{nr}</p>;\nNode A() => <Page nr={1}/>;"));
+    }
+
     [Theory]
     [InlineData("string title", "title=\"x\"", "string label", "label=\"x\"")]
     [InlineData("int title = 5", "title={3}", "int label = 5", "label={3}")]

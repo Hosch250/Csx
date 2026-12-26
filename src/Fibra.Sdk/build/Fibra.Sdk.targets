@@ -5,6 +5,9 @@
          environment is Development, the default for builds but not for publishing. -->
     <FibraDevelopmentWarnings Condition="'$(FibraDevelopmentWarnings)' == '' and '$(Configuration)' == 'Release' and '$(WasmApplicationEnvironmentName)' != 'Development'">false</FibraDevelopmentWarnings>
     <FibraDevelopmentWarnings Condition="'$(FibraDevelopmentWarnings)' == ''">true</FibraDevelopmentWarnings>
+    <!-- Experimental (spec 5.11). Only an app can be split, so it isn't on for a library that has the property too. -->
+    <FibraSplitsLazyCode>false</FibraSplitsLazyCode>
+    <FibraSplitsLazyCode Condition="'$(FibraExperimentalSplitting)' == 'true' and '$(RuntimeIdentifier)' == 'browser-wasm'">true</FibraSplitsLazyCode>
     <FibraBuildTasks Condition="'$(FibraBuildTasks)' == ''">$(MSBuildThisFileDirectory)../tasks/Fibra.Build.dll</FibraBuildTasks>
     <FibraCompiler Condition="'$(FibraCompiler)' == ''">$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/Fibra.Compiler.dll</FibraCompiler>
     <!-- Next to the DLL in the package, where an editor finds the PDB without a symbol server. -->
@@ -23,6 +26,7 @@
     <CompilerVisibleProperty Include="AssemblyName" />
     <CompilerVisibleProperty Include="ProjectDir" />
     <CompilerVisibleProperty Include="DesignTimeBuild" />
+    <CompilerVisibleProperty Include="FibraSplitsLazyCode" />
   </ItemGroup>
 
   <!-- The generator leaves out component bodies when the editor evaluates the project (DesignTimeBuild). That goes into a
@@ -57,6 +61,8 @@
 
   <Import Project="Fibra.Css.targets" />
   <Import Project="Fibra.Lazy.targets" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'" />
+
+  <Import Project="Fibra.Splitting.targets" Condition="'$(FibraSplitsLazyCode)' == 'true'" />
 
   <!-- For Fibra.Logger, which rewords the C# compiler's errors with it (spec 9.4). Loggers can't read properties. -->
   <Target Name="TellLoggerAboutFibra" BeforeTargets="CoreCompile">

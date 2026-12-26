@@ -219,17 +219,19 @@ public sealed partial class Root
         Commit();
     }
 
+    /// <summary>Also when the code is there already: that's luck, and it always is in development when publishing splits the app.</summary>
+    internal void WarnAboutMissingSuspense()
+    {
+        if (DevelopmentWarnings.AreOn && !_hasWarnedAboutSuspense) Warn("A [Lazy] component rendered without a <Suspense> above it, so nothing changes on the page until its code has loaded.");
+        _hasWarnedAboutSuspense = true;
+    }
+
     private void Commit()
     {
         var failure = _failure;
         if (failure is not null) Clear();
-        if (Suspense.IsWaiting)
-        {
-            // Without a fallback to show, the page stays as it was until the code is there.
-            if (DevelopmentWarnings.AreOn && !_hasWarnedAboutSuspense) Warn("A [Lazy] component rendered without a <Suspense> above it, so nothing changes on the page until its code has loaded.");
-            _hasWarnedAboutSuspense = true;
-            return;
-        }
+        // Without a fallback to show, the page stays as it was until the code is there.
+        if (Suspense.IsWaiting) return;
 
         _committer.Commit(_tree);
         // What a transition waited for may be gone now.

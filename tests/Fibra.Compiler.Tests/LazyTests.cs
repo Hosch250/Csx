@@ -63,6 +63,41 @@ public class LazyTests
         [Lazy] public Node Page([|IReadOnlyList<Row>|] rows) => <p>{rows.Count}</p>;
         """, "CSX0309");
 
+    /// <summary>The app is one assembly, which loads at startup. Only apps are both programs and marked for browsers.</summary>
+    [Theory]
+    [InlineData("Page()", true, OutputKind.ConsoleApplication, "CSX0313")]
+    [InlineData("Page<T>(T value)", true, OutputKind.ConsoleApplication, "CSX0313")]
+    [InlineData("Page()", false, OutputKind.ConsoleApplication)]
+    [InlineData("Page()", true, OutputKind.DynamicallyLinkedLibrary)]
+    public async Task Lazy_has_no_effect_in_the_app_itself(string component, bool isForBrowsers, OutputKind kind, params string[] expected)
+    {
+        var program = (isForBrowsers ? "[assembly: System.Runtime.Versioning.SupportedOSPlatform(\"browser\")]\n" : "") + (kind == OutputKind.ConsoleApplication ? "return;" : "");
+        var app = await Harness.Compile(new() { ["Program.cs"] = program, ["Page.csxm"] = $"[Lazy] public Node {component} => <p/>;" }, kind: kind);
+        Assert.Equal(expected, app.Diagnostics.Select(d => d.Id));
+        // On the component's name in the .csxm file.
+        Assert.All(app.Diagnostics, d => Assert.Equal(("Page.csxm", 19), (Path.GetFileName(d.Location.GetMappedLineSpan().Path), d.Location.GetMappedLineSpan().StartLinePosition.Character)));
+    }
+
+    /// <summary>With FibraExperimentalSplitting. They needn't be public, and there's no warning that [Lazy] has no effect.</summary>
+    [Fact]
+    public async Task An_app_that_is_split_keeps_the_code_of_lazy_components_apart()
+    {
+        var app = await Harness.Compile(new()
+        {
+            ["Program.cs"] = "[assembly: System.Runtime.Versioning.SupportedOSPlatform(\"browser\")]\nawait App.Page.Preload(); await App.Rows.Preload();",
+            ["Home.csxm"] = "Node Home(Page.Props all) => <><Page id={1}/><Page {...all} title=\"b\"/><Rows items={[1]}>{n => <b>{n}</b>}</Rows></>;",
+            ["Page.csxm"] = "public record Row(int Id);\n[Lazy, Memo] Node Page(int id, string title = \"a\", Row? row = null) { if (id > 0) UseState(1); return title; }",
+            ["Rows.csxm"] = "[Lazy] public Node Rows<T>(IReadOnlyList<T> items, Func<T, Node> children) where T : notnull => <ul>{items.Select(children)}</ul>;",
+        }, kind: OutputKind.ConsoleApplication, splitsLazy: true);
+        // The rules for hooks still look at the body.
+        Assert.Equal(["CSX1001"], app.Diagnostics.Select(d => d.Id));
+
+        var code = app.Compilation.GetTypeByMetadataName("App.__PageCode")!;
+        Assert.Equal(["LazyCodeAttribute", "MemoAttribute"], code.GetAttributes().Select(a => a.AttributeClass!.Name).Where(name => name != "EditorBrowsableAttribute").Order());
+        Assert.Empty(app.Compilation.GetTypeByMetadataName("App.Page")!.GetMembers("Body"));
+        Assert.DoesNotContain(app.Compilation.Assembly.GetAttributes(), a => a.AttributeClass!.Name == "LazyAssemblyAttribute");
+    }
+
     [Fact]
     public Task Lazy_components_must_be_public() => Harness.Expect("[Lazy] Node [|Page|]() => <p/>;", "CSX0312");
 }
