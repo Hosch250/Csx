@@ -30,6 +30,9 @@ public interface IComponentInstance
 
     /// <summary>Sends an exception to the nearest ErrorBoundary.</summary>
     void ReportError(Exception error);
+
+    /// <summary>Reports an exception without changing the page.</summary>
+    void ReportUnhandled(Exception error);
 }
 
 public static class Dispatcher

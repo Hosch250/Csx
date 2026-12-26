@@ -533,6 +533,7 @@ React only offers error boundaries as class components, and Fibra has no classes
 - `fallback` is a `Func<Exception, Action, Node>`. It gets the exception, plus a `reset` action that renders the children again.
 - `onError` (optional) is for logging. It runs once per caught exception.
 - **What it catches**, as in React: exceptions thrown while children render, in their effects and cleanups, and in form actions (5.3.1). Fibra also routes exceptions from the async `UseEffect` overloads (4.1) to the nearest boundary. React loses those.
+- **Not from cancelled effects.** When the deps changed or the component is gone, an exception from its async effect says nothing about the page that shows now. An `OperationCanceledException` is ignored, and others go to `UnhandledError` and the console, without changing the page.
 - **What it doesn't catch**, as in React: exceptions in event handlers. They go to the root's `UnhandledError` event and the browser console.
 - With no boundary above, the root unmounts, as in React, and the exception goes to `UnhandledError`.
 

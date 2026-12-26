@@ -116,6 +116,7 @@ internal sealed class Fiber : Journaled<FiberState>, IComponentInstance, IDiscar
     public void RequestUpdate() => Root.RequestUpdate(this);
     public void RequestTransition(Action? finish) => Root.RequestTransition(this, finish);
     public void ReportError(Exception error) => Root.CaptureError(this, error);
+    public void ReportUnhandled(Exception error) => Root.ReportUnhandled(error);
 
     /// <summary>Flags the ancestors, so that rendering finds this fiber.</summary>
     public void MarkDirty()

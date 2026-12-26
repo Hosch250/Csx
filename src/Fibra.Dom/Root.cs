@@ -41,7 +41,7 @@ public sealed partial class Root
         Culture.Changed += OnCultureChanged;
     }
 
-    /// <summary>Raised for exceptions in event handlers, and for others that no ErrorBoundary caught.</summary>
+    /// <summary>Raised for exceptions in event handlers and cancelled effects, and for others that no ErrorBoundary caught.</summary>
     public event Action<Exception>? UnhandledError;
 
     /// <summary>For lazy components outside every Suspense.</summary>

@@ -66,7 +66,7 @@ public static partial class State
     /// <inheritdoc cref="UseEffect(Func{Action}, Deps)"/>
     public static void UseEffect(Action effect, Deps deps) => UseEffectCell(false, _ => WithoutCleanup(effect), deps);
 
-    /// <summary>An async effect. Its exceptions go to the nearest ErrorBoundary.</summary>
+    /// <summary>An async effect. Its exceptions go to the nearest ErrorBoundary, unless the effect was cancelled.</summary>
     public static void UseEffect(Func<Task> effect, Deps deps) => UseEffectCell(false, c => Async(c, _ => effect()), deps);
 
     /// <summary>An async effect whose token is cancelled when the deps change or the component unmounts.</summary>
@@ -103,6 +103,8 @@ public static partial class State
     {
         try { await effect(token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        // Some libraries throw errors of their own when they're cancelled. What's on the page now has nothing to do with them.
+        catch (Exception error) when (token.IsCancellationRequested) { component.ReportUnhandled(error); }
         catch (Exception error) { component.ReportError(error); }
     }
 }

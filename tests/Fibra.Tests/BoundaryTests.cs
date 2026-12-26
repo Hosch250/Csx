@@ -41,6 +41,43 @@ public class BoundaryTests
         Assert.Equal("<div>before <p>xgood</p> after</div>", _host.Settle());
     }
 
+    /// <summary>Like SignalR, which throws an error of its own when it's cancelled while it connects.</summary>
+    private static Element Connected(int id, string text) => Probe.Create(() =>
+    {
+        UseEffect(async cancel =>
+        {
+            try { await Task.Delay(Timeout.Infinite, cancel); }
+            catch (OperationCanceledException) { throw new FormatException($"connection {id} is gone"); }
+        }, [id]);
+        return text;
+    }, key: text);
+
+    [Fact]
+    public void An_error_from_an_effect_of_the_last_page_leaves_the_new_page_alone()
+    {
+        List<Exception> caught = [];
+        _host.Render(Boundary(caught, Connected(1, "old page")));
+        _host.Settle();
+        _host.Render(Boundary(caught, "new page"));
+        Assert.Equal("new page", _host.Settle());
+        Assert.Empty(caught);
+        Assert.Equal("connection 1 is gone", Assert.Single(_host.Errors).Message);
+    }
+
+    [Fact]
+    public void An_error_from_an_effect_with_old_deps_doesnt_remove_the_app()
+    {
+        _host.Render(Connected(1, "page"));
+        _host.Settle();
+        _host.Render(Connected(2, "page"));
+        Assert.Equal("page", _host.Settle());
+        Assert.Equal("connection 1 is gone", Assert.Single(_host.Errors).Message);
+
+        // xUnit waits for the second connection too.
+        _host.Render(null);
+        _host.Settle();
+    }
+
     [Fact]
     public void An_error_in_an_update_removes_what_was_there()
     {
