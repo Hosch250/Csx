@@ -21,10 +21,10 @@ internal sealed partial class MarkupLowering
                 if (!IsDashed(attribute)) pending.Add(attribute);
                 continue;
             }
-            props = props is null ? SpreadOver(attribute, pending) : SpreadOver(attribute, WithAttributes(props, pending));
+            props = props is null ? SpreadOver(attribute, element, pending) : SpreadOver(attribute, WithAttributes(props, element, pending));
             pending.Clear();
         }
-        output.Add(WithAttributes(props!, pending, element));
+        output.Add(WithAttributes(props!, element, pending, withChildren: true));
         if (element.Attributes.FirstOrDefault(a => a.Name == "key") is { } key) output.Add(", key: ").Add(LowerValue(key));
     }
 
@@ -36,24 +36,24 @@ internal sealed partial class MarkupLowering
     }
 
     /// <summary>Attributes alone can't be a Props yet, because they may lack required ones.</summary>
-    private MappedText SpreadOver(MarkupAttribute spread, List<MarkupAttribute> attributes)
+    private MappedText SpreadOver(MarkupAttribute spread, MarkupElement element, List<MarkupAttribute> attributes)
     {
         var output = new MappedText.Builder(source);
         AddWithOperand(output, LowerValue(spread));
         var separator = ".__Under(";
         foreach (var attribute in attributes)
         {
-            output.Add(separator).AddName(attribute.NameSpan).Add(": ").Add(LowerValue(attribute));
+            output.Add(separator).AddName(attribute.NameSpan).Add(": ").Add(LowerProp(element, attribute));
             separator = ", ";
         }
         return (attributes.Count > 0 ? output.Add(")") : output).Build();
     }
 
-    private MappedText WithAttributes(MappedText props, List<MarkupAttribute> attributes, MarkupElement? childrenOf = null)
+    private MappedText WithAttributes(MappedText props, MarkupElement element, List<MarkupAttribute> attributes, bool withChildren = false)
     {
-        if (attributes.Count == 0 && childrenOf is not { Children.Count: > 0 }) return props;
+        if (attributes.Count == 0 && !(withChildren && element.Children.Count > 0)) return props;
         var output = new MappedText.Builder(source).Add(props);
-        AddInitializer(output.Add(" with "), attributes, childrenOf);
+        AddInitializer(output.Add(" with "), attributes, a => LowerProp(element, a), withChildren ? element : null);
         return output.Build();
     }
 

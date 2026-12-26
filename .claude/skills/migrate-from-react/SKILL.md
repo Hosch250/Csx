@@ -133,7 +133,7 @@ What the compiler does catch, but needs a different idea:
 
 - **`UseReducer` has no lazy initializer.** Read the first value with `var (saved, _) = UseState(Load);`, and pass `saved`.
 - **`useRef` for the latest callback** becomes `UseEffectEvent`. Rendering must not write to refs.
-- **A setter as a callback** isn't an `Action<T>`: write `onPick={name => setName(name)}`, or make the prop a `Setter<string>`.
+- **A setter as a callback** works as in React if it comes from `UseState` in the same component, and the prop is an `Action<T>`: `onPick={setName}`. For a setter from a custom hook or a prop, write `onPick={setName.Invoke}`.
 - **`forwardRef`** goes away: `Ref<HtmlButtonElement>? @ref = null` is an ordinary parameter.
 - **Early returns with several `if (state.status === …)`** become a `switch` that returns markup.
 - **A tag in a variable** (`as: Component = "div"`) becomes a `switch` that returns each element. The [guide](https://github.com/Hosch250/Fibra/blob/main/docs/guide.md) has another way, under "Let the caller choose the element".

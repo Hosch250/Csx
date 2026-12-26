@@ -7,12 +7,13 @@ using Microsoft.CodeAnalysis.Text;
 namespace Fibra.Compiler;
 
 /// <summary>
-/// Rewrites setX(x => …) to setX.Update(x => …) when setX comes from "var (x, setX) = UseState(…)" (spec 4.1). It works
-/// on syntax alone, so it follows C#'s scopes itself: a parameter or local that shadows the setter isn't rewritten.
+/// Rewrites setX(x => …) to setX.Update(x => …), and onPick={setX} to setX.Invoke if onPick is an Action&lt;T&gt;, when setX
+/// comes from "var (x, setX) = UseState(…)" (spec 4.1). It works on syntax alone, so it follows C#'s scopes itself: a
+/// parameter or local that shadows the setter isn't rewritten.
 /// </summary>
 internal static class SetterRewriter
 {
-    public static MappedText Rewrite(MappedText code, SyntaxNode root)
+    public static MappedText Rewrite(MappedText code, SyntaxNode root, HashSet<TextSpan> callbackNames)
     {
         var setters = root.DescendantNodes().OfType<SingleVariableDesignationSyntax>()
             .Where(IsStateSetter).Select(d => d.Identifier.ValueText).ToImmutableHashSet();
@@ -20,16 +21,21 @@ internal static class SetterRewriter
 
         var output = new MappedText.Builder("");
         var position = 0;
-        foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>().OrderBy(c => c.Expression.Span.End))
+        foreach (var name in root.DescendantNodes().OfType<IdentifierNameSyntax>())
         {
-            if (call.Expression is not IdentifierNameSyntax name || !setters.Contains(name.Identifier.ValueText)) continue;
-            if (call.ArgumentList.Arguments is not [{ Expression: AnonymousFunctionExpressionSyntax }]) continue;
+            if (!setters.Contains(name.Identifier.ValueText) || MemberFor(name) is not { } member) continue;
             if (FindDeclaration(name) is not SingleVariableDesignationSyntax declaration || !IsStateSetter(declaration)) continue;
 
-            output.Add(code, TextSpan.FromBounds(position, name.Span.End)).Add(".Update");
+            // The member stands for the end of the name, so that an error at both is only at the name.
+            output.Add(code, TextSpan.FromBounds(position, name.Span.End)).AddFor(new(code.ToSource(name.Span).End - 1, 0), member);
             position = name.Span.End;
         }
         return output.Add(code, TextSpan.FromBounds(position, code.Text.Length)).Build();
+
+        string? MemberFor(IdentifierNameSyntax name) =>
+            name.Parent is InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: AnonymousFunctionExpressionSyntax }] } call && call.Expression == name ? ".Update"
+            : code.ToCopiedSource(name.Span) is { } source && callbackNames.Contains(source) ? ".Invoke"
+            : null;
     }
 
     /// <summary>Matches setX in "var (x, setX) = UseState(…)".</summary>

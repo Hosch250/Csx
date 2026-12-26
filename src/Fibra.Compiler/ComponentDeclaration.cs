@@ -35,7 +35,8 @@ internal sealed record ComponentDeclaration(
             var rest = Props.FirstOrDefault(p => p.IsRest);
             var kind = rest is null ? RestKind.None : rest.IsIntrinsicProps ? RestKind.Intrinsic : RestKind.Component;
             return new(Name, Props.Where(p => p != rest).Select(p => p.PlainName).ToList(), rest?.Name ?? "", kind, rest?.TypeName ?? "", IsLazy,
-                Props.FirstOrDefault(p => p.PlainName == "children" && p.IsFunction)?.Type.ToString().TrimEnd('?'));
+                Props.FirstOrDefault(p => p.PlainName == "children" && p.IsFunction)?.Type.ToString().TrimEnd('?'),
+                Props.Where(p => p.IsCallback).Select(p => p.PlainName).ToList());
         }
     }
 
@@ -59,14 +60,18 @@ internal sealed record Prop(ParameterSyntax Parameter)
     /// <summary>Only for .NET's own delegates: whether another type is one isn't known before C# binds names.</summary>
     public bool IsFunction => TypeName is "Func" or "Action";
 
+    /// <summary>An Action&lt;T&gt;.</summary>
+    public bool IsCallback => LastName is GenericNameSyntax { Identifier.ValueText: "Action", TypeArgumentList.Arguments.Count: 1 };
+
     /// <summary>The type's last name, without "?".</summary>
-    public string TypeName
+    public string TypeName => LastName?.Identifier.ValueText ?? "";
+
+    private SimpleNameSyntax? LastName
     {
         get
         {
             var type = Type is NullableTypeSyntax nullable ? nullable.ElementType : Type;
-            var name = type is QualifiedNameSyntax qualified ? qualified.Right : type as SimpleNameSyntax;
-            return name?.Identifier.ValueText ?? "";
+            return type is QualifiedNameSyntax qualified ? qualified.Right : type as SimpleNameSyntax;
         }
     }
 

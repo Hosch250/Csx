@@ -13,6 +13,7 @@ public class DiagnosticsTests
     [InlineData("Node A() => <p clas=\"x\"/>;", "CSX0201 'clas' <p> has no attribute 'clas'. Did you mean 'className'?")]
     [InlineData("Node A() => <Crad/>;", "CS0103 'Crad' There's no component 'Crad' here. Check the name, or add a using directive for its namespace.")]
     [InlineData("Node A() => <Card title={5}/>;", "CS1503 '5' ")]
+    [InlineData("Node B(Action<int> onPick) => null;\nNode A() { var (x, setX) = UseState(\"\"); return <B key={x} onPick={setX}/>; }", "CS1503 'setX' ")]
     [InlineData("Node A() => <p>{nope}</p>;", "CS0103 'nope' The name 'nope' does not exist in the current context")]
     [InlineData("Node A() => <p>x;", "CSX0001 '<p' The element '<p>' is never closed.")]
     [InlineData("Node A() { if (true) UseState(0); return <p/>; }", "CSX1001 ")]

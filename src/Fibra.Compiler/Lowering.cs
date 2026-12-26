@@ -57,8 +57,9 @@ public sealed class Lowering
         _diagnostics.AddRange(errors);
 
         // With the markup replaced, what's left is C# that Roslyn can parse, top-level functions included.
-        var code = new MarkupLowering(source, options.Components, _diagnostics, keepsErrors: options.Bodies == Bodies.All).Lower(_syntax);
-        _code = SetterRewriter.Rewrite(code, ParseCSharp(code).Root);
+        var markup = new MarkupLowering(source, options.Components, _diagnostics, keepsErrors: options.Bodies == Bodies.All);
+        var code = markup.Lower(_syntax);
+        _code = SetterRewriter.Rewrite(code, ParseCSharp(code).Root, markup.CallbackNames);
         (_unit, var hidden) = ParseCSharp(_code);
         _namespace = (hidden ?? VisibleNamespace)?.Name;
         _hasMarkupErrors = errors.Count > 0;

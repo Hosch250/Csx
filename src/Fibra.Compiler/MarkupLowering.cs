@@ -12,6 +12,9 @@ namespace Fibra.Compiler;
 /// </param>
 internal sealed partial class MarkupLowering(string source, ComponentIndex components, List<CsxDiagnostic> diagnostics, bool keepsErrors)
 {
+    /// <summary>Where a prop of type Action&lt;T&gt; got just a name, which may be a state setter: see <see cref="SetterRewriter"/>.</summary>
+    public HashSet<TextSpan> CallbackNames { get; } = [];
+
     public MappedText Lower(CodeSyntax code)
     {
         var output = new MappedText.Builder(source);
@@ -65,14 +68,14 @@ internal sealed partial class MarkupLowering(string source, ComponentIndex compo
         foreach (var attribute in element.Attributes.Except(rest))
         {
             if (IsDashed(attribute)) continue;
-            output.Add(separator).AddName(attribute.NameSpan).Add(": ").Add(LowerValue(attribute));
+            output.Add(separator).AddName(attribute.NameSpan).Add(": ").Add(LowerProp(element, attribute));
             separator = ", ";
         }
         if (rest.Count > 0)
         {
             output.Add($"{separator}{signature!.RestName}: ");
             if (signature.Rest == RestKind.Intrinsic) AddIntrinsicProps(output, element.Name, rest, signature.RestType, ControlOf(signature.RestType));
-            else AddInitializer(output.Add("new() "), rest);
+            else AddInitializer(output.Add("new() "), rest, LowerValue);
             separator = ", ";
         }
         AddChildrenOf(output, element, separator, ": ");
@@ -90,12 +93,12 @@ internal sealed partial class MarkupLowering(string source, ComponentIndex compo
         signature is not null && attribute.Name != "key" && !signature.Props.Contains(attribute.Name)
         && (signature.Rest == RestKind.Intrinsic || !attribute.Name.Contains("-"));
 
-    private void AddInitializer(MappedText.Builder output, List<MarkupAttribute> attributes, MarkupElement? childrenOf = null)
+    private void AddInitializer(MappedText.Builder output, List<MarkupAttribute> attributes, Func<MarkupAttribute, MappedText> lower, MarkupElement? childrenOf = null)
     {
         var separator = "{ ";
         foreach (var attribute in attributes)
         {
-            output.Add(separator).AddName(attribute.NameSpan).Add(" = ").Add(LowerValue(attribute));
+            output.Add(separator).AddName(attribute.NameSpan).Add(" = ").Add(lower(attribute));
             separator = ", ";
         }
         if (childrenOf is not null) AddChildrenOf(output, childrenOf, separator, " = ");
@@ -227,6 +230,16 @@ internal sealed partial class MarkupLowering(string source, ComponentIndex compo
         constant = constant.TrimStart().Replace("\t", "").Replace("\r", "").Replace("\n", "");
         if (attribute.Name is "href" or "src" or "action" or "formAction" or "xlinkHref" && constant.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
             Report(DiagnosticIds.ScriptUrl, "javascript: URLs are blocked. Use an event handler instead.", attribute.Value!.Span);
+    }
+
+    private MappedText LowerProp(MarkupElement element, MarkupAttribute attribute)
+    {
+        if (attribute.Value is MarkupHole { Code.Parts: [CSharpText { Span: var span }] } && components.IsCallback(element.Name, attribute.Name))
+        {
+            var code = source.Substring(span.Start, span.Length);
+            if (SyntaxFacts.IsValidIdentifier(code.Trim())) CallbackNames.Add(new(span.Start + code.Length - code.TrimStart().Length, code.Trim().Length));
+        }
+        return LowerValue(attribute);
     }
 
     private MappedText LowerValue(MarkupAttribute attribute)

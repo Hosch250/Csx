@@ -60,12 +60,16 @@ public static class LibraryComponents
 
         var kind = rest is null ? RestKind.None : rest.Type.Name == "Props" ? RestKind.Component : RestKind.Intrinsic;
         var props = parameters.Where(p => p.Name != rest?.Name && p.Name != "key").Select(p => p.Name).ToList();
-        var children = parameters.FirstOrDefault(p => p.Name == "children")?.Type;
-        // A prop with a default is an Optional<T> parameter.
-        if (children is INamedTypeSymbol { Name: "Optional", TypeArguments: [var inner] }) children = inner;
+        var children = parameters.FirstOrDefault(p => p.Name == "children") is { } parameter ? PropType(parameter) : null;
+        var callbacks = parameters.Where(p => PropType(p) is INamedTypeSymbol { Name: "Action", Arity: 1, ContainingNamespace.Name: "System" });
         return new(name, props, rest is null ? "" : "@" + rest.Name, kind, rest?.Type.Name ?? "",
-            ChildrenFunction: children?.TypeKind == TypeKind.Delegate ? children.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).TrimEnd('?') : null);
+            ChildrenFunction: children?.TypeKind == TypeKind.Delegate ? children.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).TrimEnd('?') : null,
+            Callbacks: callbacks.Select(p => p.Name).ToList());
     }
+
+    /// <summary>A prop with a default is an Optional&lt;T&gt; parameter.</summary>
+    private static ITypeSymbol PropType(IParameterSymbol parameter) =>
+        parameter.Type is INamedTypeSymbol { Name: "Optional", TypeArguments: [var inner] } ? inner : parameter.Type;
 
     /// <summary>The component's name when the type is its lazy entry.</summary>
     private static string? LazyComponent(INamedTypeSymbol type) =>

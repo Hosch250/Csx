@@ -19,6 +19,58 @@ public class LoweringTests
     public void Rewrites_updaters_only_on_tracked_setters(string body, bool rewritten) =>
         Assert.Equal(rewritten, LowerBody(body).Contains(".Update"));
 
+    private const string Pickers = """
+        Node Pick(Action<int> onPick, int size = 1) => <p>{size}</p>;
+        Node MaybePick(Action<int>? onPick = null) => null;
+        Node GenericPick<T>(T value, System.Action<T> onPick) => null;
+        Node Change(Setter<int> onPick) => <button onClick={() => onPick.Update(x => x + 1)}/>;
+        """;
+
+    [Theory]
+    [InlineData("<Pick onPick={setX}/>", true)]
+    [InlineData("<Pick size={2} onPick={ setX }/>", true)]
+    [InlineData("<MaybePick onPick={setX}/>", true)]
+    [InlineData("<GenericPick value={x} onPick={setX}/>", true)]
+    [InlineData("<Pick {...props} onPick={setX}/>", true)]
+    [InlineData("<Pick onPick={setX} {...props}/>", true)]
+    [InlineData("<ul>{new[] { 1 }.Select(i => <Pick key={i} onPick={setX}/>)}</ul>", true)]
+    [InlineData("<Pick onPick={y => setX(y)}/>", false)]
+    [InlineData("<Pick onPick={other}/>", false)]
+    [InlineData("<Change onPick={setX}/>", false)]
+    public async Task Setters_convert_for_props_that_are_an_action(string markup, bool converted)
+    {
+        var result = await Harness.Compile(new()
+        {
+            ["Pickers.csxm"] = Pickers,
+            ["A.csxm"] = $$"""Node A(Pick.Props props, Action<int> other) { var (x, setX) = UseState(0); return <>{x}{{markup}}</>; }""",
+        });
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(converted, result.Compilation.SyntaxTrees.Single(t => t.FilePath.EndsWith("A.csxm.g.cs")).ToString().Contains(".Invoke"));
+    }
+
+    [Fact]
+    public async Task Setters_convert_for_components_of_a_library_too()
+    {
+        var library = await Harness.Compile(new() { ["Pickers.csxm"] = Pickers.Replace("Node ", "public Node ") }, assemblyName: "Pickers");
+        using var image = new MemoryStream();
+        library.Compilation.Emit(image);
+        var result = await Harness.Compile(new()
+        {
+            ["A.csxm"] = "Node A() { var (x, setX) = UseState(0); return <>{x}<Pick onPick={setX}/><MaybePick onPick={setX}/><Change onPick={setX}/></>; }",
+        }, libraries: MetadataReference.CreateFromImage(image.ToArray()));
+        Assert.Empty(result.Diagnostics);
+    }
+
+    [Fact]
+    public Task A_converted_setter_needs_no_deps() => Harness.Expect("""
+        Node Pick(Action<int> onPick) => null;
+        Node A() {
+          var (x, setX) = UseState(0);
+          var picker = UseMemo<Node>(() => <Pick onPick={setX}/>, []);
+          return <>{x}{picker}</>;
+        }
+        """);
+
     [Fact]
     public async Task Namespaces_follow_folders_unless_declared()
     {
