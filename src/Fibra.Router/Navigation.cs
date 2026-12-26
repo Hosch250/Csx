@@ -18,7 +18,13 @@ public sealed class Navigation
     /// <param name="keepScroll">Stays where the user has scrolled to, for example when only a filter changes.</param>
     public void To(string address, bool replace = false, bool keepScroll = false) => _history.Go(address, replace, keepScroll);
 
-    /// <summary>Like the browser's button, so it can also leave the app.</summary>
+    /// <summary>
+    /// Whether Back stays in the app. It's false on the first page, and after coming from another site. Read it when it's
+    /// needed, as in an event handler: a component that shows it needs UseAddress too, to render again when it changes.
+    /// </summary>
+    public bool CanGoBack => _history.Current.Entry.Position > 0;
+
+    /// <summary>Like the browser's button, so it can also leave the app. CanGoBack says whether it would.</summary>
     public void Back() => Window.History.Back();
     public void Forward() => Window.History.Forward();
 

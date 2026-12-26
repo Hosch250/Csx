@@ -68,10 +68,33 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 
 - **There's no `Outlet`.** The page appears where `<CurrentPage/>` is. For a layout that several pages share, write a component with `children`, such as `["orders"] => <OrdersLayout><OrdersPage/></OrdersLayout>`. It keeps its state while its pages change.
 - `address.Query["page"]` reads `?page=2`, and `<Link to={address.WithQuery("page", "3")}>` changes it.
-- `Routing.UseNavigation().To("/orders")` goes somewhere from code.
+- `Routing.UseNavigation().To("/orders")` goes somewhere from code. For a page's own back button, `CanGoBack` says whether `Back()` stays in the app.
 - `index.html` needs `<base href="/">`, or the app's folder, such as `<base href="/shop/">`. On your server, answer unknown addresses with `index.html`; in ASP.NET Core that's `app.MapFallbackToFile("index.html")`.
 
 See [the spec](../SPEC.md#513-routing-fibrarouter) for the details.
+
+## Let the caller choose the element
+
+A tag's name can't be a variable, as in `<Component>` with `as="section"` in React. But each tag is also a method, and a component can take that as a prop:
+
+```csharp
+public delegate Element Tag(Html.HtmlProps? props, params Node?[] children);
+
+Node Panel(Tag tag, string? className = null, Children children = default) =>
+  tag(new() { className = $"glass {className}" }, <>{children}</>);
+
+Node Page() => <Panel tag={Html.section}>Hello</Panel>;
+```
+
+This fits tags that have only the common attributes, such as `section`, `aside` and `article`. Others, such as `div` and `h2`, have a props type of their own, so `Html.div` is a compile error here. For those, choose with a `switch`:
+
+```csharp
+Node Heading(int level, Children children) => level switch {
+  1 => <h1>{children}</h1>,
+  2 => <h2>{children}</h2>,
+  _ => <h3>{children}</h3>
+};
+```
 
 ## Test your components
 

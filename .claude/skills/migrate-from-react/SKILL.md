@@ -136,6 +136,7 @@ What the compiler does catch, but needs a different idea:
 - **A setter as a callback** isn't an `Action<T>`: write `onPick={name => setName(name)}`, or make the prop a `Setter<string>`.
 - **`forwardRef`** goes away: `Ref<HtmlButtonElement>? @ref = null` is an ordinary parameter.
 - **Early returns with several `if (state.status === …)`** become a `switch` that returns markup.
+- **A tag in a variable** (`as: Component = "div"`) becomes a `switch` that returns each element. The [guide](https://github.com/Hosch250/Fibra/blob/main/docs/guide.md) has another way, under "Let the caller choose the element".
 - **`<StrictMode>`** goes away.
 
 ## 6. Pages

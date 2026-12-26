@@ -6,8 +6,7 @@ namespace Fibra;
 internal enum ScrollTo { Nothing, Start, OldPosition }
 
 /// <summary>One stay on an address.</summary>
-/// <param name="Key">Tells entries of the browser's history apart. The browser keeps it as the entry's state.</param>
-internal sealed record Visit(Uri Url, Address Address, string Key, ScrollTo Scroll);
+internal sealed record Visit(Uri Url, Address Address, HistoryEntry Entry, ScrollTo Scroll);
 
 /// <summary>The browser's history for one Router. It never changes the address before the app asks for it.</summary>
 internal sealed class RouterHistory
@@ -18,9 +17,10 @@ internal sealed class RouterHistory
 
     public RouterHistory()
     {
-        // With a key, the page was reloaded, or the user came back from another site.
-        var isReturn = Window.History.State is string;
-        Current = ReadVisit(isReturn || Window.Location.Hash != "" ? ScrollTo.OldPosition : ScrollTo.Nothing);
+        // With an entry, the page was reloaded, or the user came back from another site.
+        var entry = HistoryEntry.FromState(Window.History.State);
+        var scroll = entry is not null || Window.Location.Hash != "" ? ScrollTo.OldPosition : ScrollTo.Nothing;
+        Current = ReadVisit(entry ?? HistoryEntry.First(), scroll);
     }
 
     public Visit Current { get; private set; }
@@ -33,10 +33,10 @@ internal sealed class RouterHistory
     public Action Listen(Action<Visit> changed)
     {
         _changed = changed;
-        StoreKey();
+        StoreEntry();
         Window.History.ScrollRestoration = "manual";
         var stopFollowing = Window.Listen("popstate", _ => Follow());
-        var stopSaving = Window.Listen("pagehide", _ => { _scroll.Remember(Current.Key); _scroll.Save(); });
+        var stopSaving = Window.Listen("pagehide", _ => { _scroll.Remember(Current.Entry.Key); _scroll.Save(); });
         // An effect of a component may already have gone somewhere else.
         changed(Current);
         return () =>
@@ -56,21 +56,21 @@ internal sealed class RouterHistory
         // Like the browser, which adds no entry for a link to the same address.
         if (replace || target.Url.AbsoluteUri == Current.Url.AbsoluteUri)
         {
-            Window.History.ReplaceState(Current.Key, target.Url.AbsoluteUri);
-            Show(new(target.Url, target.Address, Current.Key, scroll));
+            Window.History.ReplaceState(Current.Entry.ToState(), target.Url.AbsoluteUri);
+            Show(new(target.Url, target.Address, Current.Entry, scroll));
             return;
         }
-        StoreKey();
-        _scroll.Remember(Current.Key);
-        var key = NewKey();
-        Window.History.PushState(key, target.Url.AbsoluteUri);
-        Show(new(target.Url, target.Address, key, scroll));
+        StoreEntry();
+        _scroll.Remember(Current.Entry.Key);
+        var entry = Current.Entry.Next();
+        Window.History.PushState(entry.ToState(), target.Url.AbsoluteUri);
+        Show(new(target.Url, target.Address, entry, scroll));
     }
 
     /// <summary>Scrolls to where the page was, to the element that the hash names, or to the top.</summary>
     public void ApplyScroll(Visit visit)
     {
-        if (visit.Scroll == ScrollTo.Nothing || (visit.Scroll == ScrollTo.OldPosition && _scroll.Restore(visit.Key))) return;
+        if (visit.Scroll == ScrollTo.Nothing || (visit.Scroll == ScrollTo.OldPosition && _scroll.Restore(visit.Entry.Key))) return;
         if (visit.Address.Hash != "" && Document.GetElementById(visit.Address.Hash) is { } element) element.ScrollIntoView();
         else Window.ScrollTo(0, 0);
     }
@@ -78,11 +78,13 @@ internal sealed class RouterHistory
     /// <summary>After the back and forward buttons, and after an ordinary link to a hash.</summary>
     private void Follow()
     {
-        _scroll.Remember(Current.Key);
-        var visit = ReadVisit(ScrollTo.OldPosition);
-        Show(visit);
-        StoreKey();
+        _scroll.Remember(Current.Entry.Key);
+        Show(ReadVisit(HistoryEntry.FromState(Window.History.State) ?? NewEntry(), ScrollTo.OldPosition));
+        StoreEntry();
     }
+
+    /// <summary>A link to a hash adds an entry without a state. Where an entry of another script is, nobody knows.</summary>
+    private HistoryEntry NewEntry() => Window.History.State is null ? Current.Entry.Next() : HistoryEntry.First();
 
     private void Show(Visit visit)
     {
@@ -90,18 +92,16 @@ internal sealed class RouterHistory
         _changed?.Invoke(visit);
     }
 
-    private Visit ReadVisit(ScrollTo scroll)
+    private Visit ReadVisit(HistoryEntry entry, ScrollTo scroll)
     {
         var url = new Uri(Window.Location.Href);
         // Outside of the app, the address is one that the app doesn't know, so that it shows its "not found" page.
-        return new(url, _urls.ToAddress(url) ?? Address.Parse(url.PathAndQuery + url.Fragment), Window.History.State as string ?? NewKey(), scroll);
+        return new(url, _urls.ToAddress(url) ?? Address.Parse(url.PathAndQuery + url.Fragment), entry, scroll);
     }
 
     /// <summary>Not over the state of another script.</summary>
-    private void StoreKey()
+    private void StoreEntry()
     {
-        if (Window.History.State is null) Window.History.ReplaceState(Current.Key);
+        if (Window.History.State is null) Window.History.ReplaceState(Current.Entry.ToState());
     }
-
-    private static string NewKey() => Guid.NewGuid().ToString("N");
 }

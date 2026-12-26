@@ -1,0 +1,69 @@
+namespace RouterTests;
+
+public class BackTests {
+  private Navigation? _navigation;
+
+  private bool CanGoBack => _navigation!.CanGoBack;
+
+  private TestScreen Show(TestScreen screen) =>
+    screen.Render(<Router><a href="#notes">Notes</a><Navigator found={n => _navigation = n}/></Router>);
+
+  private TestScreen Open() {
+    var screen = new TestScreen();
+    Window.Location.Href = "/orders";
+    return Show(screen);
+  }
+
+  [Fact]
+  public void KnowsWhetherThereIsAPageToGoBackTo() {
+    var screen = Open();
+    Assert.False(CanGoBack);
+    screen.Act(() => _navigation!.To("/orders/5"));
+    Assert.True(CanGoBack);
+    screen.Act(() => _navigation!.Back());
+    Assert.False(CanGoBack);
+    screen.Act(() => _navigation!.Forward());
+    Assert.True(CanGoBack);
+  }
+
+  [Fact]
+  public void ReplacingAddsNoPage() {
+    var screen = Open();
+    screen.Act(() => _navigation!.To("/orders/5", replace: true));
+    Assert.False(CanGoBack);
+  }
+
+  [Fact]
+  public void CountsOrdinaryLinksToAHash() {
+    var screen = Open();
+    screen.GetByRole("link").Click();
+    Assert.True(CanGoBack);
+    screen.Act(() => _navigation!.Back());
+    Assert.False(CanGoBack);
+  }
+
+  [Fact]
+  public void StillKnowsAfterAReload() {
+    var screen = Open();
+    screen.Act(() => _navigation!.To("/orders/5"));
+    var state = Window.History.State;
+    var reloaded = new TestScreen();
+    Window.Location.Href = "/orders/5";
+    Window.History.ReplaceState(state);
+    Show(reloaded);
+    Assert.True(CanGoBack);
+  }
+
+  [Fact]
+  public void LeavesTheStateOfAnotherScriptAlone() {
+    var screen = Open();
+    screen.Act(() => _navigation!.To("/orders/5"));
+    screen.Act(() => {
+      Window.History.PushState("theirs", "/orders/6");
+      Window.History.PushState(null, "/orders/7");
+      Window.History.Back();
+    });
+    Assert.Equal("theirs", Window.History.State);
+    Assert.False(CanGoBack);
+  }
+}

@@ -201,7 +201,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 
 - A layout that pages share is a component with `Children children`: `["orders", var id] => <OrdersLayout><OrderPage key={id} id={id}/></OrdersLayout>`. It keeps its state while the pages in it change. The `key` gives each order its own state.
 - `Routing.UseAddress()` has `Path`, `Segments`, `Query["page"]`, `Hash` and `WithQuery("page", "2")`. Escape text that you put into a path: `$"/tags/{Uri.EscapeDataString(tag)}"`.
-- `var navigation = Routing.UseNavigation();`, then `navigation.To("/orders", replace: true)` in a handler or an effect, not while rendering.
+- `var navigation = Routing.UseNavigation();`, then `navigation.To("/orders", replace: true)` in a handler or an effect, not while rendering. For a page's own back button: `if (navigation.CanGoBack) navigation.Back(); else navigation.To("/orders");`.
 - `index.html` needs `<base href="/">`, and the server must answer unknown addresses with `index.html`.
 - In a test: `var screen = new TestScreen(); Window.Location.Href = "/orders/5"; screen.Render(<App/>);`
 

@@ -673,11 +673,12 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
   `key={id}` gives each order a page with a state of its own. Without it, going from one order to another keeps the state.
 - **`Address`** also has `Path`, `Query["page"]`, `Query.GetAll("tag")` and `Hash`. `address.WithQuery("page", "2")` is the same page with one value changed.
 - **`<Link to="…">`** is an ordinary `<a>`. The app handles a plain click. The browser handles the rest: Ctrl+click, `target`, `download`, and links out of the app. It has `aria-current="page"` while its page is shown. For that, a query value that the link doesn't mention makes no difference.
-- **`Routing.UseNavigation()`** gives `To(address)`, `Back()` and `Forward()`. `To` throws for an address outside of the app, so one from a query string can't lead to another site or run a script.
+- **`Routing.UseNavigation()`** gives `To(address)`, `Back()`, `Forward()` and `CanGoBack`. `To` throws for an address outside of the app, so one from a query string can't lead to another site or run a script.
+- **`CanGoBack`** says whether `Back()` stays in the app. If not, a page's own back button can go to a fixed page instead. It's right after a reload too, because each history entry stores its position. It's `false` after a full page load through an ordinary link, even one from the app. There's no `CanGoForward`, because browsers don't say when the entries ahead are gone.
 - **Addresses** start at the app's root with `/`, or are relative to the current address, such as `?page=2`. `replace` adds no entry to the browser's history.
 - **The app's root** comes from `<base href="/shop/">` in `index.html`, and is `/` without one. The element is needed in either case: without it, `main.js` isn't found when `/orders/5` is opened directly. The server has to answer such addresses with `index.html`. The dev server of `dotnet run` does.
 - **Scrolling.** A new page starts at the top, or at the element that the hash names. Back, forward and reload return to the old position. `keepScroll` leaves it alone. The router does this itself, because the browser would scroll before the page has rendered. It scrolls once, so on a page that loads its data later, the old position may not exist yet.
-- **State.** The address lives in a context, not in static fields. Then a test can start at any address, by setting `Window.Location.Href` before it renders. The history entry's state holds a key for the scroll position.
+- **State.** The address lives in a context, not in static fields. Then a test can start at any address, by setting `Window.Location.Href` before it renders. The history entry's state holds its position in the app, and a key for the scroll position.
 - **Possible later:** asking before leaving a page with unsaved changes, moving the focus or announcing the new page to screen readers, and restoring the position once data has loaded.
 
 ## 6. Compilation
