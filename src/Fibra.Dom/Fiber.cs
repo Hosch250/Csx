@@ -100,6 +100,17 @@ internal sealed class Fiber : Journaled<FiberState>, IComponentInstance, IDiscar
     public Task? Loading { get; set; }
 
     public IEnumerable<EffectCell> Effects => Cells?.OfType<EffectCell>() ?? [];
+    /// <summary>A loop and not LINQ, because this runs for every component that renders.</summary>
+    public bool HasPendingEffects
+    {
+        get
+        {
+            if (Cells is not { } cells) return false;
+            foreach (var cell in cells)
+                if (cell is EffectCell { IsPending: true }) return true;
+            return false;
+        }
+    }
 
     public bool BeginUpdate() => Root.BeginUpdate();
     public void RequestUpdate() => Root.RequestUpdate(this);

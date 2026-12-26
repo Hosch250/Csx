@@ -105,11 +105,11 @@ internal static class ChildReconciler
 
         private void PlaceNew(int index)
         {
-            HashSet<object> keys = [];
+            HashSet<object>? keys = null;
             for (; index < values.Length; index++)
             {
                 if (values[index] is not { } value) continue;
-                if (DevelopmentWarnings.AreOn && KeyOf(value) is { } key && !keys.Add(key)) WarnAboutDuplicate(key);
+                if (DevelopmentWarnings.AreOn && KeyOf(value) is { } key && !(keys ??= []).Add(key)) WarnAboutDuplicate(key);
                 Place(Match(null, value), index);
             }
         }
@@ -123,12 +123,12 @@ internal static class ChildReconciler
                 if (!remaining.TryAdd(SlotOf(fiber.Key, fiber.Index), fiber)) Remove(parent, fiber);
             }
 
-            HashSet<object> keys = [];
+            HashSet<object>? keys = null;
             for (; index < values.Length; index++)
             {
                 if (values[index] is not { } value) continue;
                 var key = KeyOf(value);
-                if (DevelopmentWarnings.AreOn && key is not null && !keys.Add(key)) WarnAboutDuplicate(key);
+                if (DevelopmentWarnings.AreOn && key is not null && !(keys ??= []).Add(key)) WarnAboutDuplicate(key);
                 var slot = SlotOf(key, index);
                 var match = remaining.GetValueOrDefault(slot);
                 var fiber = Match(match, value);

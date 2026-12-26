@@ -7,13 +7,24 @@ namespace Fibra;
 internal sealed class Journal
 {
     [ThreadStatic] private static Journal? _current;
+    /// <summary>How many threads render a transition. Reading a thread's own field is slow, and urgent rendering asks all the time.</summary>
+    private static int _rendering;
 
     private readonly List<ISavedState> _saved = [];
     private readonly List<IDiscardable> _created = [];
     private bool _isParked;
 
     /// <summary>The one of the transition that renders right now. Null in urgent rendering, and outside of rendering.</summary>
-    public static Journal? Current { get => _current; set => _current = value; }
+    public static Journal? Current
+    {
+        get => _rendering == 0 ? null : _current;
+        set
+        {
+            if (_current is null && value is not null) Interlocked.Increment(ref _rendering);
+            else if (_current is not null && value is null) Interlocked.Decrement(ref _rendering);
+            _current = value;
+        }
+    }
 
     public void Save(ISavedState state) => _saved.Add(state);
     public void AddCreated(IDiscardable created) => _created.Add(created);
@@ -67,12 +78,16 @@ internal class Journaled<T>(T initial) where T : struct
     /// <summary>The state, for a change.</summary>
     public ref T Edit()
     {
-        if (Journal.Current is { } journal && _savedIn != journal)
-        {
-            _savedIn = journal;
-            journal.Save(new Saved(this, _state));
-        }
+        if (Journal.Current is { } journal) SaveTo(journal);
         return ref _state;
+    }
+
+    // Not in Edit, so that Edit stays small enough to be inlined.
+    private void SaveTo(Journal journal)
+    {
+        if (_savedIn == journal) return;
+        _savedIn = journal;
+        journal.Save(new Saved(this, _state));
     }
 
     private sealed class Saved(Journaled<T> owner, T state) : ISavedState

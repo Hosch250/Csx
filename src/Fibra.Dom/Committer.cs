@@ -79,7 +79,7 @@ internal sealed class Committer
             case FiberKind.Portal: MutatePortal(fiber); break;
             case FiberKind.Suspense: MutateSuspense(fiber, container); break;
             default:
-                if (fiber.NeedsUpdate) CleanUpLayoutEffects(fiber);
+                if (fiber.NeedsUpdate && fiber.HasPendingEffects) CleanUpLayoutEffects(fiber);
                 MutateChildren(fiber, container);
                 break;
         }
@@ -281,7 +281,7 @@ internal sealed class Committer
         if (fiber.NeedsRef && fiber.CommittedProps?.RefValue is { } reference)
             _effects.Guard(fiber, () => fiber.DetachRef = reference.Attach(_root.GetNode(fiber.NodeId)));
         fiber.NeedsRef = false;
-        foreach (var effect in fiber.NeedsUpdate ? fiber.Effects : [])
+        foreach (var effect in fiber.NeedsUpdate && fiber.HasPendingEffects ? fiber.Effects : [])
         {
             if (!effect.IsPending) continue;
             if (effect.IsLayout) _effects.Guard(fiber, effect.Run);

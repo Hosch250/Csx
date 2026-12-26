@@ -137,7 +137,7 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
     {
         if (!mustRender && element.IsMemo && fiber.Rendered is ComponentElement last && element.HasSameProps(last)) return;
         ChildReconciler.Reconcile(fiber, [_hooks.Render(fiber, element)]);
-        fiber.NeedsUpdate |= fiber.Effects.Any(effect => effect.IsPending);
+        fiber.NeedsUpdate |= fiber.HasPendingEffects;
     }
 
     private static void RenderContext(Fiber fiber, ContextElement element)
