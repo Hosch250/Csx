@@ -220,7 +220,7 @@ Style uses target-typed `new` instead of a JavaScript object literal:
   - the built-in number types, formatted with the current culture, as `ToString()` does in C#; a project can switch to the invariant culture;
   - `Element`, `IEnumerable<Node>`, `IEnumerable<Element>` (what `Select` returns for a lambda with markup) and `Children`.
 
-  `null` is allowed too, and renders nothing, also as a number that may be null: `{text?.Length}`. `Child` copies lists, so a lazy query runs while the component renders.
+  `null` is allowed too, and renders nothing, also as a number or a list that may be null: `{text?.Length}`, `{isOpen ? rows.Select(…) : null}`. `Child` copies lists, so a lazy query runs while the component renders.
 
   Other values, such as a `DateTime` or a `Guid`, need an explicit `.ToString(…)`, which also makes their format visible.
 - **`bool` doesn't convert to `Node`.** React renders `true` and `false` as nothing so that `{cond && <X/>}` works. CSX has no `&&` form, so a `bool` child can only be a mistake, and it's a compile error: `<p>Admin: {user.IsAdmin}</p>` fails, where React would quietly show "Admin: ". Write `{user.IsAdmin.ToString()}` to show the value.
@@ -473,15 +473,16 @@ Fibra.Dom.CreateRoot("#app").Render(App.Create());
   ```csharp
   public union Handler<E>(Action?, Action<E>?, Func<Task>?, Func<E, Task>?);
 
-  public Handler<MouseEvent>? onClick { get; init; }
+  public Handler<PointerEvent>? onClick { get; init; }
   ```
 
-  - **How a lambda gets in.** C# doesn't convert a lambda or a method group to a union (CS1660). So on an intrinsic element, the lowering wraps every `on[A-Z]…` attribute: `onClick={x}` becomes `onClick = Html.onClick.Of(x)`. `Html.onClick` is a `HandlerOverloads<MouseEvent>`, whose `Of` has one overload per shape, plus one that takes a `Handler<MouseEvent>?` for forwarding. Overload resolution picks the shape and types `e`. A new event is one `Html` field and one property.
+  - **How a lambda gets in.** C# doesn't convert a lambda or a method group to a union (CS1660). So on an intrinsic element, the lowering wraps every `on[A-Z]…` attribute: `onClick={x}` becomes `onClick = Html.onClick.Of(x)`. `Html.onClick` is a `HandlerOverloads<PointerEvent>`, whose `Of` has one overload per shape, plus one that takes a `Handler<PointerEvent>?` for forwarding. Overload resolution picks the shape and types `e`. A new event is one `Html` field and one property.
   - **Async handlers** bind to a `Task` overload, never to `async void`, so their exceptions are reported.
   - A literal `onClick={null}` is passed through unwrapped, because it would be ambiguous between the overloads.
-  - **Component props aren't wrapped**, because the lowering can't tell which of them are handlers. Declare them with a delegate type, such as `Action onSave`. A caller that passes a lambda to a `Handler<MouseEvent>` prop writes `onPress={Html.onClick.Of(e => …)}`. Handlers that `[Rest]` collects for an HTML element (2.3) are wrapped: the generator knows every component's `[Rest]` parameter, in the project and in referenced libraries.
+  - **Component props aren't wrapped**, because the lowering can't tell which of them are handlers. Declare them with a delegate type, such as `Action onSave`. A caller that passes a lambda to a `Handler<PointerEvent>` prop writes `onPress={Html.onClick.Of(e => …)}`. Handlers that `[Rest]` collects for an HTML element (2.3) are wrapped: the generator knows every component's `[Rest]` parameter, in the project and in referenced libraries.
   - The union isn't named `EventHandler<E>`, because that clashes with `System.EventHandler<T>`.
 - `MouseEvent`, `KeyboardEvent`, `ChangeEvent<TTarget>`, `FormEvent` and the rest follow React's synthetic events. Their values are copied from the browser's event, so they stay valid after an `await`. `Target` and `CurrentTarget` are the live elements, so `e.Target.Value` reads what the input holds now.
+- `onClick`, `onAuxClick` and `onContextMenu` have a `PointerEvent`, where React's types say `MouseEvent`. Browsers send one, and its `PointerType` tells a finger from a mouse. It's empty for a click from the keyboard. A handler for a `MouseEvent` fits too, because a `PointerEvent` is one.
 - Controlled inputs work as in React: `<input value={text} onChange={e => setText(e.Target.Value)}/>`.
 - Updates are batched per event automatically, as in React 18.
 
@@ -702,7 +703,7 @@ Node CurrentPage() => Routing.UseAddress().Segments switch {
 ### 6.2 Build integration
 
 - **`Fibra.Sdk`** is an MSBuild SDK and NuGet package. An app uses `<Project Sdk="Fibra.Sdk/1.0.0">`, which builds on `Microsoft.NET.Sdk.WebAssembly` and brings in `Fibra.Dom`. A library uses `Microsoft.NET.Sdk` with a `PackageReference` to `Fibra.Sdk`. It:
-  - adds `**/*.csxm` as `AdditionalFiles`;
+  - adds `**/*.csxm` as `AdditionalFiles`, and compiles again when one is deleted or renamed, which the .NET SDK alone doesn't notice;
   - bundles the `.css` files next to components (5.12);
   - adds the incremental source generator `Fibra.Generator`, which runs the lowering, and the `Fibra.Analyzers`;
   - adds the global usings (`Fibra`, `Fibra.Browser`, `static Fibra.State`, `static Fibra.FormHooks`);

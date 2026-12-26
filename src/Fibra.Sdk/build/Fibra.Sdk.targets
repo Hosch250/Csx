@@ -33,6 +33,19 @@
     </PropertyGroup>
   </Target>
 
+  <!-- The .NET SDK compiles again when an additional file is newer than the assembly, but doesn't notice when one is deleted
+       or renamed. So their names are in a file that is an input too. It only changes when they do. -->
+  <Target Name="WriteAdditionalFilesList" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_FibraAdditionalFilesList>$(IntermediateOutputPath)$(MSBuildProjectFile).AdditionalFiles.cache</_FibraAdditionalFilesList>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_FibraAdditionalFilesList)" Lines="@(AdditionalFiles)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <CustomAdditionalCompileInputs Include="$(_FibraAdditionalFilesList)" />
+      <FileWrites Include="$(_FibraAdditionalFilesList)" />
+    </ItemGroup>
+  </Target>
+
   <!-- For apps. Fibra.Dom only runs in a browser: without the attribute, calling it is warning CA1416. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
     <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">

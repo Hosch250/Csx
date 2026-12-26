@@ -76,7 +76,7 @@ public class DomTests
     public void Events_go_down_and_then_up_until_stopped()
     {
         List<string> log = [];
-        Handler<MouseEvent>? Log(string name) => Html.onClick.Of(e => log.Add($"{name} {e.CurrentTarget!.Handle.Get("name")}"));
+        Handler<PointerEvent>? Log(string name) => Html.onClick.Of(e => log.Add($"{name} {e.CurrentTarget!.Handle.Get("name")}"));
         _host.Render(Html.div(new() { onClick = Log("up div"), onClickCapture = Log("down div") },
             Html.p(new() { onClick = Html.onClick.Of(e => { log.Add("up p"); e.StopPropagation(); e.PreventDefault(); }), onClickCapture = Log("down p") },
                 Html.button(new() { onClick = Log("up button") }))));

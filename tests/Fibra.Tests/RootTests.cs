@@ -108,7 +108,7 @@ public class RootTests
         List<string> calls = [];
         var gate = new TaskCompletionSource();
         void Group(MouseEvent e) => calls.Add($"group {e.ClientX}");
-        Handler<MouseEvent>? forwarded = Html.onClick.Of(e => calls.Add($"forwarded {e.ClientX}"));
+        Handler<PointerEvent>? forwarded = Html.onClick.Of(e => calls.Add($"forwarded {e.ClientX}"));
         _host.Render(Html.div(null,
             Html.button(new() { onClick = Html.onClick.Of(() => calls.Add("plain")) }),
             Html.button(new() { onClick = Html.onClick.Of(e => calls.Add($"event {e.ClientX}")) }),

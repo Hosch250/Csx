@@ -1,4 +1,25 @@
 public class PageTests {
+  [Theory]
+  [InlineData(true, "<li>a</li><li>b</li>")]
+  [InlineData(false, "")]
+  public void ShowsAListOrNothing(bool isOpen, string items) {
+    string[] names = ["a", "b"];
+    Node Row(string name) => <li key={name}>{name}</li>;
+    Node? MaybeRow(string name) => <li key={name}>{name}</li>;
+    IEnumerable<Element>? rows = isOpen ? names.Select(name => <li key={name}>{name}</li>) : null;
+    var screen = Render((
+      <>
+        <ul>{isOpen ? names.Select(name => <li key={name}>{name}</li>) : null}</ul>
+        <ul>{isOpen ? names.Select(Row) : null}</ul>
+        <ul>{isOpen ? names.Select(MaybeRow) : null}</ul>
+        <ul>{rows}</ul>
+        <ul>{isOpen ? rows : []}</ul>
+        <p>{null}</p>
+      </>));
+    Assert.Equal(string.Concat(Enumerable.Repeat($"<ul>{items}</ul>", 5)) + "<p></p>", screen.Html);
+    Assert.Empty(screen.Warnings);
+  }
+
   [Fact]
   public void RunsEffectsAndCleanups() {
     List<string> log = [];

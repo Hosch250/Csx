@@ -14,6 +14,20 @@ public class ActionTests {
   private void Answer(string text) => calls.Dequeue().Answer.SetResult(text);
 
   [Fact]
+  public void ClicksSayWhatPointerTheyCameFrom() {
+    var types = new List<string>();
+    void Log(MouseEvent e) => types.Add(e.Type);
+    Action<MouseEvent> log = Log;
+    var screen = Render(<><button onClick={e => types.Add(e.PointerType)}>Pointer</button><button onClick={Log}>Method</button><button onClick={log}>Action</button></>);
+    screen.GetByRole("button", "Pointer").Click();
+    screen.GetByRole("button", "Pointer").Focus();
+    screen.Press("Enter");
+    screen.GetByRole("button", "Method").Click();
+    screen.GetByRole("button", "Action").Click();
+    Assert.Equal(["mouse", "", "click", "click"], types);
+  }
+
+  [Fact]
   public void AFormShowsTheResultOfItsAction() {
     var screen = Render(<Signup call={Call}/>);
     screen.GetByRole("textbox").Type("Ann\n");

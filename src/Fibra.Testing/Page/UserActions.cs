@@ -55,7 +55,7 @@ internal sealed partial class UserActions(Page page)
             Toggle(node, detail);
             return;
         }
-        if (!Fire(node, new("click") { ["detail"] = detail })) return;
+        if (!Fire(node, NewClick(detail))) return;
         var target = node.Path.FirstOrDefault(e => e.Tag is "button" or "input" or "select" or "textarea" or "a" or "label" or "summary");
         switch (target?.Tag)
         {
@@ -72,6 +72,9 @@ internal sealed partial class UserActions(Page page)
         }
     }
 
+    /// <summary>Only a click of the mouse has a detail and a pointer, as in browsers.</summary>
+    private static PageEvent NewClick(int detail) => new("click") { ["detail"] = detail, ["pointerType"] = detail > 0 ? "mouse" : "" };
+
     /// <summary>The control that a label is for.</summary>
     public static PageNode? ControlOf(PageNode label) => label.Attribute("for") is { } id
         ? label.Top.Elements.FirstOrDefault(e => e.Attribute("id") == id)
@@ -84,7 +87,7 @@ internal sealed partial class UserActions(Page page)
         var other = node.Type != "radio" ? null
             : node.Top.Elements.FirstOrDefault(e => e.IsCheckable && e.IsChecked && e.Type == "radio" && e.Attribute("name") == node.Attribute("name") && e.Form == node.Form);
         node.IsChecked = node.Type == "radio" || !wasChecked;
-        if (!Fire(node, new("click") { ["detail"] = detail }))
+        if (!Fire(node, NewClick(detail)))
         {
             node.IsChecked = wasChecked;
             if (other is not null) other.IsChecked = true;

@@ -8,6 +8,8 @@ const handWritten = new Set(["children", "dangerouslySetInnerHTML", "suppressCon
 const handWrittenOnControls = new Set(["value", "checked"]);
 const skippedElements = new Set(["webview", "noindex"]);
 const domEventNames = { onDoubleClick: "dblclick", onFocus: "focusin", onBlur: "focusout" };
+// React's typings say MouseEvent, but browsers send a PointerEvent, which also knows a finger from a mouse.
+const pointerEvents = new Set(["onClick", "onAuxClick", "onContextMenu"]);
 // Which controls have a typed e.Target in onChange.
 const controls = { input: "InputProps", select: "SelectProps", textarea: "TextareaProps" };
 
@@ -39,7 +41,8 @@ function eventsOf(attributes) {
     const base = name.replace(/Capture$/, "");
     const isCapture = base !== name && names.has(base);
     const react = /^(\w+)EventHandler</.exec(type)[1];
-    const event = { React: "Event", Change: "ChangeEvent<Browser.HtmlElement>" }[react] ?? react + "Event";
+    const event = pointerEvents.has(base) ? "PointerEvent"
+      : { React: "Event", Change: "ChangeEvent<Browser.HtmlElement>" }[react] ?? react + "Event";
     const domName = domEventNames[isCapture ? base : name] ?? (isCapture ? base : name).slice(2).toLowerCase();
     return { name, event, domName, isCapture };
   });
