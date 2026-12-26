@@ -5,6 +5,7 @@ obj/
 node_modules/
 dist/
 editors/vscode/server/
+editors/vscode/LICENSE
 .vscode-test/
 *.vsix
 artifacts/

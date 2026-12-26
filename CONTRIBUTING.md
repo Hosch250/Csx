@@ -29,3 +29,9 @@ cd tools/catalog
 npm ci
 npm run generate
 ```
+
+## Change the version
+
+`src/Fibra.Sdk/Sdk/Fibra.Version.props` has the version of all packages and editor extensions. `samples/Packages`, `README.md` and `docs/guide.md` name it too. A version that was published can't be replaced, so change it before each release: small changes go from 0.1.0 to 0.1.1.
+
+The extensions come with the licenses of what's in them. After adding a package to `Fibra.LanguageServer`, add it to its `THIRD-PARTY-NOTICES.txt`; a test checks that.

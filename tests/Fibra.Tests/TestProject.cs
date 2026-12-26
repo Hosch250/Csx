@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using File = System.IO.File;
@@ -43,15 +42,6 @@ internal sealed class TestProject : IDisposable
     /// What it refers to is already built, as this test project refers to the same. The shared compiler can have the
     /// generator of another working copy loaded, so this has one of its own.
     /// </summary>
-    public async Task<(bool Succeeded, string Output)> BuildAsync(string project = "Lib.csproj")
-    {
-        var start = new ProcessStartInfo("dotnet", ["build", project, "-c", Configuration, "-p:BuildProjectReferences=false", "-p:UseSharedCompilation=false", "-nodeReuse:false"])
-        {
-            WorkingDirectory = Folder, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.UTF8,
-        };
-        using var build = Process.Start(start)!;
-        var output = await build.StandardOutput.ReadToEndAsync();
-        await build.WaitForExitAsync();
-        return (build.ExitCode == 0, output);
-    }
+    public Task<(bool Succeeded, string Output)> BuildAsync(string project = "Lib.csproj") =>
+        Dotnet.RunAsync(Folder, "build", project, "-c", Configuration, "-p:BuildProjectReferences=false", "-p:UseSharedCompilation=false", "-nodeReuse:false");
 }

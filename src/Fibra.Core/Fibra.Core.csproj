@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Fibra</RootNamespace>
+    <Description>The core of Fibra, React-style components in C#: elements, hooks and contexts.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Parameters and members whose name says it all have no comment. -->
     <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>

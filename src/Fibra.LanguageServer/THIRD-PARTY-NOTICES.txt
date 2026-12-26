@@ -1,0 +1,68 @@
+The language server of Fibra comes with the packages below. All of them have the MIT license, which is at the end.
+The folder "notices" has what these packages say about code of others in them.
+
+Copyright (c) .NET Foundation and Contributors, Mehdi Khalili, Claire Novotny
+  Humanizer.Core
+
+Copyright 2011-2026 AlphaSierraPapa for the ILSpy team
+  ICSharpCode.Decompiler
+
+Copyright (c) Yoshifumi Kawai and contributors
+  MessagePack
+  MessagePack.Annotations
+
+Copyright (c) Andrew Arnott
+  Nerdbank.MessagePack
+  Nerdbank.Streams
+
+Copyright (c) 2007 James Newton-King
+  Newtonsoft.Json
+
+Copyright (c) 2024 Eirik Tsarpalis
+  PolyType
+
+Copyright (c) Microsoft Corporation, and .NET Foundation and Contributors
+  Microsoft.Build.Framework
+  Microsoft.Build.Locator
+  Microsoft.CodeAnalysis.Common
+  Microsoft.CodeAnalysis.CSharp
+  Microsoft.CodeAnalysis.CSharp.Features
+  Microsoft.CodeAnalysis.CSharp.Workspaces
+  Microsoft.CodeAnalysis.Elfie
+  Microsoft.CodeAnalysis.Features
+  Microsoft.CodeAnalysis.Scripting.Common
+  Microsoft.CodeAnalysis.Workspaces.Common
+  Microsoft.CodeAnalysis.Workspaces.MSBuild
+  Microsoft.DiaSymReader
+  Microsoft.Extensions.DependencyInjection
+  Microsoft.Extensions.Logging
+  Microsoft.NET.StringTools
+  Microsoft.VisualStudio.SolutionPersistence
+  Microsoft.VisualStudio.Threading.Only
+  Microsoft.VisualStudio.Validation
+  StreamJsonRpc
+  System.Composition
+  System.Composition.AttributedModel
+  System.Composition.Convention
+  System.Composition.Hosting
+  System.Composition.Runtime
+  System.Composition.TypedParts
+  System.Configuration.ConfigurationManager
+  System.Diagnostics.EventLog
+  System.Security.Cryptography.ProtectedData
+
+--------------------------------------------------------------------------------
+The MIT License (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

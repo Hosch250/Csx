@@ -2,9 +2,13 @@
   "name": "fibra-vscode",
   "displayName": "Fibra",
   "description": "React-style components in C#: completion, errors, navigation and rename for .csxm files.",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "publisher": "fibra",
   "license": "Apache-2.0",
+  "icon": "icon.png",
+  "keywords": ["csx", "csharp", "components", "react", "webassembly"],
+  "homepage": "https://github.com/Hosch250/Fibra#readme",
+  "bugs": "https://github.com/Hosch250/Fibra/issues",
   "repository": { "type": "git", "url": "https://github.com/Hosch250/Fibra.git" },
   "engines": { "vscode": "^1.110.0" },
   "categories": ["Programming Languages"],
@@ -58,7 +62,7 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "server": "dotnet publish ../../src/Fibra.LanguageServer -c Release -o server --nologo -v q",
-    "package": "npm run build && npm run server && vsce package --no-dependencies --skip-license",
+    "package": "npm run build && npm run server && node package.mjs",
     "test": "npm run build && node test/run.mjs"
   },
   "dependencies": { "vscode-languageclient": "12.0.0" },

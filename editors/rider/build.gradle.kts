@@ -6,7 +6,8 @@ plugins {
 }
 
 group = "fibra"
-version = "0.1.0"
+version = providers.fileContents(layout.projectDirectory.file("../../src/Fibra.Sdk/Sdk/Fibra.Version.props")).asText.get()
+    .substringAfter("<FibraVersion>").substringBefore("</FibraVersion>")
 
 repositories {
     mavenCentral()
@@ -57,6 +58,7 @@ val publishServer = tasks.register<Exec>("publishServer") {
 }
 
 tasks.withType<PrepareSandboxTask>().configureEach {
+    into(pluginName) { from("../../LICENSE") }
     into(pluginName.map { "$it/server" }) { from(publishServer) }
     // Rider reads the grammar and the brackets from the files of the VS Code extension.
     into(pluginName.map { "$it/textmate" }) {

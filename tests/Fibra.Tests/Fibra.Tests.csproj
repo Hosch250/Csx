@@ -17,8 +17,12 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <!-- Only so that it's built first, for LoggerTests. GlobalPropertiesToRemove is as in FromSource.targets. -->
+    <!-- Only so that they're built first, for LoggerTests and TemplateTests. GlobalPropertiesToRemove is as in FromSource.targets. -->
     <ProjectReference Include="../../src/Fibra.Logger/Fibra.Logger.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+    <ProjectReference Include="../../src/Fibra.Router/Fibra.Router.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+    <ProjectReference Include="../../src/Fibra.Sdk/Fibra.Sdk.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+    <ProjectReference Include="../../src/Fibra.Testing/Fibra.Testing.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+    <ProjectReference Include="../../src/Fibra.Templates/Fibra.Templates.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
   <Import Project="../../src/Fibra.Sdk/FromSource.targets" />
 </Project>

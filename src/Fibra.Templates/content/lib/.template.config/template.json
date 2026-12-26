@@ -1,6 +1,6 @@
 {
   "$schema": "http://json.schemastore.org/template",
-  "author": "Abraham Hosch",
+  "author": "Fibra contributors",
   "classifications": ["Web", "Library", "Fibra"],
   "identity": "Fibra.Templates.Library",
   "groupIdentity": "Fibra.Templates.Library",

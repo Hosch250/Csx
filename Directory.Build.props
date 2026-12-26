@@ -9,6 +9,16 @@
     <!-- For Source Link: the PDBs say where on GitHub the source is. -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+    <Authors>Fibra contributors</Authors>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Hosch250/Fibra</PackageProjectUrl>
+    <PackageTags>fibra;csx;components;hooks;ui;webassembly;react</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)editors/vscode/icon.png" Pack="true" PackagePath="/" Visible="false" />
+    <!-- nuget.org shows it, so its links must be complete addresses. -->
+    <None Include="README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 </Project>

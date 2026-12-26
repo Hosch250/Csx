@@ -9,7 +9,7 @@ The package has two templates. It exists only locally: nothing has been publishe
 
 ## Try them
 
-From the root of the repo:
+`TemplateTests` in `tests/Fibra.Tests` packs them, creates projects and builds those. It doesn't run them in a browser. To do that, from the root of the repo:
 
 ```
 dotnet build samples/Packages/pack.proj
@@ -43,9 +43,5 @@ The DLL changes nothing but the errors in `.csxm` files. The wording is in `Erro
 
 ## Next steps
 
-1. **An automated test.** The templates were checked by hand: created, built, and run in a browser. A test should pack them, create a project with an awkward name such as `My App`, and build it.
-2. **Before publishing, when you decide to:**
-   - check that the `Fibra.*` package names are free on nuget.org;
-   - add a readme and an icon to the packages;
-   - publish the other `Fibra.*` packages first, or at the same time, because new projects need them.
-3. **Maybe later:** an item template for a component with its `.module.css`, and a solution template with an app, a library and tests.
+1. **When publishing:** publish the other `Fibra.*` packages first, or at the same time, because new projects need them. The names were free on nuget.org in December 2026.
+2. **Maybe later:** an item template for a component with its `.module.css`, and a solution template with an app, a library and tests.

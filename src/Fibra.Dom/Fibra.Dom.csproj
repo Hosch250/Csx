@@ -3,6 +3,7 @@
   <Sdk Name="Microsoft.NET.Sdk.StaticWebAssets" />
   <PropertyGroup>
     <RootNamespace>Fibra</RootNamespace>
+    <Description>Fibra's renderer: shows React-style components in C# in the browser, on .NET WebAssembly.</Description>
     <!-- Required by the [JSImport]/[JSExport] source generator. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

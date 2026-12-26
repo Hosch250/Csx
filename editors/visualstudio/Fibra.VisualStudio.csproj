@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="../../src/Fibra.LanguageServer/Formatting/FileIndentation.cs" />
     <Content Include="Fibra.pkgdef" />
+    <Content Include="../vscode/icon.png" Link="icon.png" />
     <!-- Visual Studio only finds the grammars that ours includes in the same folder. -->
     <Content Include="Grammars/csharp.tmLanguage.json" />
     <Content Include="Grammars/csharp.LICENSE.txt" />
@@ -23,6 +24,17 @@
 
   <!-- For source.extension.vsixmanifest. -->
   <Target Name="GetVsixVersion" Outputs="$(Version)" />
+
+  <!-- Visual Studio only takes a license that is called .txt or .rtf. -->
+  <Target Name="AddLicense" BeforeTargets="GetVsixSourceItems">
+    <PropertyGroup>
+      <LicenseCopy>$(IntermediateOutputPath)LICENSE.txt</LicenseCopy>
+    </PropertyGroup>
+    <Copy SourceFiles="../../LICENSE" DestinationFiles="$(LicenseCopy)" />
+    <ItemGroup>
+      <VSIXSourceItem Include="$(LicenseCopy)" />
+    </ItemGroup>
+  </Target>
 
   <!-- The language server goes into the extension. It runs on the user's .NET, not in Visual Studio. -->
   <Target Name="AddServer" BeforeTargets="GetVsixSourceItems" Condition="'$(DesignTimeBuild)' != 'true'">

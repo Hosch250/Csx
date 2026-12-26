@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Fibra</RootNamespace>
+    <Description>Typed HTML elements, attributes and events for Fibra, React-style components in C#.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Parameters and members whose name says it all have no comment. -->
     <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>

@@ -19,6 +19,16 @@
     <ProjectReference Include="../Fibra.Generator/Fibra.Generator.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="Fibra.LanguageServer.Tests" />
   </ItemGroup>
+
+  <!-- Some of the packages have code of others, and a list of it. Those lists must come along, in a folder for each package. -->
+  <Target Name="PublishPackageNotices" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_Package Include="$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').ToLowerInvariant())" Folder="$(NuGetPackageRoot)$([System.String]::Copy('%(RuntimeCopyLocalItems.NuGetPackageId)').ToLowerInvariant())/%(RuntimeCopyLocalItems.NuGetPackageVersion)" />
+      <_Notice Include="%(_Package.Folder)/NOTICE*;%(_Package.Folder)/THIRD-PARTY-NOTICES*;%(_Package.Folder)/ThirdPartyNotices*;%(_Package.Folder)/notices/**" Package="%(_Package.Identity)" />
+      <ResolvedFileToPublish Include="@(_Notice)" RelativePath="notices/%(_Notice.Package)/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

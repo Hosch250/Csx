@@ -1,7 +1,10 @@
 **
 !dist/extension.js
+!dist/THIRD-PARTY-NOTICES.txt
 !server/**
 !syntaxes/**
 !language-configuration.json
 !package.json
 !README.md
+!LICENSE
+!icon.png

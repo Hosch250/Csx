@@ -5,6 +5,9 @@
     <DisplayName>Fibra</DisplayName>
     <Description xml:space="preserve">React-style components in C#: completion, errors, navigation and rename for .csxm files.</Description>
     <MoreInfo>https://github.com/Hosch250/Fibra</MoreInfo>
+    <License>LICENSE.txt</License>
+    <Icon>icon.png</Icon>
+    <PreviewImage>icon.png</PreviewImage>
     <Tags>csxm, components, WebAssembly</Tags>
   </Metadata>
   <Installation ExtensionType="VSSDK">
