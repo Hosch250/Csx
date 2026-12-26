@@ -63,6 +63,22 @@ Build after every few files. The compiler finds wrong attributes and types, and 
 
 **`number` is a decision each time.** `int` for ids and counts, `decimal` for money, `double` for measurements. Look at the data: `int` fails on `1.5` in JSON. `int / int` drops the remainder.
 
+**Make every union of literals an enum**, also for props such as `variant: "primary" | "ghost"`. A plain `string` compiles too, but lets typos through. If the server's types already have the enum, use that one. Write its text only where it leaves C#, such as for CSS classes, addresses and `localStorage`, and in one place:
+
+```csharp
+// ButtonVariant.cs
+public enum ButtonVariant { Primary, Ghost }
+
+public static class ButtonVariants {
+  public static string Slug(this ButtonVariant variant) => variant switch {
+    ButtonVariant.Primary => "primary",
+    _ => "ghost"
+  };
+}
+```
+
+A `switch` over an enum needs the `_`, even when it names every member. Ids, codes and keys into data stay strings.
+
 **Unions work for loading states too**, and make the page a `switch`:
 
 ```csharp
@@ -99,6 +115,8 @@ public static class Loader {
 Nothing warns about these. Check each one that the report or your reading finds.
 
 - **Equality is by value.** Setting an equal record doesn't render again, and an effect with an equal record in its deps doesn't run again. Code that copies an object to force either needs a counter in state. But two lists with the same items aren't equal.
+- **An enum in a string gives its C# name.** `` `btn-${variant}` `` was `btn-ghost`, but `$"btn-{variant}"` is `btn-Ghost`, and no style matches. Write `$"btn-{variant.Slug()}"`.
+- **A missing key gives an enum's first member**, not `null`: `variants.GetValueOrDefault(id)`, where `variants[id]` was `undefined`. Use `TryGetValue`.
 - **JSON with missing values gives `null`, even where the type says it can't.** Add `RespectNullableAnnotations = true` and `RespectRequiredConstructorParameters = true` to `[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, …)]`, and wrong data throws a `JsonException` instead.
 - **`JSON.stringify` leaves out `undefined`; .NET writes `null`.** If the server cares, add `DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull`.
 - **`fetch` doesn't throw for a 404, but `GetFromJsonAsync` does.** `SendAsync` and `PostAsJsonAsync` don't: check `IsSuccessStatusCode`.
