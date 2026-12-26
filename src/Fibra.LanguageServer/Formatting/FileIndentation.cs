@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Formatting;
 
 /// <summary>
 /// How a file is indented, for Visual Studio, which doesn't find out by itself. The extension for it compiles this file

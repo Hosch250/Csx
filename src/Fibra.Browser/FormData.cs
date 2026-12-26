@@ -11,12 +11,12 @@ public sealed class FormData(IJsObject handle) : JsObject(handle), IJsWrapper<Fo
     /// <summary>A field's text. Null when the form has no such field, as for a checkbox that isn't checked.</summary>
     public string? Get(string name) => Js.NullableString(Handle.Call("get", name));
     /// <summary>For a name that several fields share, or a select with "multiple".</summary>
-    public IReadOnlyList<string> GetAll(string name) => Items(name).OfType<string>().ToArray();
+    public IReadOnlyList<string> GetAll(string name) => [.. Items(name).OfType<string>()];
 
     /// <summary>The file chosen in a file input, or null.</summary>
-    public File? GetFile(string name) => GetFiles(name).FirstOrDefault();
+    public File? GetFile(string name) => GetFiles(name) is [var file, ..] ? file : null;
     public IReadOnlyList<File> GetFiles(string name) =>
-        Items(name).OfType<IJsObject>().Select(File.Wrap).Where(IsChosen).ToArray();
+        [.. Items(name).OfType<IJsObject>().Select(File.Wrap).Where(IsChosen)];
 
     public bool Has(string name) => Js.Bool(Handle.Call("has", name));
 

@@ -45,7 +45,7 @@ public static class ErrorWording
         if (id is not ("CS7036" or "CS0117" or "CS0103" or "CS1739" or "CS1660")) return null;
         var position = SourceText.From(source).Lines[line - 1].Start + column - 1;
         var options = new CSharpParseOptions(LanguageVersion.Preview);
-        if (id != "CS1660") return ForMarkup(id, message, Parser.Parse(source, options).Item1, position);
+        if (id != "CS1660") return ForMarkup(id, message, Parser.Parse(source, options).Code, position);
         var code = Lowering.Lower(source, new("", "", ComponentIndex.Empty, ParseOptions: options)).Text;
         return SetterPropCalledAt(code, position) is { } setter ? ForUpdater(setter) : null;
     }

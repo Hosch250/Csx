@@ -1,4 +1,4 @@
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Emmet;
 
 /// <summary>An element of an abbreviation or, for "(…)", a group.</summary>
 /// <param name="Name">Null when it's left out, as in ".card", and for a group.</param>

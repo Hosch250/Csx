@@ -18,7 +18,7 @@ public class HookRuleTests
     {
         body = body.Replace("[|State.UseState|]", "State.[|UseState|]");
         var count = body.Split("[|").Length - 1;
-        return Harness.Expect($"Node A(bool on) {{ {body} return <p/>; }}", Enumerable.Repeat("CSX1001", count).ToArray());
+        return Harness.Expect($"Node A(bool on) {{ {body} return <p/>; }}", [.. Enumerable.Repeat("CSX1001", count)]);
     }
 
     [Theory]

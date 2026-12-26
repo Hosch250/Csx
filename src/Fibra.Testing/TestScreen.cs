@@ -1,3 +1,5 @@
+using Fibra.Testing.Pages;
+
 namespace Fibra.Testing;
 
 /// <summary>
@@ -7,16 +9,16 @@ namespace Fibra.Testing;
 /// The app only runs while the test uses the screen or one of its elements: each action and query first does everything
 /// that's waiting, including effects. An exception that the app doesn't catch is thrown there.
 /// </para>
+/// <para>
+/// A new screen is an empty page. Use one instead of Render to prepare something first, such as Window.LocalStorage.
+/// </para>
 /// </summary>
-public sealed class TestScreen : TestQueries, IDisposable
+/// <param name="time">Runs Window.SetTimeout and SetInterval, for tests that don't want to wait.</param>
+public sealed class TestScreen(TimeProvider? time = null) : TestQueries, IDisposable
 {
     private bool _isDisposed;
 
-    /// <summary>An empty page. Use it instead of Render to prepare something first, such as Window.LocalStorage.</summary>
-    /// <param name="time">Runs Window.SetTimeout and SetInterval, for tests that don't want to wait.</param>
-    public TestScreen(TimeProvider? time = null) => Page = new(time ?? TimeProvider.System);
-
-    internal Page Page { get; }
+    internal Page Page { get; } = new(time ?? TimeProvider.System);
     internal override TestScreen Screen => this;
     internal override PageNode Scope => Page.Document.Body;
 

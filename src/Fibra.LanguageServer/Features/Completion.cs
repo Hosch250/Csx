@@ -1,8 +1,11 @@
+using Fibra.LanguageServer.Features.Emmet;
+using Fibra.LanguageServer.Features.Usings;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>Decides what kind of completion a position needs.</summary>
 internal static class Completion

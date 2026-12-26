@@ -1,7 +1,7 @@
 namespace Fibra;
 
 /// <summary>Runs components, and gives their hooks the cells of the component that is rendering.</summary>
-internal sealed class HookDispatcher(Root root) : IDispatcher
+internal sealed class HookDispatcher : IDispatcher
 {
     private const int MaxRepeats = 25;
 
@@ -63,5 +63,5 @@ internal sealed class HookDispatcher(Root root) : IDispatcher
         return defaultValue();
     }
 
-    string IDispatcher.NewId() => root.NewId();
+    string IDispatcher.NewId() => Root.NewId();
 }

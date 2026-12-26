@@ -8,7 +8,7 @@ namespace Fibra;
 /// </summary>
 internal sealed class TreeRenderer(Root root, Fiber tree)
 {
-    private readonly HookDispatcher _hooks = new(root);
+    private readonly HookDispatcher _hooks = new();
     private bool _renderAll;
     /// <summary>The fiber to visit next. Null when everything is rendered.</summary>
     private Fiber? _next;
@@ -120,7 +120,7 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
             case FiberKind.Host:
                 fiber.NeedsUpdate = true;
                 var element = (IntrinsicElement)fiber.Pending!;
-                var hasOwnHtml = (element.Props as Html.ElementProps)?.InnerHtmlValue is not null;
+                var hasOwnHtml = element.Props is Html.ElementProps { InnerHtmlValue: not null };
                 ChildReconciler.Reconcile(fiber, hasOwnHtml ? [] : element.Children);
                 break;
             case FiberKind.Text:
@@ -133,7 +133,7 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
                 RenderContext(fiber, (ContextElement)fiber.Pending!);
                 break;
             case FiberKind.Portal:
-                ChildReconciler.Reconcile(fiber, ((Portal)fiber.Pending!).Children.ToArray());
+                ChildReconciler.Reconcile(fiber, [.. ((Portal)fiber.Pending!).Children]);
                 break;
             case FiberKind.Lazy:
                 RenderLazy(fiber, (LazyElement)fiber.Pending!);
@@ -157,7 +157,7 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
     private static void RenderContext(Fiber fiber, ContextElement element)
     {
         if (fiber.Rendered is ContextElement last && !element.HasSameValue(last)) MarkReaders(fiber, element.Context);
-        ChildReconciler.Reconcile(fiber, element.Children.ToArray());
+        ChildReconciler.Reconcile(fiber, [.. element.Children]);
     }
 
     /// <summary>Makes the components that read a context render again, even below [Memo] components.</summary>
@@ -179,7 +179,7 @@ internal sealed class TreeRenderer(Root root, Fiber tree)
     {
         var element = (ErrorBoundary)fiber.Pending!;
         var state = fiber.Boundary ??= new();
-        if (state.Error is null) RenderBoundaryContent(fiber, state, element.Children.ToArray(), isFallback: false);
+        if (state.Error is null) RenderBoundaryContent(fiber, state, [.. element.Children], isFallback: false);
         else RenderBoundaryContent(fiber, state, [element.Fallback(state.Error, () => Reset(fiber, state))], isFallback: true);
     }
 

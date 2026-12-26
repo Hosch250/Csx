@@ -1,5 +1,3 @@
-using Fibra.Browser;
-
 namespace Fibra.Tests;
 
 /// <summary>A page in memory, so the renderer can be tested without a browser.</summary>

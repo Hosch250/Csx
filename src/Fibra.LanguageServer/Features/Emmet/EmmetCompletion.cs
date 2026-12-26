@@ -1,9 +1,11 @@
 using Fibra.Compiler;
+using Fibra.Compiler.Css;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Emmet;
 
 /// <summary>Offers to expand an Emmet abbreviation, where markup can be.</summary>
 internal static class EmmetCompletion

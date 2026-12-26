@@ -1,5 +1,3 @@
-using static Fibra.State;
-
 namespace Fibra.Tests;
 
 public class EffectTests

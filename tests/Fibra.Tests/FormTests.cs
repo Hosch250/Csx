@@ -1,5 +1,3 @@
-using Fibra.Browser;
-
 namespace Fibra.Tests;
 
 /// <summary>Functions as a form's action (spec 5.3.1).</summary>
@@ -80,7 +78,7 @@ public class FormTests
     [Fact]
     public void Selects_go_back_to_their_default()
     {
-        Node Tree(string selected) => Html.form(new() { action = Html.action.Of(() => { }) }, Html.select(new() { defaultValue = selected }, Html.option(null, "a"), Html.option(null, "b")));
+        static Node Tree(string selected) => Html.form(new() { action = Html.action.Of(() => { }) }, Html.select(new() { defaultValue = selected }, Html.option(null, "a"), Html.option(null, "b")));
         _host.Render(Tree("b"));
         var select = _host.Find("select");
         Assert.Equal(["b"], select.Selected);
@@ -140,7 +138,7 @@ public class FormTests
     [InlineData(true)]
     public void An_exception_goes_to_the_boundary(bool isAsync)
     {
-        Exception Fail() => new InvalidOperationException("no");
+        static Exception Fail() => new InvalidOperationException("no");
         var action = isAsync ? Html.action.Of(async () => { await Task.CompletedTask; throw Fail(); }) : Html.action.Of((Action)(() => throw Fail()));
         _host.Render(ErrorBoundary.Create(fallback: (error, _) => Html.p(null, error.Message), onError: _ => { }, children: [Html.form(new() { action = action })]));
         Submit();

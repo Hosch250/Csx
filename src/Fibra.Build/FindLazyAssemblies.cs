@@ -34,9 +34,9 @@ public sealed class FindLazyAssemblies : Microsoft.Build.Utilities.Task
         graph.Add(App);
         var startup = graph.Closure(Path.GetFileNameWithoutExtension(App));
         var loads = graph.Lazy.OrderBy(name => name, StringComparer.Ordinal).ToDictionary(name => name, graph.Closure);
-        Lazy = libraries.Where(library => !startup.Contains(NameOf(library)))
-            .Select(library => Describe(library, loads.Where(load => load.Value.Contains(NameOf(library))).Select(load => load.Key).ToList()))
-            .OfType<ITaskItem>().ToArray();
+        Lazy = [.. libraries.Where(library => !startup.Contains(NameOf(library)))
+            .Select(library => Describe(library, [.. loads.Where(load => load.Value.Contains(NameOf(library))).Select(load => load.Key)]))
+            .OfType<ITaskItem>()];
         return !Log.HasLoggedErrors;
     }
 

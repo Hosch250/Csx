@@ -3,13 +3,13 @@ using System.Globalization;
 namespace Fibra;
 
 /// <summary>An attribute that takes text or a number, such as width.</summary>
-public union StringOrNumber(string?, int, long, double, decimal);
+public readonly union StringOrNumber(string?, int, long, double, decimal);
 
 /// <summary>An attribute that takes true, false or a word, such as download.</summary>
-public union BoolOrString(bool, string?);
+public readonly union BoolOrString(bool, string?);
 
 /// <summary>A select's value: a list when it has "multiple".</summary>
-public union SelectValue(string?, int, long, IEnumerable<string>);
+public readonly union SelectValue(string?, int, long, IEnumerable<string>);
 
 /// <summary>The argument of dangerouslySetInnerHTML.</summary>
 public sealed class InnerHtml

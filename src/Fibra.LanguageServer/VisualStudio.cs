@@ -1,5 +1,8 @@
 using System.Text.Json.Serialization;
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Formatting;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 
 namespace Fibra.LanguageServer;
 

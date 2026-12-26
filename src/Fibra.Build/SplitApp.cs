@@ -31,7 +31,7 @@ public sealed class SplitApp : Microsoft.Build.Utilities.Task
         var parts = plan.LazyParts.ToList();
         if (parts.Count == 0) return true;
         Startup = [Write(plan, plan.App)];
-        Parts = parts.Select(part => Write(plan, part)).ToArray();
+        Parts = [.. parts.Select(part => Write(plan, part))];
         return true;
     }
 

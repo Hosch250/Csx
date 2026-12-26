@@ -32,7 +32,7 @@ internal sealed partial class JsHandle : IJsObject
 
     private static object? FromNative(object? value) => value is JSObject native ? new JsHandle(native) : value;
     private static object? ToNativeValue(object? value) => value is JsHandle handle ? handle.Native : value == Js.Undefined ? UndefinedMarker.Value : value;
-    internal static object?[] ToNative(object?[] arguments) => Js.TrimArguments(arguments).Select(ToNativeValue).ToArray();
+    internal static object?[] ToNative(object?[] arguments) => [.. Js.TrimArguments(arguments).Select(ToNativeValue)];
 
     // .NET has one proxy per JavaScript object.
     public override bool Equals(object? obj) => obj is JsHandle other && ReferenceEquals(Native, other.Native);

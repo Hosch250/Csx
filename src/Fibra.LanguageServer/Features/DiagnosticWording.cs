@@ -1,8 +1,9 @@
 using Fibra.CodeFixes;
 using Fibra.Compiler;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>Says the most common C# errors about tags in terms of the markup (spec 9.4). The code stays Roslyn's.</summary>
 internal static class DiagnosticWording

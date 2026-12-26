@@ -1,3 +1,4 @@
+using Fibra.LanguageServer.Formatting;
 using Fibra.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis.Text;
 
@@ -10,7 +11,7 @@ public class FormattingTests
         var workspace = await TestWorkspace.CreateAsync(source);
         var text = workspace.File.Text;
         TextSpan? span = range is null ? null : new(source.IndexOf(range, StringComparison.Ordinal), range.Length);
-        var edits = await Formatting.GetAsync(workspace.Snapshot, workspace.File, new(tabSize, insertSpaces), span, default);
+        var edits = await DocumentFormatting.GetAsync(workspace.Snapshot, workspace.File, new(tabSize, insertSpaces), span, default);
         return text.WithChanges(edits.Select(e => new TextChange(text.ToSpan(e.Range), e.NewText))).ToString();
     }
 
@@ -29,7 +30,7 @@ public class FormattingTests
     public async Task The_editorconfig_wins_from_the_editor(string config, string indentation)
     {
         var workspace = await TestWorkspace.CreateAsync(("Test.csxm", "Node A() {\nreturn <p/>;\n}\n"), (".editorconfig", "root = true\n" + config));
-        var edits = await Formatting.GetAsync(workspace.Snapshot, workspace.File, new(4, true), null, default);
+        var edits = await DocumentFormatting.GetAsync(workspace.Snapshot, workspace.File, new(4, true), null, default);
         Assert.Equal(indentation, Assert.Single(edits).NewText.TrimStart('\n'));
     }
 

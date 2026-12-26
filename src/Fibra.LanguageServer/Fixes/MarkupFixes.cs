@@ -1,8 +1,9 @@
 using Fibra.CodeFixes;
 using Fibra.Compiler;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Fixes;
 
 /// <summary>Fixes for what the lowering reports.</summary>
 internal static class MarkupFixes

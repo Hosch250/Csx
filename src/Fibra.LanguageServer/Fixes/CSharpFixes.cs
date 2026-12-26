@@ -1,8 +1,10 @@
 using Fibra.CodeFixes;
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Fixes;
 
 /// <summary>The fixes that .cs files have too, moved from the lowered code to the .csxm file.</summary>
 internal static class CSharpFixes

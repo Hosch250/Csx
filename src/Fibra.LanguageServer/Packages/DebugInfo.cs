@@ -2,8 +2,9 @@ using System.IO.Compression;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
+using Fibra.LanguageServer.Workspaces;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Packages;
 
 /// <summary>A source file as a PDB describes it.</summary>
 /// <param name="Path">Where it was when the package was built.</param>
@@ -44,7 +45,7 @@ internal sealed class DebugInfo : IDisposable
     public IEnumerable<SourceDocument> DocumentsOf(string typeName)
     {
         var found = _types.TypeDefinitions.Where(type => NameOf(type) == typeName).SelectMany(DocumentsOf).Distinct();
-        return found.Select(OriginalOf).Distinct().Select(Describe).OrderBy(d => Snapshot.IsCsxm(d.Path) ? 0 : 1).ToList();
+        return [.. found.Select(OriginalOf).Distinct().Select(Describe).OrderBy(d => Snapshot.IsCsxm(d.Path) ? 0 : 1)];
     }
 
     private string NameOf(TypeDefinitionHandle handle)

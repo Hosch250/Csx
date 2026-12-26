@@ -1,3 +1,4 @@
+using Fibra.Compiler.Css;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -34,7 +35,7 @@ public sealed record ProjectSettings(string RootNamespace, string AssemblyName, 
 
     private static string ToIdentifier(string folder)
     {
-        var name = new string(folder.Select(c => SyntaxFacts.IsIdentifierPartCharacter(c) ? c : '_').ToArray());
+        var name = new string([.. folder.Select(c => SyntaxFacts.IsIdentifierPartCharacter(c) ? c : '_')]);
         return SyntaxFacts.IsIdentifierStartCharacter(name[0]) ? name : "_" + name;
     }
 }

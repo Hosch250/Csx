@@ -1,3 +1,5 @@
+using Fibra.LanguageServer.Workspaces;
+
 namespace Fibra.LanguageServer.Tests;
 
 /// <summary>Which changes on disk make the server look at the projects again.</summary>

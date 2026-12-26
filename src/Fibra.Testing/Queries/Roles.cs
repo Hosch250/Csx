@@ -1,4 +1,6 @@
-namespace Fibra.Testing;
+using Fibra.Testing.Pages;
+
+namespace Fibra.Testing.Queries;
 
 /// <summary>What an element is to a screen reader: its role attribute, or what HTML defines for its tag.</summary>
 internal static class Roles

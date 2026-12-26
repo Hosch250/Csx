@@ -3,7 +3,7 @@ using Fibra.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>The names that can follow "&lt;": HTML elements, and components.</summary>
 internal static class TagCompletion
@@ -16,8 +16,9 @@ internal static class TagCompletion
         if (typed.LastIndexOf('.') is >= 0 and var dot)
         {
             var qualifier = SyntaxFactory.ParseName(typed[..dot]);
-            var container = model.GetSpeculativeSymbolInfo(position, qualifier, SpeculativeBindingOption.BindAsTypeOrNamespace).Symbol as INamespaceOrTypeSymbol;
-            return container is null ? [] : Items(request, model.LookupNamespacesAndTypes(position, container), "1").ToList();
+            return model.GetSpeculativeSymbolInfo(position, qualifier, SpeculativeBindingOption.BindAsTypeOrNamespace).Symbol is INamespaceOrTypeSymbol container
+                ? [.. Items(request, model.LookupNamespacesAndTypes(position, container), "1")]
+                : [];
         }
 
         var inScope = model.LookupNamespacesAndTypes(position).Concat(model.LookupSymbols(position).Where(IsComponentValue)).ToList();

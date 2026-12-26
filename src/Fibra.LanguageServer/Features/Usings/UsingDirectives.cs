@@ -1,9 +1,10 @@
 using Fibra.LanguageServer.Protocol;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Usings;
 
 /// <summary>Adds a using directive to a file, in order if the ones there are in order.</summary>
 internal static class UsingDirectives
@@ -27,7 +28,7 @@ internal static class UsingDirectives
     }
 
     /// <summary>Roslyn can read these even though it can't read the markup after them.</summary>
-    private static IReadOnlyList<UsingDirectiveSyntax> Existing(SourceText text)
+    private static SyntaxList<UsingDirectiveSyntax> Existing(SourceText text)
     {
         var root = CSharpSyntaxTree.ParseText(text).GetCompilationUnitRoot();
         return root.Usings.Count > 0 ? root.Usings : root.Members.OfType<FileScopedNamespaceDeclarationSyntax>().FirstOrDefault()?.Usings ?? default;

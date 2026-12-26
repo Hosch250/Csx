@@ -1,5 +1,3 @@
-using Fibra.Browser;
-
 namespace Fibra;
 
 internal static class LinkClicks

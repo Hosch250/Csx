@@ -1,5 +1,3 @@
-using Fibra.Browser;
-
 namespace Fibra;
 
 /// <summary>How the page scrolls once it's shown.</summary>

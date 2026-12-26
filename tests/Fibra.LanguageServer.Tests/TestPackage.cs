@@ -1,5 +1,6 @@
 using System.Text;
 using Fibra.Compiler;
+using Fibra.LanguageServer.Features;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Packages;
 
 /// <summary>Source Link maps paths to URLs, in JSON: { "documents": { "C:\\repo\\*": "https://example.com/commit/*" } }.</summary>
 internal static class SourceLink

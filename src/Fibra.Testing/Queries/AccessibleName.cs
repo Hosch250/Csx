@@ -1,4 +1,6 @@
-namespace Fibra.Testing;
+using Fibra.Testing.Pages;
+
+namespace Fibra.Testing.Queries;
 
 /// <summary>What a screen reader calls an element. Follows the main steps of the W3C's "Accessible Name and Description Computation".</summary>
 internal static class AccessibleName

@@ -3,7 +3,7 @@ using Fibra.Browser;
 namespace Fibra;
 
 /// <summary>Where a form goes: a URL, or a function to call instead (spec 5.3.1).</summary>
-public union FormAction(string?, Action?, Action<FormData>?, Func<Task>?, Func<FormData, Task>?);
+public readonly union FormAction(string?, Action?, Action<FormData>?, Func<Task>?, Func<FormData, Task>?);
 
 /// <summary>Lets overload resolution pick a lambda's shape, like <see cref="HandlerOverloads{E}"/>.</summary>
 public sealed class FormActionOverloads

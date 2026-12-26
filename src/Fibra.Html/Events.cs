@@ -48,7 +48,7 @@ public class Event : IEvent<Event>
 /// An event handler of any supported shape (spec 5.3). C# converts typed delegates to it, but not lambdas or method
 /// groups; those go through <see cref="HandlerOverloads{E}"/>.
 /// </summary>
-public union Handler<E>(Action?, Action<E>?, Func<Task>?, Func<E, Task>?);
+public readonly union Handler<E>(Action?, Action<E>?, Func<Task>?, Func<E, Task>?);
 
 /// <summary>Lets overload resolution pick a lambda's shape. An async lambda binds to a Task overload, never to async void.</summary>
 public sealed class HandlerOverloads<E> where E : Event

@@ -1,5 +1,3 @@
-using Fibra.Browser;
-
 namespace Fibra;
 
 /// <summary>Goes to other addresses of the app. It stays the same object for as long as the Router is there.</summary>

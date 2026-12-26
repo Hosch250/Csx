@@ -1,10 +1,11 @@
 using Fibra.Compiler;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>Renames in every file. Both tags of an element change together.</summary>
 internal static class Rename
@@ -35,7 +36,7 @@ internal static class Rename
         var declarations = await SymbolFinding.DeclarationsAsync(snapshot, symbol, cancel);
         if (declarations.Count == 0) throw new ArgumentException($"'{symbol.Name}' is declared outside this workspace.");
         var spans = declarations.Concat(await SymbolFinding.ReferencesAsync(snapshot, symbol, cancel)).ToList();
-        spans.AddRange(spans.SelectMany(span => CloseTagOf(snapshot, span)).ToList());
+        spans.AddRange([.. spans.SelectMany(span => CloseTagOf(snapshot, span))]);
         // The name may be written in another way, such as "Memo" for "MemoAttribute".
         return ToEdit(spans.Where(span => span.Name == symbol.Name).Distinct(), span => IsAttributeName(snapshot, span) ? newName : Escape(newName));
     }

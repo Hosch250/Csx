@@ -67,4 +67,5 @@ After one build, run these at the same time with `--no-build`. Don't run several
 ## Style
 
 - Keep files small and about one thing, and functions short. Look over both after writing code.
+- Always remove unused `using` lines after writing code. The build doesn't report them, but this removes them: `dotnet format style Fibra.slnx --diagnostics IDE0005 --severity info`.
 - Comments and docs are plain, short sentences that say why. Behavior that users see belongs in `SPEC.md`, and in `docs/guide.md` if they need it in their apps. Remove what you build from "What's missing" there. Keep `README.md` short, and its examples working.

@@ -1,5 +1,3 @@
-using Fibra.Compiler;
-
 namespace Fibra.Compiler.Tests;
 
 /// <summary>What a build says about the errors that the C# compiler finds (spec 9.4). The editor's tests are in DiagnosticsTests.</summary>

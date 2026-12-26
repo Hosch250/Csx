@@ -1,3 +1,5 @@
+using Fibra.LanguageServer.Features;
+
 namespace Fibra.LanguageServer.Tests;
 
 /// <summary>Renaming, close tags and colors.</summary>

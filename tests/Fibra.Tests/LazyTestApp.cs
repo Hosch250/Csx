@@ -74,7 +74,7 @@ internal sealed class LazyTestApp : IDisposable
     {
         var script = Directory.GetFiles(Path.Combine(Folder, "App/bin"), "dotnet.js", SearchOption.AllDirectories)
             .Where(path => path.Contains("publish") == isPublished).Select(File.ReadAllText).Single(text => text.Contains("/*json-start*/"));
-        return JsonDocument.Parse(Regex.Match(script, @"/\*json-start\*/(.*)/\*json-end\*/", RegexOptions.Singleline).Groups[1].Value).RootElement;
+        return JsonElement.Parse(Regex.Match(script, @"/\*json-start\*/(.*)/\*json-end\*/", RegexOptions.Singleline).Groups[1].Value);
     }
 
     /// <param name="kind">"assembly" for those that load at startup, or "lazyAssembly".</param>

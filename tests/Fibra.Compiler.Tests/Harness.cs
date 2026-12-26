@@ -17,8 +17,8 @@ internal static class Harness
         """;
 
     private static readonly MetadataReference[] References =
-        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-        .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).ToArray();
+        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
 
     public sealed record Result(Compilation Compilation, IReadOnlyList<Diagnostic> Diagnostics);
 
@@ -61,7 +61,7 @@ internal static class Harness
         var analyzed = await output.WithAnalyzers([new RulesOfHooksAnalyzer(), new ExhaustiveDepsAnalyzer(), new LazyAssemblyAnalyzer(),
             new AsyncEffectAnalyzer(), new AsyncTransitionAnalyzer(), new ListKeyAnalyzer(), new MutableStateAnalyzer(), new SetterAnalyzer()]).GetAllDiagnosticsAsync();
         var diagnostics = generatorDiagnostics.Concat(analyzed).Where(d => d.Severity >= DiagnosticSeverity.Warning || d.Id.StartsWith("CSX"));
-        return new(output, diagnostics.ToList());
+        return new(output, [.. diagnostics]);
     }
 
     private static (string Source, List<TextSpan> Spans) ReadMarks(string marked)

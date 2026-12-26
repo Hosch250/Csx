@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Text;
 using FormattingOptions = Fibra.LanguageServer.Protocol.FormattingOptions;
 using RoslynOptions = Microsoft.CodeAnalysis.Formatting.FormattingOptions;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Formatting;
 
 /// <summary>Formats the C# around markup with Roslyn. A placeholder name stands for each element.</summary>
 internal sealed class CSharpFormatter

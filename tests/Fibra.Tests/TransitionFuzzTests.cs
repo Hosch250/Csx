@@ -1,5 +1,3 @@
-using static Fibra.State;
-
 namespace Fibra.Tests;
 
 /// <summary>Random trees and updates. However often a transition is interrupted, the page must end up like one that was never.</summary>

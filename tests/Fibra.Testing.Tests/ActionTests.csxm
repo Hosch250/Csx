@@ -263,6 +263,6 @@ Node Shapes(Action<string> onDone) {
   var join = UseEffectEvent((string a, string b) => a + b);
   var later = UseEffectEvent(async () => { await Task.CompletedTask; return "async"; });
   var done = UseEffectEvent((string text) => onDone(text));
-  UseEffect(async () => done($"{one()} {twice(1)} {join("a", "b")} 7 {await later()}"), []);
+  UseEffect(async _ => done($"{one()} {twice(1)} {join("a", "b")} 7 {await later()}"), []);
   return null;
 }

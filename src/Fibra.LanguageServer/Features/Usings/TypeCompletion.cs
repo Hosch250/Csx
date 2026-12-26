@@ -2,7 +2,7 @@ using Fibra.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Usings;
 
 /// <summary>Types from namespaces that the file doesn't import. Roslyn only offers those to its own editors.</summary>
 internal static class TypeCompletion
@@ -18,10 +18,10 @@ internal static class TypeCompletion
         if (parent is null || parent.AncestorsAndSelf().Any(n => n is UsingDirectiveSyntax or AttributeSyntax or QualifiedNameSyntax)) return [];
 
         var first = char.ToUpperInvariant(request.File.Text[start]);
-        return Imports.Namespaces(model.Compilation).SelectMany(space => space.GetTypeMembers())
+        return [.. Imports.Namespaces(model.Compilation).SelectMany(space => space.GetTypeMembers())
             .Where(type => char.ToUpperInvariant(type.Name.FirstOrDefault()) == first && Imports.IsMissing(model, position, type))
             .DistinctBy(type => (type.ContainingNamespace.ToDisplayString(), type.Name, type.Arity > 0))
-            .Select(type => Item(request, model, position, type)).ToList();
+            .Select(type => Item(request, model, position, type))];
     }
 
     /// <summary>After a dot, there are no keywords. Where a new name goes, there are no namespaces.</summary>

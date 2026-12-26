@@ -122,6 +122,6 @@ public sealed class MappedText(string text, IReadOnlyList<MappedSegment> segment
             return this;
         }
 
-        public MappedText Build() => new(_text.ToString(), _segments.ToArray());
+        public MappedText Build() => new(_text.ToString(), [.. _segments]);
     }
 }

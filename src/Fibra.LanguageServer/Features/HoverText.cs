@@ -1,11 +1,11 @@
 using System.Xml.Linq;
 using Fibra.Compiler;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.QuickInfo;
-using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 internal static class HoverText
 {

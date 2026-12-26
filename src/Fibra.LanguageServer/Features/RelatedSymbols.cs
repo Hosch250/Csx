@@ -1,6 +1,7 @@
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>
 /// One component or prop in a .csxm file becomes several C# symbols: the class, its helpers and the proxies of a [Lazy]
@@ -33,8 +34,10 @@ internal static class RelatedSymbols
         return HelperNames(type.Name).SelectMany(name => type.ContainingNamespace.GetTypeMembers(name)).FirstOrDefault(IsComponent);
     }
 
+    private static readonly string[] HelperEndings = ["Value", "Entry", "Code"];
+
     /// <summary>"Card" for "__CardValue", "__CardEntry" and "__CardCode".</summary>
-    private static IEnumerable<string> HelperNames(string name) => new[] { "Value", "Entry", "Code" }
+    private static IEnumerable<string> HelperNames(string name) => HelperEndings
         .Where(end => name.StartsWith("__", StringComparison.Ordinal) && name.EndsWith(end, StringComparison.Ordinal))
         .Select(end => name[2..^end.Length]);
 

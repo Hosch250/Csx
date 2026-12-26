@@ -1,6 +1,10 @@
-using Fibra.Compiler;
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Features.Emmet;
+using Fibra.LanguageServer.Features.Usings;
+using Fibra.LanguageServer.Fixes;
+using Fibra.LanguageServer.Formatting;
 using Fibra.LanguageServer.Protocol;
-using Microsoft.CodeAnalysis.Text;
+using Fibra.LanguageServer.Workspaces;
 using StreamJsonRpc;
 
 namespace Fibra.LanguageServer;
@@ -30,7 +34,7 @@ internal sealed class Server
     public object Initialize(InitializeParams parameters)
     {
         var uris = parameters.WorkspaceFolders?.Select(folder => folder.Uri) ?? (parameters.RootUri is { } root ? [root] : []);
-        _folders = uris.Select(Conversions.ToPath).Select(FolderOf).ToList();
+        _folders = [.. uris.Select(Conversions.ToPath).Select(FolderOf)];
         _isVisualStudio = parameters.Capabilities is { IsVisualStudio: true };
         // Visual Studio is asked whatever it says.
         _editorWatchesFiles = _isVisualStudio || parameters.Capabilities?.Workspace?.DidChangeWatchedFiles?.DynamicRegistration == true;
@@ -140,7 +144,7 @@ internal sealed class Server
     public Task<CompletionList?> Completion(CompletionParams parameters, CancellationToken cancel) => OnFile<CompletionList>(parameters.TextDocument, async (snapshot, file) =>
     {
         var trigger = parameters.Context is { TriggerKind: 2, TriggerCharacter: [var typed] } ? typed : (char?)null;
-        var list = await LanguageServer.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel);
+        var list = await Features.Completion.GetAsync(snapshot, file, file.Text.ToOffset(parameters.Position), trigger, _csharpCompletion, cancel);
         return _isVisualStudio ? VisualStudio.Indented(list, file) : list;
     }, cancel);
 
@@ -174,12 +178,12 @@ internal sealed class Server
 
     [JsonRpcMethod("textDocument/prepareRename", UseSingleObjectParameterDeserialization = true)]
     public Task<PrepareRename?> PrepareRename(PositionParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument,
-        (snapshot, file) => LanguageServer.Rename.PrepareAsync(snapshot, file, file.Text.ToOffset(parameters.Position), cancel), cancel);
+        (snapshot, file) => Features.Rename.PrepareAsync(snapshot, file, file.Text.ToOffset(parameters.Position), cancel), cancel);
 
     [JsonRpcMethod("textDocument/rename", UseSingleObjectParameterDeserialization = true)]
     public Task<WorkspaceEdit?> Rename(RenameParams parameters, CancellationToken cancel) => OnFile(parameters.TextDocument, async (snapshot, file) =>
     {
-        try { return await LanguageServer.Rename.GetEditAsync(snapshot, file, file.Text.ToOffset(parameters.Position), parameters.NewName, cancel); }
+        try { return await Features.Rename.GetEditAsync(snapshot, file, file.Text.ToOffset(parameters.Position), parameters.NewName, cancel); }
         catch (ArgumentException error) { throw new LocalRpcException(error.Message) { ErrorCode = -32803 /* RequestFailed */ }; }
     }, cancel);
 
@@ -197,7 +201,7 @@ internal sealed class Server
 
     [JsonRpcMethod("textDocument/formatting", UseSingleObjectParameterDeserialization = true)]
     public Task<List<TextEdit>?> Format(FormattingParams parameters, CancellationToken cancel) => OnFile<List<TextEdit>>(parameters.TextDocument, async (snapshot, file) =>
-        await Formatting.GetAsync(snapshot, file, parameters.Options, parameters.Range is { } range ? file.Text.ToSpan(range) : null, cancel), cancel);
+        await DocumentFormatting.GetAsync(snapshot, file, parameters.Options, parameters.Range is { } range ? file.Text.ToSpan(range) : null, cancel), cancel);
 
     [JsonRpcMethod("textDocument/rangeFormatting", UseSingleObjectParameterDeserialization = true)]
     public Task<List<TextEdit>?> FormatRange(FormattingParams parameters, CancellationToken cancel) => Format(parameters, cancel);

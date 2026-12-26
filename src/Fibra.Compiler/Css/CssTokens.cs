@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Fibra.Compiler;
+namespace Fibra.Compiler.Css;
 
 /// <summary>As much of CSS's syntax as it takes to find names: what is a comment, a string, a URL or a name.</summary>
 internal static class CssTokens
@@ -90,7 +90,7 @@ internal static class CssTokens
             text = css.Substring(start, 1);
             return start + 1;
         }
-        var code = int.Parse(css.Substring(start, end - start), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var code = int.Parse(css[start..end], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         text = code is 0 or > 0x10FFFF or >= 0xD800 and <= 0xDFFF ? "\uFFFD" : char.ConvertFromUtf32(code);
         return end < css.Length && char.IsWhiteSpace(css[end]) ? end + 1 : end;
     }

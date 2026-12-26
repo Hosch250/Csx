@@ -2,7 +2,7 @@ using Fibra.Compiler;
 using Fibra.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>The props of a component, or the attributes of an HTML element, that a tag doesn't have yet.</summary>
 internal static class AttributeCompletion
@@ -14,8 +14,8 @@ internal static class AttributeCompletion
         if (TagSymbols.MethodOf(element, request.File, model) is not { } method) return [];
 
         var taken = element.Attributes.Where(a => a != current).Select(a => a.Name).ToHashSet();
-        return Attributes(method).Where(a => !taken.Contains(a.Symbol.Name)).DistinctBy(a => a.Symbol.Name)
-            .Select(a => Item(request, a.Symbol, a.Type, a.IsRequired, hasValue: current.Value is not null)).ToList();
+        return [.. Attributes(method).Where(a => !taken.Contains(a.Symbol.Name)).DistinctBy(a => a.Symbol.Name)
+            .Select(a => Item(request, a.Symbol, a.Type, a.IsRequired, hasValue: current.Value is not null))];
     }
 
     private static IEnumerable<(ISymbol Symbol, ITypeSymbol Type, bool IsRequired)> Attributes(IMethodSymbol method)

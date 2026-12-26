@@ -1,5 +1,3 @@
-using static Fibra.State;
-
 namespace Fibra.Tests;
 
 /// <summary>ErrorBoundary, Suspense with lazy components, and Portal.</summary>
@@ -109,13 +107,15 @@ public class BoundaryTests
     public void Boundaries_catch_errors_in_effects(string where)
     {
         Setter<int>? update = null;
-        Action Throw = () => throw new FormatException(where);
+        void Throw() => throw new FormatException(where);
         _host.Render(Boundary(null, Probe.Create(() =>
         {
             (var n, update) = UseState(0);
             if (where == "effect") UseEffect(Throw, Deps.Once);
             if (where == "layout effect") UseLayoutEffect(Throw, Deps.Once);
+#pragma warning disable CSX1004 // It ends right away.
             if (where == "async effect") UseEffect(async () => { await Task.CompletedTask; Throw(); }, Deps.Once);
+#pragma warning restore CSX1004
             if (where == "cleanup") UseEffect(() => Throw, [n]);
             return "content";
         })));
@@ -189,7 +189,7 @@ public class BoundaryTests
     }
 
     /// <summary>Shows "home", or the lazy page in the same Suspense.</summary>
-    private (Setter<int> SetPage, Setter<int> SetCount, TransitionStarter Start) RenderPages(LazyCode code, Func<int, Element> page)
+    private (Setter<int> SetPage, Setter<int> SetCount, TransitionStarter Start) RenderPages(Func<int, Element> page)
     {
         (Setter<int>, Setter<int>, TransitionStarter) result = default;
         _host.Render(Boundary(null, Probe.Create(() =>
@@ -207,7 +207,7 @@ public class BoundaryTests
     public void A_transition_keeps_the_old_page_until_code_has_loaded()
     {
         var code = new LazyCode();
-        var (setPage, setCount, start) = RenderPages(code, _ => code.Create(() => "page"));
+        var (setPage, setCount, start) = RenderPages(_ => code.Create(() => "page"));
         start(() => setPage(1));
         Assert.Equal("pending 0 home", _host.Settle());
         Assert.False(_host.HasTransition);
@@ -222,7 +222,7 @@ public class BoundaryTests
     public void A_transition_shows_the_fallback_of_a_new_suspense()
     {
         var code = new LazyCode();
-        var (setPage, _, start) = RenderPages(code, _ => Suspense.Create(fallback: "inner", children: [code.Create(() => "page")]));
+        var (setPage, _, start) = RenderPages(_ => Suspense.Create(fallback: "inner", children: [code.Create(() => "page")]));
         start(() => setPage(1));
         Assert.Equal("0 inner", _host.Settle());
         code.Loading.SetResult();
@@ -233,7 +233,7 @@ public class BoundaryTests
     public void Leaving_a_page_that_still_loads_ends_the_transition()
     {
         var code = new LazyCode();
-        var (setPage, _, start) = RenderPages(code, _ => code.Create(() => "page"));
+        var (setPage, _, start) = RenderPages(_ => code.Create(() => "page"));
         start(() => setPage(1));
         _host.Settle();
         start(() => setPage(0));
@@ -246,7 +246,7 @@ public class BoundaryTests
     public void Code_that_fails_in_a_transition_goes_to_the_boundary_after_one_try()
     {
         var code = new LazyCode();
-        var (setPage, _, start) = RenderPages(code, _ => code.Create(() => "page"));
+        var (setPage, _, start) = RenderPages(_ => code.Create(() => "page"));
         start(() => setPage(1));
         _host.Settle();
         code.Loading.SetException(new IOException("offline"));
@@ -258,7 +258,7 @@ public class BoundaryTests
     public void An_urgent_update_to_lazy_content_still_shows_the_fallback()
     {
         var code = new LazyCode();
-        var (setPage, _, start) = RenderPages(code, _ => code.Create(() => "page"));
+        var (setPage, _, start) = RenderPages(_ => code.Create(() => "page"));
         start(() => setPage(1));
         _host.Settle();
         setPage(2);

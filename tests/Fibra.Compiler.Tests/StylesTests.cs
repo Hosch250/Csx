@@ -1,3 +1,4 @@
+using Fibra.Compiler.Css;
 using Microsoft.CodeAnalysis;
 
 namespace Fibra.Compiler.Tests;

@@ -1,4 +1,6 @@
 using Fibra.Browser;
+using Fibra.Testing.Pages;
+using Fibra.Testing.Queries;
 
 namespace Fibra.Testing;
 
@@ -28,7 +30,7 @@ public sealed class TestElement : TestQueries, IEquatable<TestElement>
     /// <summary>What a control holds. For a select, that's the value of the selected option.</summary>
     public string Value => Current.Value;
     /// <summary>The values of all selected options of a select.</summary>
-    public IReadOnlyList<string> SelectedValues => Current.SelectedOptions.Select(option => option.Value).ToList();
+    public IReadOnlyList<string> SelectedValues => [.. Current.SelectedOptions.Select(option => option.Value)];
     /// <summary>Whether a checkbox or radio button is checked.</summary>
     public bool IsChecked => Current.IsChecked;
     /// <summary>Whether it's a disabled control, or in one.</summary>
@@ -62,7 +64,7 @@ public sealed class TestElement : TestQueries, IEquatable<TestElement>
     /// <summary>Selects exactly these options of a select, by their text or value.</summary>
     public void Select(params string[] options) => Act(user => user.Select(Node, options));
     /// <summary>Chooses files in a file input. <see cref="TestFile"/> creates them.</summary>
-    public void Upload(params Browser.File[] files) => Act(user => user.Upload(Node, files.Select(file => (PageBlob)file.Handle).ToList()));
+    public void Upload(params Browser.File[] files) => Act(user => user.Upload(Node, [.. files.Select(file => (PageBlob)file.Handle)]));
     /// <summary>Moves the mouse over it.</summary>
     public void Hover() => Act(user => user.Hover(Node));
     /// <summary>Moves the mouse away from everything.</summary>

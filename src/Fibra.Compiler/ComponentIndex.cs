@@ -34,10 +34,10 @@ public sealed class ComponentIndex : IEquatable<ComponentIndex>
     /// <param name="html">Null when the elements aren't known, and then their attributes aren't checked.</param>
     public ComponentIndex(IEnumerable<ComponentSignature> signatures, HtmlCatalog? html = null)
     {
-        _all = signatures.ToArray();
+        _all = [.. signatures];
         Html = html;
         var names = new HashSet<string>(_all.Where(s => s.Rest != RestKind.None || s.ChildrenFunction is not null || s.Callbacks.Count > 0).Select(s => s.Name));
-        _special = _all.Where(s => names.Contains(s.Name)).ToArray();
+        _special = [.. _all.Where(s => names.Contains(s.Name))];
     }
 
     public HtmlCatalog? Html { get; }
@@ -60,7 +60,7 @@ public sealed class ComponentIndex : IEquatable<ComponentIndex>
 
     private IEnumerable<ComponentSignature> Named(string tagName)
     {
-        var name = tagName.Substring(tagName.LastIndexOf('.') + 1);
+        var name = tagName[(tagName.LastIndexOf('.') + 1)..];
         return _special.Where(s => s.Name == name);
     }
 

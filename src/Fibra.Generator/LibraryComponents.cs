@@ -64,7 +64,7 @@ public static class LibraryComponents
         var callbacks = parameters.Where(p => PropType(p) is INamedTypeSymbol { Name: "Action", Arity: 1, ContainingNamespace.Name: "System" });
         return new(name, props, rest is null ? "" : "@" + rest.Name, kind, rest?.Type.Name ?? "",
             ChildrenFunction: children?.TypeKind == TypeKind.Delegate ? children.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat).TrimEnd('?') : null,
-            Callbacks: callbacks.Select(p => p.Name).ToList());
+            Callbacks: [.. callbacks.Select(p => p.Name)]);
     }
 
     /// <summary>A prop with a default is an Optional&lt;T&gt; parameter.</summary>

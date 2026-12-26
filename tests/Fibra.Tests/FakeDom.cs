@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Text;
-using Fibra.Browser;
 
 namespace Fibra.Tests;
 
@@ -149,7 +148,7 @@ internal sealed class CommitReader(byte[] bytes, Dictionary<int, FakeNode> nodes
 
     private void Log(string operation) => log.Add(operation);
 
-    private string[] Strings() => Enumerable.Range(0, Int()).Select(_ => String()).ToArray();
+    private string[] Strings() => [.. Enumerable.Range(0, Int()).Select(_ => String())];
 
     private int Int()
     {

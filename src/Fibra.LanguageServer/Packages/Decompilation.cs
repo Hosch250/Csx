@@ -6,7 +6,7 @@ using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.TypeSystem;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Packages;
 
 /// <summary>Turns a type in a DLL back into C#.</summary>
 internal static class Decompilation

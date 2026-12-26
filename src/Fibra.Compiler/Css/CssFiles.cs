@@ -1,4 +1,4 @@
-namespace Fibra.Compiler;
+namespace Fibra.Compiler.Css;
 
 /// <summary>What the generator and the build task must agree on about a CSS file. Fibra.Build compiles this file too.</summary>
 public static class CssFiles
@@ -13,8 +13,8 @@ public static class CssFiles
         var directory = projectDirectory.Replace('\\', '/').TrimEnd('/') + "/";
         path = path.Replace('\\', '/');
         return path.StartsWith(directory, StringComparison.OrdinalIgnoreCase)
-            ? path.Substring(directory.Length)
-            : path.Substring(path.LastIndexOf('/') + 1);
+            ? path[directory.Length..]
+            : path[(path.LastIndexOf('/') + 1)..];
     }
 
     /// <summary>What makes a file's class names unique. The same on every machine, so that builds are reproducible.</summary>

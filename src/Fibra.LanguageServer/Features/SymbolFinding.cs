@@ -1,12 +1,12 @@
-using Fibra.Compiler;
+using Fibra.LanguageServer.Packages;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using Location = Microsoft.CodeAnalysis.Location;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>A name in a .csxm or .cs file.</summary>
 internal sealed record SourceSpan(string Path, SourceText Text, TextSpan Span)
@@ -39,7 +39,7 @@ internal static class SymbolFinding
     public static async Task<List<SourceSpan>> DeclarationsAsync(Snapshot snapshot, ISymbol symbol, CancellationToken cancel)
     {
         var symbols = await RelatedSymbols.ExpandAsync(snapshot, symbol, cancel);
-        return symbols.SelectMany(s => s.Locations).Select(l => ToSource(snapshot, l)).OfType<SourceSpan>().Distinct().ToList();
+        return [.. symbols.SelectMany(s => s.Locations).Select(l => ToSource(snapshot, l)).OfType<SourceSpan>().Distinct()];
     }
 
     /// <summary>Like its declarations, but also opens the CSS file of a constant, and the source of a package.</summary>
@@ -57,7 +57,7 @@ internal static class SymbolFinding
         foreach (var related in await RelatedSymbols.ExpandAsync(snapshot, symbol, cancel))
             foreach (var referenced in await SymbolFinder.FindReferencesAsync(related, snapshot.Solution, cancel))
                 found.AddRange(referenced.Locations.Where(l => !l.IsImplicit).Select(l => ToSource(snapshot, l.Location)).OfType<SourceSpan>());
-        return found.Distinct().ToList();
+        return [.. found.Distinct()];
     }
 
     /// <summary>Null for a location in generated code that no source text corresponds to.</summary>

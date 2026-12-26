@@ -295,7 +295,7 @@ public sealed partial class Root
         if (!_buffer.IsEmpty) _host.Commit(_buffer.Take());
     }
 
-    internal string NewId() => $"fibra-{Interlocked.Increment(ref _lastId)}";
+    internal static string NewId() => $"fibra-{Interlocked.Increment(ref _lastId)}";
     internal void Warn(string message) => _host.Warn(message);
     internal IJsObject GetNode(int id) => _host.GetNode(id);
     internal void RegisterContainer(int id, DomElement element) => _host.RegisterContainer(id, element.Handle);

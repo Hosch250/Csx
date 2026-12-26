@@ -1,10 +1,13 @@
 using System.Text.Json;
 using Fibra.CodeFixes;
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Features.Usings;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Fixes;
 
 /// <summary>What the editor offers to do about an error or warning. For missing using directives, there's <see cref="UsingFixes"/>.</summary>
 internal static class QuickFixes
@@ -32,7 +35,7 @@ internal static class QuickFixes
         return found.Id switch
         {
             "CSX1201" => KeyFix.Find(check, found, cancel) is { } key ? [key] : [],
-            _ => CSharpFixes.For(check, found, cancel).ToList(),
+            _ => [.. CSharpFixes.For(check, found, cancel)],
         };
     }
 

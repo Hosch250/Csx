@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Emmet;
 
 /// <summary>Reads Emmet abbreviations: "ul.list>li.item$*3>a[href=#]{Item $}".</summary>
 internal sealed class EmmetParser

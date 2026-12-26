@@ -27,11 +27,11 @@ public sealed class DescribeLazyFiles : Microsoft.Build.Utilities.Task
                     from bundle in LazyBundles
                     where bundle.ItemSpec == endpoint.GetMetadata("AssetFile")
                     select (File: endpoint.ItemSpec, LoadedBy: bundle.GetMetadata("LoadedBy")));
-        Variables = (from file in files.Distinct()
+        Variables = [.. from file in files.Distinct()
                      where !Trimmed.Contains(file.File)
                      from assembly in file.LoadedBy.Split('|')
                      group file.File by assembly into load
-                     select Variable(load.Key, load)).ToArray();
+                     select Variable(load.Key, load)];
         return true;
     }
 

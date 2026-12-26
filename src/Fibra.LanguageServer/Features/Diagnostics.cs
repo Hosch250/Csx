@@ -1,5 +1,6 @@
 using Fibra.Compiler;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
@@ -8,7 +9,7 @@ using DiagnosticSeverity = Fibra.LanguageServer.Protocol.DiagnosticSeverity;
 using RoslynDiagnostic = Microsoft.CodeAnalysis.Diagnostic;
 using RoslynSeverity = Microsoft.CodeAnalysis.DiagnosticSeverity;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>An error or warning, as the editor shows it and as it was found: by the lowering or by Roslyn.</summary>
 internal sealed record Problem(Diagnostic Shown, CsxDiagnostic? FromLowering = null, RoslynDiagnostic? FromRoslyn = null);
@@ -21,8 +22,8 @@ internal sealed record CheckedFile(CsxFile File, Document Document, SemanticMode
 internal static class Diagnostics
 {
     public static async Task<List<Diagnostic>> GetAsync(Snapshot snapshot, CsxFile file, CancellationToken cancel) =>
-        (await CheckAsync(snapshot, file, cancel)).Problems.Select(p => p.Shown).Distinct()
-            .OrderBy(d => d.Range.Start.Line).ThenBy(d => d.Range.Start.Character).ToList();
+        [.. (await CheckAsync(snapshot, file, cancel)).Problems.Select(p => p.Shown).Distinct()
+            .OrderBy(d => d.Range.Start.Line).ThenBy(d => d.Range.Start.Character)];
 
     public static async Task<CheckedFile> CheckAsync(Snapshot snapshot, CsxFile file, CancellationToken cancel)
     {

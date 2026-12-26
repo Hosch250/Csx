@@ -112,10 +112,10 @@ public static partial class Html
         public SelectValue? value { init => Control = Control with { Selected = ToList(value) ?? Control.Selected }; }
         public SelectValue? defaultValue { init => Control = Control with { DefaultSelected = ToList(value) ?? Control.DefaultSelected }; }
 
-        private static IReadOnlyList<string>? ToList(SelectValue? value) => value?.Value switch
+        private static string[]? ToList(SelectValue? value) => value?.Value switch
         {
             null => null,
-            IEnumerable<string> list => list.ToArray(),
+            IEnumerable<string> list => [.. list],
             var single => [AttributeText.Of(single)!],
         };
     }

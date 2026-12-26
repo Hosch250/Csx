@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Emmet;
 
 /// <summary>Writes an abbreviation as CSX, with stops for the caret where something is left to fill in.</summary>
 /// <param name="isTag">Whether there's an element or component with a name.</param>
@@ -65,7 +65,7 @@ internal sealed partial class EmmetWriter(Func<string, bool> isTag, Func<string,
         var name = node.Name is null ? ImpliedName(parent) : Fill(node.Name);
         if (!isTag(name) || WriteAll(node.Children, name, number, count) is not { } children) return null;
 
-        var open = $"<{name}{ClassAttribute(node.Classes.Select(Fill).ToList())}{string.Concat(AttributesOf(node, name).Select(a => Write(a, Fill)))}";
+        var open = $"<{name}{ClassAttribute([.. node.Classes.Select(Fill)])}{string.Concat(AttributesOf(node, name).Select(a => Write(a, Fill)))}";
         var text = node.Text is null ? "" : Fill(node.Text);
         if (children.Count == 0 && text == "")
             return Void.Contains(name) || char.IsUpper(name[0]) ? open + "/>" : $"{open}>{Stop}</{name}>";

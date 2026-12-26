@@ -1,7 +1,8 @@
 using Fibra.Compiler;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>Keeps open and close tags together while typing.</summary>
 internal static class TagEditing

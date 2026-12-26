@@ -1,5 +1,3 @@
-using static Fibra.State;
-
 namespace Fibra.Tests;
 
 /// <summary>UseTransition, UseDeferredValue, and rendering that stops and starts over.</summary>
@@ -274,8 +272,8 @@ public class TransitionTests
     {
         var value = 0;
         Action? changed = null;
-        Func<Action, Action> subscribe = check => { changed += check; return () => changed -= check; };
-        Element Reader() => Probe.Create(() => UseSyncExternalStore(subscribe, () => value));
+        Action Subscribe(Action check) { changed += check; return () => changed -= check; }
+        Element Reader() => Probe.Create(() => UseSyncExternalStore(Subscribe, () => value));
         Setter<int>? set = null;
         _host.Render(Probe.Create(() => { (var n, set) = UseState(0); return Html.p(null, n, Reader(), Reader(), Reader()); }));
         _host.Settle();

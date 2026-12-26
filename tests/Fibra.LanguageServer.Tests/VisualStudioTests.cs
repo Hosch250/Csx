@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fibra.LanguageServer.Formatting;
 using Fibra.LanguageServer.Protocol;
 using StreamJsonRpc;
 

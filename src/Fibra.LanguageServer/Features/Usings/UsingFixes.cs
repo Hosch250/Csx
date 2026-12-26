@@ -1,9 +1,10 @@
 using System.Text.Json;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Usings;
 
 /// <summary>The quick fix "using X;" for a name that isn't found.</summary>
 internal static class UsingFixes

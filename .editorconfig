@@ -1,0 +1,34 @@
+root = true
+
+# The code style that differs from the defaults of .NET.
+
+[*.cs]
+# Unused usings. By default nothing lists them.
+dotnet_diagnostic.IDE0005.severity = suggestion
+
+[src/Fibra.{Core/Props,Html/ElementProps,Html/FormActions,Html/Values}.cs]
+# These are the names of attributes, as in React.
+dotnet_diagnostic.IDE1006.severity = none
+
+[src/Fibra.{Html/FormActions,LanguageServer/Server,Router/Navigation}.cs]
+# Members that don't use "this" can't be static here: callers reach them through an object.
+dotnet_diagnostic.CA1822.severity = none
+
+[src/Fibra.Core/State.cs]
+# The parameter of an overload that only makes null unambiguous.
+dotnet_diagnostic.IDE0060.severity = none
+
+[{samples,tests}/**.cs]
+# These are only about speed, which costs clarity in tests.
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.SYSLIB1045.severity = none
+
+[tests/Fibra.Tests/{KeyTests,NodeTests}.cs]
+# These test the conversions to Node.
+dotnet_diagnostic.IDE0221.severity = none
+
+[src/Fibra.LanguageServer/Formatting/FileIndentation.cs]
+# The Visual Studio extension compiles it too, for .NET Framework, which has no ranges.
+dotnet_diagnostic.IDE0057.severity = none

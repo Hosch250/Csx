@@ -1,9 +1,12 @@
+using System.Collections.Immutable;
 using Fibra.Compiler;
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Packages;
 
 /// <summary>A symbol that's compiled into a DLL.</summary>
 /// <param name="TypeName">Of the type that it is or is in, as in metadata: "Acme.Table`1+Row".</param>
@@ -83,7 +86,7 @@ internal sealed record PackageSymbol(string AssemblyPath, string TypeName, IName
         _ => type.Name,
     };
 
-    private static IEnumerable<IParameterSymbol> ParametersOf(ISymbol symbol) => symbol switch
+    private static ImmutableArray<IParameterSymbol> ParametersOf(ISymbol symbol) => symbol switch
     {
         IMethodSymbol method => method.Parameters,
         IPropertySymbol property => property.Parameters,

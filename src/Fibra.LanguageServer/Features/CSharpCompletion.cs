@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using Fibra.LanguageServer.Features.Usings;
 using Fibra.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Completion;
@@ -7,7 +8,7 @@ using Microsoft.CodeAnalysis.Tags;
 using CompletionItem = Fibra.LanguageServer.Protocol.CompletionItem;
 using RoslynItem = Microsoft.CodeAnalysis.Completion.CompletionItem;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>Roslyn's completion, for the C# in a .csxm file.</summary>
 internal sealed class CSharpCompletion

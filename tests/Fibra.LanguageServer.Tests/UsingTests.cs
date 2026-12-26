@@ -1,3 +1,4 @@
+using Fibra.LanguageServer.Features.Usings;
 using Fibra.LanguageServer.Protocol;
 using Microsoft.CodeAnalysis.Text;
 

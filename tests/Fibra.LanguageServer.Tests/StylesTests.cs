@@ -1,3 +1,4 @@
+using Fibra.LanguageServer.Features;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Fibra.LanguageServer.Tests;

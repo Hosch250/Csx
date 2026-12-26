@@ -1,4 +1,6 @@
-namespace Fibra.Testing;
+using Fibra.Testing.Pages;
+
+namespace Fibra.Testing.Queries;
 
 /// <summary>Something to look for.</summary>
 /// <param name="Description">Follows "with" in messages.</param>
@@ -38,6 +40,3 @@ internal sealed record TextMatch(string? Text, Func<string, bool>? Condition)
     public bool Matches(string actual) => Condition is null ? actual == Text : actual != "" && Condition(actual);
     public string Describe(string what) => Condition is null ? $"the {what} \"{Text}\"" : $"a {what} that meets the condition";
 }
-
-/// <summary>A query found no element, or several where it should find one.</summary>
-public sealed class QueryException(string message) : Exception(message);

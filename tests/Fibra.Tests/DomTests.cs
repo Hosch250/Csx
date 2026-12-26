@@ -1,5 +1,3 @@
-using Fibra.Browser;
-
 namespace Fibra.Tests;
 
 /// <summary>Attributes, refs, events and form controls.</summary>
@@ -150,7 +148,7 @@ public class DomTests
     [Fact]
     public void Radio_buttons_of_a_group_are_restored_together()
     {
-        Element Radio(bool isOn) => Html.input(new() { type = "radio", name = "g", @checked = isOn });
+        static Element Radio(bool isOn) => Html.input(new() { type = "radio", name = "g", @checked = isOn });
         _host.Render(Html.div(null, Radio(true), Radio(false)));
         var (first, second) = (_host.All("input").First(), _host.All("input").Last());
         (first.Checked, second.Checked) = (false, true); // as the browser does on a click
@@ -161,7 +159,7 @@ public class DomTests
     [Fact]
     public void A_select_is_set_after_its_options()
     {
-        Node Tree(params string[] options) => Html.select(new() { value = "b" }, Html.Child(options.Select(o => Html.option(new() { key = o, value = o }))));
+        static Node Tree(params string[] options) => Html.select(new() { value = "b" }, Html.Child(options.Select(o => Html.option(new() { key = o, value = o }))));
         _host.Render(Tree("a", "b"));
         Assert.Equal(["b"], _host.Find("select").Selected);
         _host.Render(Html.select(new() { multiple = true, value = new[] { "a", "c" } }));

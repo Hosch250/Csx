@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features.Usings;
 
 /// <summary>Types that exist but need a using directive.</summary>
 internal static class Imports

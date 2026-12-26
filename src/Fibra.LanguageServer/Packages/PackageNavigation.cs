@@ -1,6 +1,8 @@
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Packages;
 
 /// <summary>
 /// Go to definition for what comes from a package (spec 8). It opens the original source if the package's debug

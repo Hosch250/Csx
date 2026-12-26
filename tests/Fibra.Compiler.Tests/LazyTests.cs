@@ -15,12 +15,12 @@ public class LazyTests
     [Fact]
     public async Task Apps_get_proxies_with_the_same_props()
     {
-        var library = await Library("""
+        var (library, diagnostics) = await Library("""
             namespace Reports;
             [Lazy] public Node ReportsPage(DateOnly from, int days = 7, string? title, [Rest] Html.HtmlProps? rest) => <p {...rest}>{title}{days}</p>;
             [Lazy] public Node Rows<T>(IReadOnlyList<T> items, Func<T, Node> children) where T : notnull => <ul>{items.Select(children)}</ul>;
             """);
-        Assert.Empty(library.Diagnostics);
+        Assert.Empty(diagnostics);
         var app = await Harness.Compile(new()
         {
             ["App.csxm"] = """
@@ -33,7 +33,7 @@ public class LazyTests
                   </Suspense>
                 );
                 """,
-        }, libraries: library.Reference);
+        }, libraries: library);
         Assert.Empty(app.Diagnostics);
         Assert.Equal("App", app.Compilation.GetTypeByMetadataName("Reports.ReportsPage")!.ContainingAssembly.Name);
     }
@@ -41,8 +41,8 @@ public class LazyTests
     [Fact]
     public async Task Other_types_of_the_lazy_project_cannot_be_used()
     {
-        var library = await Library("namespace Reports; public record Row(int Id); [Lazy] public Node Page() => <p/>;");
-        var app = await Harness.Compile(new() { ["App.csxm"] = "using Reports;\nNode A() => <p>{new Row(1).Id}</p>;" }, libraries: library.Reference);
+        var (library, _) = await Library("namespace Reports; public record Row(int Id); [Lazy] public Node Page() => <p/>;");
+        var app = await Harness.Compile(new() { ["App.csxm"] = "using Reports;\nNode A() => <p>{new Row(1).Id}</p>;" }, libraries: library);
         Assert.Equal("CSX0310", Assert.Single(app.Diagnostics).Id);
     }
 
@@ -52,8 +52,8 @@ public class LazyTests
     [InlineData("")]
     public async Task Programs_that_are_not_apps_can_use_them(string attribute, params string[] expected)
     {
-        var library = await Library("namespace Reports; public record Row(int Id); [Lazy] public Node Page() => <p/>;");
-        var program = await Harness.Compile(new() { ["Program.cs"] = attribute + "\n_ = new Reports.Row(1);" }, kind: OutputKind.ConsoleApplication, libraries: library.Reference);
+        var (library, _) = await Library("namespace Reports; public record Row(int Id); [Lazy] public Node Page() => <p/>;");
+        var program = await Harness.Compile(new() { ["Program.cs"] = attribute + "\n_ = new Reports.Row(1);" }, kind: OutputKind.ConsoleApplication, libraries: library);
         Assert.Equal(expected, program.Diagnostics.Select(d => d.Id));
     }
 

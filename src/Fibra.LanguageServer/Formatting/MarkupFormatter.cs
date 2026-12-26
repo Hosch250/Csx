@@ -1,7 +1,6 @@
 using Fibra.Compiler;
-using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Formatting;
 
 /// <summary>
 /// Writes a file with the markup indented: children one step deeper than their element, and attributes on lines of their

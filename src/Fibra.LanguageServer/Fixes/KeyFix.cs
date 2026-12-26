@@ -1,11 +1,12 @@
 using Fibra.CodeFixes;
 using Fibra.Compiler;
+using Fibra.LanguageServer.Features;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Fixes;
 
 /// <summary>CSX1201: adds a key to an element in a list, when the item has one.</summary>
 internal static class KeyFix

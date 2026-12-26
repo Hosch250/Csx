@@ -1,8 +1,7 @@
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.Compiler;
+namespace Fibra.Compiler.Css;
 
 /// <summary>Writes the class with a constant for each class name in a .module.css file (spec 5.12).</summary>
 public static class StylesWriter
@@ -11,7 +10,7 @@ public static class StylesWriter
     {
         var module = new CssModule(css);
         var relativePath = project.RelativePath(path);
-        var fileName = relativePath.Substring(relativePath.LastIndexOf('/') + 1);
+        var fileName = relativePath[(relativePath.LastIndexOf('/') + 1)..];
         var className = ClassName(path);
 
         var constants = new Dictionary<string, string>();
@@ -30,8 +29,8 @@ public static class StylesWriter
     /// <summary>The class that has the constants of a .module.css file.</summary>
     public static string ClassName(string path)
     {
-        var fileName = path.Substring(path.LastIndexOfAny(['/', '\\']) + 1);
-        return ToPascalCase(fileName.Substring(0, fileName.Length - CssFiles.ModuleExtension.Length)) + "Styles";
+        var fileName = path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+        return ToPascalCase(fileName[..^CssFiles.ModuleExtension.Length]) + "Styles";
     }
 
     public static string ConstantName(CssClass use) => ToPascalCase(use.Name);

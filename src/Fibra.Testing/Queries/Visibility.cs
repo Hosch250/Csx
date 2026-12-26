@@ -1,4 +1,6 @@
-namespace Fibra.Testing;
+using Fibra.Testing.Pages;
+
+namespace Fibra.Testing.Queries;
 
 /// <summary>Whether a person can find an element. Only the page itself counts: a test doesn't load CSS files.</summary>
 internal static class Visibility

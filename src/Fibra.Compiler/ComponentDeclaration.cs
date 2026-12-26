@@ -15,7 +15,7 @@ internal sealed record ComponentDeclaration(
     public string Name => Identifier.ValueText;
     /// <summary>Whether its code loads on demand (spec 5.11).</summary>
     public bool IsLazy => HasAttribute(Attributes, "Lazy");
-    public IReadOnlyList<Prop> Props { get; } = ParameterList.Parameters.Where(p => p.Type is not null).Select(p => new Prop(p)).ToList();
+    public IReadOnlyList<Prop> Props { get; } = [.. ParameterList.Parameters.Where(p => p.Type is not null).Select(p => new Prop(p))];
 
     public static ComponentDeclaration? From(MemberDeclarationSyntax member) => member switch
     {
@@ -34,9 +34,9 @@ internal sealed record ComponentDeclaration(
         {
             var rest = Props.FirstOrDefault(p => p.IsRest);
             var kind = rest is null ? RestKind.None : rest.IsIntrinsicProps ? RestKind.Intrinsic : RestKind.Component;
-            return new(Name, Props.Where(p => p != rest).Select(p => p.PlainName).ToList(), rest?.Name ?? "", kind, rest?.TypeName ?? "", IsLazy,
+            return new(Name, [.. Props.Where(p => p != rest).Select(p => p.PlainName)], rest?.Name ?? "", kind, rest?.TypeName ?? "", IsLazy,
                 Props.FirstOrDefault(p => p.PlainName == "children" && p.IsFunction)?.Type.ToString().TrimEnd('?'),
-                Props.Where(p => p.IsCallback).Select(p => p.PlainName).ToList());
+                [.. Props.Where(p => p.IsCallback).Select(p => p.PlainName)]);
         }
     }
 

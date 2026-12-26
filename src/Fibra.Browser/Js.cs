@@ -35,7 +35,7 @@ public static class Js
     {
         var count = arguments.Length;
         while (count > 0 && arguments[count - 1] == Undefined) count--;
-        return arguments.Take(count).Select(a => a is JsObject wrapper ? wrapper.Handle : a).ToArray();
+        return [.. arguments.Take(count).Select(a => a is JsObject wrapper ? wrapper.Handle : a)];
     }
 
     public static string String(object? value) => value as string ?? "";
@@ -52,8 +52,8 @@ public static class Js
         value is IJsObject handle ? T.Wrap(handle) : null;
 
     /// <summary>Copies an array or a live collection. Null is an empty list.</summary>
-    public static IReadOnlyList<T> List<T>(object? value) where T : IJsWrapper<T> => Items(value).Select(Wrap<T>).ToArray();
-    public static IReadOnlyList<string> Strings(object? value) => Items(value).Select(String).ToArray();
+    public static IReadOnlyList<T> List<T>(object? value) where T : IJsWrapper<T> => [.. Items(value).Select(Wrap<T>)];
+    public static IReadOnlyList<string> Strings(object? value) => [.. Items(value).Select(String)];
 
     internal static IEnumerable<object?> Items(object? value)
     {

@@ -81,7 +81,7 @@ internal sealed class PropsWriter(DomBuffer buffer, Action<string> listen, Actio
     private static bool IsScriptUrl(string attribute, string value)
     {
         if (!UrlAttributes.Contains(attribute)) return false;
-        var url = new string(value.SkipWhile(c => c <= ' ').Where(c => c is not ('\t' or '\r' or '\n')).Take("javascript:".Length).ToArray());
+        var url = new string([.. value.SkipWhile(c => c <= ' ').Where(c => c is not ('\t' or '\r' or '\n')).Take("javascript:".Length)]);
         return url.Equals("javascript:", StringComparison.OrdinalIgnoreCase);
     }
 }

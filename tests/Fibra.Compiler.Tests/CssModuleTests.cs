@@ -1,3 +1,5 @@
+using Fibra.Compiler.Css;
+
 namespace Fibra.Compiler.Tests;
 
 public class CssModuleTests

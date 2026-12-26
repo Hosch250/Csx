@@ -16,10 +16,10 @@ public class NodeTests
         Assert.True(elements.IndexOf("item 1") < elements.IndexOf("item 3"));
         Assert.DoesNotContain("item 2", elements);
 
-        Func<int, Node> render = i => $"item {i}";
-        Assert.Contains("item 3", Render(Html.Child(items.Select(render))));
-        Func<int, Node?> renderNullable = i => i == 2 ? null : $"item {i}";
-        Assert.Contains("item 3", Render(Html.Child(items.Select(renderNullable))));
+        static Node Item(int i) => $"item {i}";
+        Assert.Contains("item 3", Render(Html.Child(items.Select(Item))));
+        static Node? NullableItem(int i) => i == 2 ? null : $"item {i}";
+        Assert.Contains("item 3", Render(Html.Child(items.Select(NullableItem))));
         Assert.Contains("item 1", Render(new List<Node> { "item 1", 2 }));
     }
 

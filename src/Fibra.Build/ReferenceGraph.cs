@@ -6,10 +6,10 @@ namespace Fibra.Build;
 /// <summary>What each assembly refers to, read from its metadata. No assembly is loaded.</summary>
 internal sealed class ReferenceGraph
 {
-    private readonly Dictionary<string, HashSet<string>> _references = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, HashSet<string>> _references = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The assemblies with [Lazy] components.</summary>
-    public HashSet<string> Lazy { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> Lazy { get; } = [with(StringComparer.OrdinalIgnoreCase)];
 
     public void Add(string path)
     {

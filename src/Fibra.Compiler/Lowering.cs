@@ -80,7 +80,7 @@ public sealed class Lowering
         var components = lowering.Members.Select(ComponentDeclaration.From).OfType<ComponentDeclaration>().ToList();
         var types = lowering.Members.Select(m => DeclaredType.From(m, path, lowering.NamespaceName)).OfType<DeclaredType>()
             .Concat(components.Select(c => new DeclaredType(lowering.NamespaceName, c.Name, c.TypeParameters?.Parameters.Count ?? 0, DeclaredType.Component, path)));
-        return new(components.Select(c => c.Signature).ToList(), types.ToList());
+        return new([.. components.Select(c => c.Signature)], [.. types]);
     }
 
     private TopLevelCode ParseCSharp(MappedText code) => TopLevelCode.Parse(code.Text, _options.ParseOptions);

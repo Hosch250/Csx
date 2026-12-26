@@ -76,7 +76,7 @@ public class KeyTests
     [Fact]
     public void Children_without_keys_match_by_position()
     {
-        Node Tree(bool withFirst) => Html.div(null, withFirst ? Item.Create("first") : null, Item.Create("second"));
+        static Node Tree(bool withFirst) => Html.div(null, withFirst ? Item.Create("first") : null, Item.Create("second"));
         _host.Render(Tree(true));
         _host.Click("second");
         Assert.Equal("<div><button>second1</button></div>", _host.Render(Tree(false)));
@@ -95,7 +95,7 @@ public class KeyTests
     [Fact]
     public void State_is_not_shared_between_lists_or_levels()
     {
-        Node Tree(bool swap)
+        static Node Tree(bool swap)
         {
             Node?[] one = [Item.Create("x", key: "k")], two = [Item.Create("y", key: "k")];
             return Html.div(null, Html.Child(swap ? two : one), Html.Child(swap ? one : two));
@@ -145,7 +145,7 @@ public class KeyTests
         _host.Render(Html.div(null, List("a", "b", "c"), List("c")));
         Assert.Contains("A list in <Probe> has a <li> without a key", Assert.Single(_host.Warnings));
 
-        _host.Render(Probe.Create(() => Html.Child(new[] { Item.Create("a", key: 1), Item.Create("b") })));
+        _host.Render(Probe.Create(() => Html.Child([Item.Create("a", key: 1), Item.Create("b")])));
         Assert.Contains("has a <Item> without a key", _host.Warnings.Last());
         Assert.Equal(2, _host.Warnings.Count);
     }
@@ -160,7 +160,7 @@ public class KeyTests
             Fragment.Create(children),
             Html.Child(new[] { "d", "e" }.Select(text => (Node)text)),
             Html.Child(new Node?[] { null, Html.li(new() { key = 1 }) }),
-            Html.Child(Array.Empty<Element>())));
+            Html.Child((Element[])[])));
         Assert.Empty(_host.Warnings);
     }
 

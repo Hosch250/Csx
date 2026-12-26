@@ -1,4 +1,6 @@
-namespace Fibra.Testing;
+using Fibra.Testing.Pages;
+
+namespace Fibra.Testing.Queries;
 
 internal static class TextOf
 {

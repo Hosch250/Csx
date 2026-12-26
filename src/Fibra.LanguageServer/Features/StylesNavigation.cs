@@ -1,8 +1,8 @@
-using Fibra.Compiler;
+using Fibra.Compiler.Css;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Features;
 
 /// <summary>Go to definition from the constants of a .module.css file to the file (spec 5.12).</summary>
 internal static class StylesNavigation

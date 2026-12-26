@@ -1,5 +1,3 @@
-using static Fibra.State;
-
 namespace Fibra.Tests;
 
 public class HookTests
@@ -75,8 +73,8 @@ public class HookTests
     {
         var value = 1;
         Action? changed = null;
-        Func<Action, Action> subscribe = callback => { changed += callback; return () => changed -= callback; };
-        _host.Render(Probe.Create(() => UseSyncExternalStore(subscribe, () => value)));
+        Action Subscribe(Action callback) { changed += callback; return () => changed -= callback; }
+        _host.Render(Probe.Create(() => UseSyncExternalStore(Subscribe, () => value)));
         value = 2; // before the subscription exists
         Assert.Equal("2", _host.Settle());
         value = 3;
@@ -127,7 +125,7 @@ public class HookTests
     public void Memo_components_render_only_for_other_props_or_contexts()
     {
         Label.Renders = 0;
-        Node Tree(string theme, string text) => ThemeContext.Create(theme, Html.p(null, Label.Create(text, "child")));
+        static Node Tree(string theme, string text) => ThemeContext.Create(theme, Html.p(null, Label.Create(text, "child")));
         Assert.Equal("<p>achildlight</p>", _host.Render(Tree("light", "a")));
         _host.Render(Tree("light", "a"));
         Assert.Equal(1, Label.Renders);
@@ -139,7 +137,7 @@ public class HookTests
     [Fact]
     public void Contexts_give_the_nearest_value_or_the_default()
     {
-        Element Reader() => Probe.Create(() => ThemeContext.Use());
+        static Element Reader() => Probe.Create(() => ThemeContext.Use());
         Assert.Equal("<div>default,a,b,a</div>", _host.Render(Html.div(null,
             Reader(), ",", ThemeContext.Create("a", Reader(), ",", ThemeContext.Create("b", Reader()), ",", Reader()))));
     }

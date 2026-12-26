@@ -46,7 +46,7 @@ public sealed partial class Parser
             _position++;
             ParseIdentifier();
         }
-        return _source.Substring(start, _position - start);
+        return _source[start.._position];
     }
 
     /// <summary>Reads "&lt;Order&gt;" up to its matching "&gt;". Null, with nothing read, when there's none.</summary>
@@ -132,7 +132,7 @@ public sealed partial class Parser
 
     private void AddText(List<IMarkupChild> children, int start, int end)
     {
-        var text = NormalizeText(_source.Substring(start, end - start));
+        var text = NormalizeText(_source[start..end]);
         if (text.Length > 0) children.Add(new MarkupText(WebUtility.HtmlDecode(text), TextSpan.FromBounds(start, end)));
     }
 

@@ -37,6 +37,8 @@ public readonly struct Children : IEnumerable<Node?>, IEquatable<Children>
         this.Select(node => node?.Value).SequenceEqual(other.Select(node => node?.Value));
     public override bool Equals(object? obj) => obj is Children other && Equals(other);
     public override int GetHashCode() => _nodes?.Length ?? 0;
+    public static bool operator ==(Children left, Children right) => left.Equals(right);
+    public static bool operator !=(Children left, Children right) => !left.Equals(right);
 }
 
 /// <summary>Groups children without an element of its own. "&lt;&gt;…&lt;/&gt;" lowers to it.</summary>

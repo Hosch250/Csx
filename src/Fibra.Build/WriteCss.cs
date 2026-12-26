@@ -1,5 +1,5 @@
 using System.Text;
-using Fibra.Compiler;
+using Fibra.Compiler.Css;
 using Microsoft.Build.Framework;
 
 namespace Fibra.Build;

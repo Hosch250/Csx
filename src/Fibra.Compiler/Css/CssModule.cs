@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Fibra.Compiler;
+namespace Fibra.Compiler.Css;
 
 /// <summary>A class name where a selector uses it, without the dot.</summary>
 /// <param name="Name">With its escapes resolved.</param>

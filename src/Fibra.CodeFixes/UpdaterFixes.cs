@@ -19,7 +19,7 @@ public sealed class UseUpdaterFix : TextFixProvider
         if (node.FirstAncestorOrSelf<InvocationExpressionSyntax>() is not { } call || StateSet.From(call, model, cancel) is not { } set) return null;
         // An updater can't wait.
         if (set.Value.DescendantNodesAndSelf().OfType<AwaitExpressionSyntax>().Any()) return null;
-        if (FreeName(set.Call, model, set.State.Name.TrimStart('@').Substring(0, 1).ToLowerInvariant(), "previous", "latest") is not { } latest) return null;
+        if (FreeName(set.Call, model, set.State.Name.TrimStart('@')[..1].ToLowerInvariant(), "previous", "latest") is not { } latest) return null;
 
         var changes = set.Reads(model, cancel).Select(read => new TextChange(read.Span, latest)).ToList();
         changes.Insert(0, new(new(set.Value.SpanStart, 0), $"{latest} => "));

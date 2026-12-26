@@ -1,6 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
+using Fibra.LanguageServer.Features;
+using Fibra.LanguageServer.Features.Usings;
+using Fibra.LanguageServer.Fixes;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -21,8 +25,8 @@ internal sealed class TestWorkspace
         """;
 
     public static readonly MetadataReference[] References =
-        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-        .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).ToArray();
+        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))];
 
     private readonly Dictionary<string, List<TextSpan>> _marks = [];
     private readonly CSharpCompletion _csharp = new();

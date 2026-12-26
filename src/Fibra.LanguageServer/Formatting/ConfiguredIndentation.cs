@@ -1,8 +1,9 @@
 using System.Globalization;
 using Fibra.LanguageServer.Protocol;
+using Fibra.LanguageServer.Workspaces;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Formatting;
 
 /// <summary>
 /// The indentation from the .editorconfig, from a section for .csxm files. Not every editor applies that to a language

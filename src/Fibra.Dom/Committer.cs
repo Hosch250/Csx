@@ -193,7 +193,7 @@ internal sealed class Committer
     private void Place(Fiber fiber, int container)
     {
         var before = FindNext(fiber);
-        foreach (var node in TopNodes(fiber).Reverse())
+        foreach (var node in TopNodes(fiber).AsEnumerable().Reverse())
         {
             _buffer.Insert(container, node, before);
             before = node;
@@ -227,14 +227,24 @@ internal sealed class Committer
 
     /// <summary>The outermost DOM nodes that the fiber has on the page.</summary>
     /// <param name="forSuspense">Also those in portals, and those that the next commit removes.</param>
-    private static IEnumerable<int> TopNodes(Fiber fiber, bool forSuspense = false)
+    private static List<int> TopNodes(Fiber fiber, bool forSuspense = false)
     {
-        if (fiber.Kind is FiberKind.Host or FiberKind.Text) return fiber.NodeId == 0 ? [] : [fiber.NodeId];
-        if (fiber.Kind == FiberKind.Portal && !forSuspense) return [];
-        var nodes = new List<int>();
-        for (var child = fiber.Child; child is not null; child = child.Sibling) nodes.AddRange(TopNodes(child, forSuspense));
-        if (forSuspense) nodes.AddRange(fiber.Deletions.SelectMany(deleted => TopNodes(deleted, forSuspense)));
+        List<int> nodes = [];
+        AddTopNodes(fiber, forSuspense, nodes);
         return nodes;
+    }
+
+    private static void AddTopNodes(Fiber fiber, bool forSuspense, List<int> nodes)
+    {
+        if (fiber.Kind is FiberKind.Host or FiberKind.Text)
+        {
+            if (fiber.NodeId != 0) nodes.Add(fiber.NodeId);
+            return;
+        }
+        if (fiber.Kind == FiberKind.Portal && !forSuspense) return;
+        for (var child = fiber.Child; child is not null; child = child.Sibling) AddTopNodes(child, forSuspense, nodes);
+        if (!forSuspense) return;
+        foreach (var deleted in fiber.Deletions) AddTopNodes(deleted, forSuspense, nodes);
     }
 
     /// <summary>Cleans up a removed subtree: effects, refs and DOM nodes.</summary>

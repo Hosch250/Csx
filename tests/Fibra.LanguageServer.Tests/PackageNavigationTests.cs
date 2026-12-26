@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Fibra.LanguageServer.Packages;
 
 namespace Fibra.LanguageServer.Tests;
 

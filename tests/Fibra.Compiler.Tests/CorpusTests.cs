@@ -11,7 +11,7 @@ public class CorpusTests
     private const string CaseMark = "=== ", TreeMark = "\n---\n";
 
     public static TheoryData<string> Files =>
-        new(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Corpus")).Select(f => Path.GetFileName(f)));
+        [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Corpus")).Select(f => Path.GetFileName(f))];
 
     [Theory]
     [MemberData(nameof(Files))]

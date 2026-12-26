@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Formatting;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Options;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Formatting;
 
 /// <summary>
 /// Whether "{" goes on a line of its own. The .editorconfig decides or, when it doesn't say, what the file does most.

@@ -40,7 +40,7 @@ internal static class HookCall
     public static HashSet<string>? ListedIn(ExpressionSyntax deps) => deps switch
     {
         CollectionExpressionSyntax list when list.Elements.All(e => e is ExpressionElementSyntax) =>
-            new(list.Elements.Cast<ExpressionElementSyntax>().Select(e => WithoutTrivia(e.Expression))),
+            [.. list.Elements.Cast<ExpressionElementSyntax>().Select(e => WithoutTrivia(e.Expression))],
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Once" } => [],
         _ => null,
     };

@@ -1,3 +1,5 @@
+using Fibra.LanguageServer.Features.Emmet;
+
 namespace Fibra.LanguageServer.Tests;
 
 public class EmmetTests

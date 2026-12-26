@@ -1,5 +1,6 @@
 using System.ComponentModel.Composition;
 using Fibra.LanguageServer;
+using Fibra.LanguageServer.Formatting;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;

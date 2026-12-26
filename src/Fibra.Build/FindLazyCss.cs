@@ -17,10 +17,10 @@ public sealed class FindLazyCss : Microsoft.Build.Utilities.Task
 
     public override bool Execute()
     {
-        LazyBundles = (from bundle in Bundles
+        LazyBundles = [.. from bundle in Bundles
                        let library = LazyAssemblies.FirstOrDefault(assembly => IsFrom(bundle, assembly))
                        where library is not null
-                       select WithLoadedBy(bundle, library.GetMetadata("LoadedBy"))).ToArray();
+                       select WithLoadedBy(bundle, library.GetMetadata("LoadedBy"))];
         return true;
     }
 

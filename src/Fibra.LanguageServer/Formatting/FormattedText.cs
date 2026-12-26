@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Fibra.LanguageServer;
+namespace Fibra.LanguageServer.Formatting;
 
 /// <summary>Output that knows how its last line is indented, which is what the text after it is indented from.</summary>
 internal sealed class FormattedText(string newLine, string indentUnit)
